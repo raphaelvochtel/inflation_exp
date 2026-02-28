@@ -120,10 +120,10 @@ rec_backg <- rec_backg %>%
 
 # filter core file
 df_udf <- core %>%
-  filter(a0030 >= 30) %>% # due to "expansion" of scales (if one includes both, many variables make jump in wave 30)
+  # filter(a0030 >= 30) %>% # due to "expansion" of scales (if one includes both, many variables make jump in wave 30)
   rename_with(
     ~ paste0(.x, "_old"),
-    .cols = matches("^(c1152)_\\d+$")
+    .cols = matches("^(c1150|c1152)_\\d+$")
   ) %>%
   mutate( # watch out: coded differently than before (to get higher coding for higher values)
     c1152_1 = c1152_10_old,
@@ -135,13 +135,22 @@ df_udf <- core %>%
     c1152_7 = c1152_4_old,
     c1152_8 = c1152_3_old,
     c1152_9 = c1152_2_old,
-    c1152_10 = c1152_1_old
+    c1152_10 = c1152_1_old,
+    
+    c1150_1 = c1150_8_old,
+    c1150_2 = c1150_7_old,
+    c1150_3 = c1150_6_old,
+    c1150_4 = c1150_5_old,
+    c1150_5 = c1150_4_old,
+    c1150_6 = c1150_3_old,
+    c1150_7 = c1150_2_old,
+    c1150_8 = c1150_1_old
   ) %>%
   select(-contains("_old")) %>%
   mutate(
     # standardize the subjective distribution to 100%
-    wsk_masse_inf   = rowSums(across(starts_with("c1152_"))),
-    
+    wsk_masse_inf   = ifelse(a0030 <= 30, rowSums(across(starts_with("c1150_"))), rowSums(across(starts_with("c1152_")))),
+
     c1152_1 = ifelse(wsk_masse_inf > 0 & wsk_masse_inf != 100, c1152_1/wsk_masse_inf * 100, c1152_1),
     c1152_2 = ifelse(wsk_masse_inf > 0 & wsk_masse_inf != 100, c1152_2/wsk_masse_inf * 100, c1152_2),
     c1152_3 = ifelse(wsk_masse_inf > 0 & wsk_masse_inf != 100, c1152_3/wsk_masse_inf * 100, c1152_3),
@@ -153,18 +162,35 @@ df_udf <- core %>%
     c1152_9 = ifelse(wsk_masse_inf > 0 & wsk_masse_inf != 100, c1152_9/wsk_masse_inf * 100, c1152_9),
     c1152_10 = ifelse(wsk_masse_inf > 0 & wsk_masse_inf != 100, c1152_10/wsk_masse_inf * 100, c1152_10),
     
+    c1150_1 = ifelse(wsk_masse_inf > 0 & wsk_masse_inf != 100, c1150_1/wsk_masse_inf * 100, c1150_1),
+    c1150_2 = ifelse(wsk_masse_inf > 0 & wsk_masse_inf != 100, c1150_2/wsk_masse_inf * 100, c1150_2),
+    c1150_3 = ifelse(wsk_masse_inf > 0 & wsk_masse_inf != 100, c1150_3/wsk_masse_inf * 100, c1150_3),
+    c1150_4 = ifelse(wsk_masse_inf > 0 & wsk_masse_inf != 100, c1150_4/wsk_masse_inf * 100, c1150_4),
+    c1150_5 = ifelse(wsk_masse_inf > 0 & wsk_masse_inf != 100, c1150_5/wsk_masse_inf * 100, c1150_5),
+    c1150_6 = ifelse(wsk_masse_inf > 0 & wsk_masse_inf != 100, c1150_6/wsk_masse_inf * 100, c1150_6),
+    c1150_7 = ifelse(wsk_masse_inf > 0 & wsk_masse_inf != 100, c1150_7/wsk_masse_inf * 100, c1150_7),
+    c1150_8 = ifelse(wsk_masse_inf > 0 & wsk_masse_inf != 100, c1150_8/wsk_masse_inf * 100, c1150_8),
     
-    wsk_masse_inf   = rowSums(across(starts_with("c1152_")))
+    wsk_masse_inf   = ifelse(a0030 <= 30, rowSums(across(starts_with("c1150_"))), rowSums(across(starts_with("c1152_")))),
   ) %>%
   filter(
     wsk_masse_inf == 100
   ) %>%
   mutate(
     # compute subjective mean and variance
-    exp_infl_subj_mean    = (c1152_1 * (-12) + c1152_2 * (-10) + c1152_3 * (-6) + c1152_4 * (-3) + c1152_5 * (-1) +
+    exp_infl_subj_mean_1  = (c1150_1 * (-8) + c1150_2 * (-6) + c1150_3 * (-3) + c1150_4 * (-1) +
+                               c1150_5 * (1) + c1150_6 * (3) + c1150_7 * (6) + c1150_8  * (8))/100,
+    exp_infl_subj_mean_2  = (c1152_1 * (-12) + c1152_2 * (-10) + c1152_3 * (-6) + c1152_4 * (-3) + c1152_5 * (-1) +
                                c1152_6 * (1) + c1152_7 * (3) + c1152_8 * (6) + c1152_9 * (10) + c1152_10 * (12))/100,
-    exp_infl_sq_subj_mean = (c1152_1 * (-12)^2 + c1152_2 * (-10)^2 + c1152_3 * (-6)^2 + c1152_4 * (-3)^2 + c1152_5 * (-1)^2 +
+    
+    exp_infl_sq_subj_mean_1 = (c1150_1 * (-8)^2 + c1150_2 * (-6)^2 + c1150_3 * (-3)^2 + c1150_4 * (-1)^2 +
+                               c1150_5 * (1)^2 + c1150_6 * (3)^2 + c1150_7 * (6)^2 + c1150_8 * (8)^2)/100,
+    exp_infl_sq_subj_mean_2 = (c1152_1 * (-12)^2 + c1152_2 * (-10)^2 + c1152_3 * (-6)^2 + c1152_4 * (-3)^2 + c1152_5 * (-1)^2 +
                                c1152_6 * (1)^2 + c1152_7 * (3)^2 + c1152_8 * (6)^2 + c1152_9 * (10)^2 + c1152_10 * (12)^2)/100,
+    
+    exp_infl_subj_mean = ifelse(a0030 <= 30, exp_infl_subj_mean_1, exp_infl_subj_mean_2),
+    exp_infl_sq_subj_mean = ifelse(a0030 <= 30, exp_infl_sq_subj_mean_1, exp_infl_sq_subj_mean_2),
+    
     exp_infl_subj_sd      = sqrt(exp_infl_sq_subj_mean - exp_infl_subj_mean^2),
     
     round_to_5_score = rowSums(across(c(c4020, c4030, c4031, c1020, c1120), ~ .x %% 5 == 0)),
@@ -173,7 +199,9 @@ df_udf <- core %>%
     D_subj_infl = c1120 - c1020,
     
     age_g = factor(a1010_age_prec),
-    emp_stat = factor(emp_status)
+    emp_stat = factor(emp_status),
+    
+    mortg_int_rate_12m = ifelse(a0030 < 30, c5111, c5113)
   ) %>%
   rename(
     own_fin_sit_12m = c3110,
@@ -187,8 +215,7 @@ df_udf <- core %>%
     exp_infl_12m_pf = c1120,
     exp_infl_3y_pf = c1220,
     exp_infl_5y_pf = e2020,
-    mortg_int_rate_12m = c5113,
-    # saving_int_rate_12m = c5013, #### NOT IN DATASET ####
+    # saving_int_rate_12m = c5013, #### NOT IN DATASET ############################################################################################
     ECB_infl_target = flc2000 # only from wave 60 on-wards
   ) %>%
   select(
@@ -205,7 +232,7 @@ df_udf <- unify_brackets(df_udf, "c6120")
 quarterly_spending_and_saving <- quarterly %>%
   select(
     a0010, a0030,
-    contains("q1010_2"), contains("q1010_3"), - q1010_2, -q1010_3, q1111 #### NOT IN DATASET #### ################################################## neck break
+    contains("q1010_2"), contains("q1010_3"), - q1010_2, -q1010_3, q1111 #### NOT IN DATASET ######################################################
   ) %>%
   mutate(
     a0030 = a0030 - 1, # because all realized spending questions refer to the previous month/ previous quarter
@@ -254,44 +281,41 @@ quarterly_spending_and_saving <- quarterly %>%
 
 
 yearly_ho_udf <- yearly_ho %>%
-  rename(wave = a0030) %>%
   filter(
-    !(wave == 26 & is.na(g1010)),
-    !(wave == 26 & (g1310 < 0 | is.na(g1310))),
-    !(wave != 26 & g1311 < 0 ),
-    !(wave == 26 & !is.na(g2010_1) & g2010_1 < 0),
-    !(wave == 26 & !is.na(g2010_2) & g2010_2 < 0),
-    !(wave == 26 & !is.na(g2020_1) & g2020_1 < 0),
-    !(wave == 26 & !is.na(g2020_2) & g2020_2 < 0),
-    !(wave != 26 & !is.na(g2210)   & g2210 < 0),
-    !(wave != 26 & !is.na(g2110)   & g2110 < 0),
-    !(wave != 26 & !is.na(g2220)   & g2220 < 0),
-    !(wave == 62 & !is.na(g2111)   & g2111 < 0),
-    !(wave == 62 & !is.na(g2221)   & g2221 < 0),
-    !(wave == 26 & !is.na(g1110_rec) & g1110_rec < 0),
-    !(wave != 26 & !is.na(g1111_rec) & g1111_rec < 0),
-    !(wave == 26 & !is.na(g1330_rec) & g1330_rec < 0),
-    !(wave != 26 & !is.na(g1331_rec) & g1331_rec < 0),
-    !(wave == 26 & g1010 == 1 & is.na(g1110_rec)),
-    !(wave == 26 & g1310 == 1 & is.na(g1330_rec)),
-    !(wave != 26 & g1411 < 0),
-    !(wave == 26 & !is.na(g1420_rec) & g1420_rec < 0),
-    !(wave != 26 & !is.na(g1421_rec) & g1421_rec < 0)
+    !(a0030 == 26 & is.na(g1010)),
+    !(a0030 == 26 & (g1310 < 0 | is.na(g1310))),
+    !(a0030 != 26 & g1311 < 0 ),
+    !(a0030 == 26 & !is.na(g2010_1) & g2010_1 < 0),
+    !(a0030 == 26 & !is.na(g2010_2) & g2010_2 < 0),
+    !(a0030 == 26 & !is.na(g2020_1) & g2020_1 < 0),
+    !(a0030 == 26 & !is.na(g2020_2) & g2020_2 < 0),
+    !(a0030 != 26 & !is.na(g2210)   & g2210 < 0),
+    !(a0030 != 26 & !is.na(g2110_prec) & g2110_prec < 0),
+    !(a0030 != 26 & !is.na(g2220_prec) & g2220_prec < 0),
+    !(a0030 == 26 & !is.na(g1110_prec) & g1110_prec < 0),
+    !(a0030 != 26 & !is.na(g1111_prec) & g1111_prec < 0),
+    !(a0030 == 26 & !is.na(g1330_prec) & g1330_prec < 0),
+    !(a0030 != 26 & !is.na(g1331_prec) & g1331_prec < 0),
+    !(a0030 == 26 & g1010 == 1 & is.na(g1110_prec)),
+    !(a0030 == 26 & g1310 == 1 & is.na(g1330_prec))
+    # !(a0030 != 26 & g1411 < 0),
+    # !(a0030 == 26 & !is.na(g1420_prec) & g1420_prec < 0),
+    # !(a0030 != 26 & !is.na(g1421_prec) & g1421_prec < 0)
   ) %>%
   mutate(
     own_main_prop = case_when(
-      wave == 26 & g1010 == 1        ~ 1,
-      wave == 26 & g1010 != 1        ~ 0,
-      wave >  26 & g1011 %in% c(1,2) ~ 1,
-      wave >  26 & g1011 %in% c(3,4) ~ 0,
+      a0030 == 26 & g1010 == 1        ~ 1,
+      a0030 == 26 & g1010 != 1        ~ 0,
+      a0030 >  26 & g1011 %in% c(1,2) ~ 1,
+      a0030 >  26 & g1011 %in% c(3,4) ~ 0,
       TRUE                           ~ NA_real_
     ),
     
     own_other_prop = case_when(
-      wave == 26 & g1310 == 1 ~ 1,
-      wave == 26 & g1310 == 2 ~ 0,
-      wave >  26 & g1311 == 1 ~ 1,
-      wave >  26 & g1311 == 2 ~ 0,
+      a0030 == 26 & g1310 == 1 ~ 1,
+      a0030 == 26 & g1310 == 2 ~ 0,
+      a0030 >  26 & g1311 == 1 ~ 1,
+      a0030 >  26 & g1311 == 2 ~ 0,
       TRUE                    ~ NA_real_
     ),
     
@@ -301,45 +325,44 @@ yearly_ho_udf <- yearly_ho %>%
     
     mortg_main = case_when(
       own_main_prop == 0                             ~ 0,
-      wave == 26 & own_main_prop == 1 & g2010_1 == 1 ~ 1,
-      wave == 26 & own_main_prop == 1 & g2010_1 == 0 ~ 0,
-      wave >  26 & g1011 == 1                     ~ 1,
-      wave >  26 & g1011 != 1                     ~ 0,
+      a0030 == 26 & own_main_prop == 1 & g2010_1 == 1 ~ 1,
+      a0030 == 26 & own_main_prop == 1 & g2010_1 == 0 ~ 0,
+      a0030 >  26 & g1011 == 1                     ~ 1,
+      a0030 >  26 & g1011 != 1                     ~ 0,
       TRUE                                        ~ NA_real_
     ),
     mortg_other = case_when(
       own_other_prop == 0                             ~ 0,
-      wave == 26 & own_other_prop == 1 & g2010_2 == 1 ~ 1,
-      wave == 26 & own_other_prop == 1 & g2010_2 == 0 ~ 0,
-      wave >  26 & own_other_prop == 1 & g2210   == 1 ~ 1,
-      wave >  26 & own_other_prop == 1 & g2210   == 0 ~ 0,
+      a0030 == 26 & own_other_prop == 1 & g2010_2 == 1 ~ 1,
+      a0030 == 26 & own_other_prop == 1 & g2010_2 == 0 ~ 0,
+      a0030 >  26 & own_other_prop == 1 & g2210   == 1 ~ 1,
+      a0030 >  26 & own_other_prop == 1 & g2210   == 0 ~ 0,
       TRUE                                   ~ NA_real_
     ),
     
     D_mortg = ifelse(mortg_main == 1 | mortg_other == 1, 1, 0),
     
-    g2421 = ifelse(wave >= 62, g2421, g2420),
-    
+    # g2030 g2031 g2130 NOT IN DATA ######################################################################
     D_fixed_mortg = case_when(
       D_mortg == 0   ~ 0,
       is.na(D_mortg) ~ NA_real_,
-      wave == 26     ~ ifelse(g2030 == 2, 1, 0),
-      wave == 38     ~ ifelse(g2031 == 2 | (g2031 == 3 & g2130 == 2), 1, 0),
-      wave >= 50     ~ ifelse(g2410 == 2 & g2421 >= 3, 1, 0)
+      a0030 == 26     ~ ifelse(g2030 == 2, 1, 0),
+      a0030 == 38     ~ ifelse(g2031 == 2 | (g2031 == 3 & g2130 == 2), 1, 0),
+      a0030 >= 50     ~ ifelse(g2410 == 2 & g2420 >= 3, 1, 0)
     ),
 
     D_adj_mortg = case_when(
       D_mortg == 0   ~ 0,
       is.na(D_mortg) ~ NA_real_,
-      wave == 26 ~ ifelse(g2030 %in% c(1,3), 1, 0),
-      wave == 38 ~ ifelse(g2031 == 1 | (g2031 == 3 & g2130 == 1), 1, 0),
-      wave >= 50 ~ ifelse(g2410 == 1 | (g2410 == 2 & g2421 < 3), 1, 0)
+      a0030 == 26 ~ ifelse(g2030 %in% c(1,3), 1, 0),
+      a0030 == 38 ~ ifelse(g2031 == 1 | (g2031 == 3 & g2130 == 1), 1, 0),
+      a0030 >= 50 ~ ifelse(g2410 == 1 | (g2410 == 2 & g2420 < 3), 1, 0)
     ),
   
     
     
     outst_mortg_main_26 = case_when(
-      wave != 26          ~ NA_real_,
+      a0030 != 26          ~ NA_real_,
       mortg_main == 0   ~ 0,
       is.na(mortg_main) ~ NA_real_,
       g2020_1 < 0         ~ NA_real_,
@@ -354,32 +377,31 @@ yearly_ho_udf <- yearly_ho %>%
       g2020_1 == 9        ~ 1000000
     ),
     
-    g2110 = ifelse(wave == 62, g2111, g2110),
     outst_mortg_main_else = case_when(
-      !(wave %in% c(38,50,62))  ~ NA_real_,
+      !(a0030 %in% c(38,50,62))  ~ NA_real_,
       mortg_main == 0         ~ 0,
       is.na(mortg_main)       ~ NA_real_,
-      g2110 < 0                 ~ NA_real_,
-      g2110 == 1                ~ 12500,
-      g2110 == 2                ~ 37500,
-      g2110 == 3                ~ 62500,
-      g2110 == 4                ~ 87500,
-      g2110 == 5                ~ 125000,
-      g2110 == 6                ~ 175000,
-      g2110 == 7                ~ 250000,
-      g2110 == 8                ~ 350000,
-      g2110 == 9                ~ 450000,
-      wave != 62 & g2110 == 10  ~ 750000,
-      wave != 62 & g2110 == 11  ~ 1000000,
-      wave == 62 & g2110 == 10  ~ 600000,
-      wave == 62 & g2110 == 11  ~ 850000,
-      wave == 62 & g2110 == 12  ~ 1000000
+      g2110_prec < 0                 ~ NA_real_,
+      g2110_prec == 1                ~ 12500,
+      g2110_prec == 2                ~ 37500,
+      g2110_prec == 3                ~ 62500,
+      g2110_prec == 4                ~ 87500,
+      g2110_prec == 5                ~ 125000,
+      g2110_prec == 6                ~ 175000,
+      g2110_prec == 7                ~ 250000,
+      g2110_prec == 8                ~ 350000,
+      g2110_prec == 9                ~ 450000,
+      a0030 != 62 & g2110_prec == 10  ~ 750000,
+      a0030 != 62 & g2110_prec == 11  ~ 1000000,
+      a0030 == 62 & g2110_prec == 10  ~ 600000,
+      a0030 == 62 & g2110_prec == 11  ~ 850000,
+      a0030 == 62 & g2110_prec == 12  ~ 1000000
     ),
-    outst_mortg_main = ifelse(wave == 26, outst_mortg_main_26, outst_mortg_main_else),
+    outst_mortg_main = ifelse(a0030 == 26, outst_mortg_main_26, outst_mortg_main_else),
 
     
     outst_mortg_other_26 = case_when(
-      wave != 26          ~ NA_real_,
+      a0030 != 26          ~ NA_real_,
       mortg_other == 0  ~ 0,
       is.na(mortg_other)~ NA_real_,
       g2020_2 < 0         ~ NA_real_,
@@ -394,117 +416,116 @@ yearly_ho_udf <- yearly_ho %>%
       g2020_2 == 9        ~ 1000000
     ),
     
-    g2220 = ifelse(wave == 62, g2221, g2220),
     outst_mortg_other_else = case_when(
-      !(wave %in% c(38,50,62))  ~ NA_real_,
+      !(a0030 %in% c(38,50,62))  ~ NA_real_,
       mortg_other == 0        ~ 0,
       is.na(mortg_other)      ~ NA_real_,
-      g2220 < 0                 ~ NA_real_,
-      g2220 == 1                ~ 12500,
-      g2220 == 2                ~ 37500,
-      g2220 == 3                ~ 62500,
-      g2220 == 4                ~ 87500,
-      g2220 == 5                ~ 125000,
-      g2220 == 6                ~ 175000,
-      g2220 == 7                ~ 250000,
-      g2220 == 8                ~ 350000,
-      g2220 == 9                ~ 450000,
-      wave != 62 & g2220 == 10  ~ 750000,
-      wave != 62 & g2220 == 11  ~ 1000000,
-      wave == 62 & g2220 == 10  ~ 600000,
-      wave == 62 & g2220 == 11  ~ 850000,
-      wave == 62 & g2220 == 12  ~ 1000000
+      g2220_prec < 0                 ~ NA_real_,
+      g2220_prec == 1                ~ 12500,
+      g2220_prec == 2                ~ 37500,
+      g2220_prec == 3                ~ 62500,
+      g2220_prec == 4                ~ 87500,
+      g2220_prec == 5                ~ 125000,
+      g2220_prec == 6                ~ 175000,
+      g2220_prec == 7                ~ 250000,
+      g2220_prec == 8                ~ 350000,
+      g2220_prec == 9                ~ 450000,
+      a0030 != 62 & g2220_prec == 10  ~ 750000,
+      a0030 != 62 & g2220_prec == 11  ~ 1000000,
+      a0030 == 62 & g2220_prec == 10  ~ 600000,
+      a0030 == 62 & g2220_prec == 11  ~ 850000,
+      a0030 == 62 & g2220_prec == 12  ~ 1000000
     ),
-    outst_mortg_other = ifelse(wave == 26, outst_mortg_other_26, outst_mortg_other_else),
+    outst_mortg_other = ifelse(a0030 == 26, outst_mortg_other_26, outst_mortg_other_else),
     
     LIAB_outst_mortg = outst_mortg_main + outst_mortg_other,
     
     
     
-    g1111_rec = case_when(
-      wave != 26                             ~ g1111_rec,
+    g1111_prec = case_when(
+      a0030 != 26                             ~ g1111_prec,
       own_main_prop == 0                   ~ NA_real_,
-      own_main_prop == 1 & g1110_rec > 1   ~ g1110_rec + 1,
-      own_main_prop == 1 & g1110_rec == 1  ~ g1110_rec,
-      own_main_prop == 1 & g1110_rec < 0   ~ -999
+      own_main_prop == 1 & g1110_prec > 1   ~ g1110_prec + 1,
+      own_main_prop == 1 & g1110_prec == 1  ~ g1110_prec,
+      own_main_prop == 1 & g1110_prec < 0   ~ -999
     ),
     
     prop_main = case_when(
       own_main_prop == 0   ~ 0,
       is.na(own_main_prop) ~ NA_real_,
-      g1111_rec < 0    ~ NA_real_,
-      g1111_rec == 1   ~ 37500,
-      g1111_rec == 2   ~ 87500,
-      g1111_rec == 3   ~ 125000,
-      g1111_rec == 4   ~ 175000,
-      g1111_rec == 5   ~ 225000,
-      g1111_rec == 6   ~ 275000,
-      g1111_rec == 7   ~ 350000,
-      g1111_rec == 8   ~ 450000,
-      g1111_rec == 9   ~ 600000,
-      g1111_rec == 10  ~ 800000,
-      g1111_rec == 11  ~ 1000000
+      g1111_prec < 0    ~ NA_real_,
+      g1111_prec == 1   ~ 37500,
+      g1111_prec == 2   ~ 87500,
+      g1111_prec == 3   ~ 125000,
+      g1111_prec == 4   ~ 175000,
+      g1111_prec == 5   ~ 225000,
+      g1111_prec == 6   ~ 275000,
+      g1111_prec == 7   ~ 350000,
+      g1111_prec == 8   ~ 450000,
+      g1111_prec == 9   ~ 600000,
+      g1111_prec == 10  ~ 800000,
+      g1111_prec == 11  ~ 1000000
     ),
     
-    g1331_rec = case_when(
-      wave != 26                            ~ g1331_rec,
+    g1331_prec = case_when(
+      a0030 != 26                            ~ g1331_prec,
       own_other_prop == 0                   ~ NA_real_,
-      own_other_prop == 1 & g1330_rec > 1   ~ g1330_rec + 1,
-      own_other_prop == 1 & g1330_rec == 1  ~ g1330_rec,
-      own_other_prop == 1 & g1330_rec < 0   ~ -999
+      own_other_prop == 1 & g1330_prec > 1   ~ g1330_prec + 1,
+      own_other_prop == 1 & g1330_prec == 1  ~ g1330_prec,
+      own_other_prop == 1 & g1330_prec < 0   ~ -999
     ),
     
     prop_other = case_when(
       own_other_prop == 0   ~ 0,
       is.na(own_other_prop) ~ NA_real_,
-      g1331_rec < 0    ~ NA_real_,
-      g1331_rec == 1   ~ 37500,
-      g1331_rec == 2   ~ 87500,
-      g1331_rec == 3   ~ 125000,
-      g1331_rec == 4   ~ 175000,
-      g1331_rec == 5   ~ 225000,
-      g1331_rec == 6   ~ 275000,
-      g1331_rec == 7   ~ 350000,
-      g1331_rec == 8   ~ 450000,
-      g1331_rec == 9   ~ 600000,
-      g1331_rec == 10  ~ 800000,
-      g1331_rec == 11  ~ 1000000
+      g1331_prec < 0    ~ NA_real_,
+      g1331_prec == 1   ~ 37500,
+      g1331_prec == 2   ~ 87500,
+      g1331_prec == 3   ~ 125000,
+      g1331_prec == 4   ~ 175000,
+      g1331_prec == 5   ~ 225000,
+      g1331_prec == 6   ~ 275000,
+      g1331_prec == 7   ~ 350000,
+      g1331_prec == 8   ~ 450000,
+      g1331_prec == 9   ~ 600000,
+      g1331_prec == 10  ~ 800000,
+      g1331_prec == 11  ~ 1000000
     ),
     
     ASSET_prop = prop_main + prop_other,
     
     
     
-    g1411 = ifelse(wave == 26, g1410, g1411),
-    D_own_busin = ifelse(g1411 == 1, 1, 0),
-    g1420_rec = ifelse(wave == 26 & D_own_busin == 1 & g1420_rec > 3, g1420_rec + 2, g1420_rec),
-    g1421_rec = ifelse(wave == 26, g1420_rec, g1421_rec),
-
-    ASSET_busin = case_when(
-      D_own_busin == 0             ~ 0,
-      is.na(D_own_busin)           ~ NA_real_,
-      g1421_rec < 1   ~ NA_real_,
-      g1421_rec <= 4  ~ 0,
-      g1421_rec == 5  ~ 12500,
-      g1421_rec == 6  ~ 50000,
-      g1421_rec == 7  ~ 112500,
-      g1421_rec == 8  ~ 175000,
-      g1421_rec == 9  ~ 225000,
-      g1421_rec == 10 ~ 300000,
-      g1421_rec == 11 ~ 425000,
-      g1421_rec == 12 ~ 625000,
-      g1421_rec == 13 ~ 875000,
-      g1421_rec == 14 ~ 1000000
-    ),
-    LIAB_busin = case_when(
-      D_own_busin == 0     ~ 0,
-      is.na(D_own_busin)   ~ NA_real_,
-      g1421_rec < 1        ~ NA_real_,
-      g1421_rec >= 4       ~ 0,
-      g1421_rec == 1  ~ 50000,
-      g1421_rec == 2  ~ 30000,
-      g1421_rec == 3  ~ 5000
-    )
+    # g1411 = ifelse(a0030 == 26, g1410, g1411),
+    # D_own_busin = ifelse(g1411 == 1, 1, 0),
+    # g1420_prec = ifelse(a0030 == 26 & D_own_busin == 1 & g1420_prec > 3, g1420_prec + 2, g1420_prec),
+    # g1421_prec = ifelse(a0030 == 26, g1420_prec, g1421_prec),
+    # 
+    # ASSET_busin = case_when(
+    #   D_own_busin == 0             ~ 0,
+    #   is.na(D_own_busin)           ~ NA_real_,
+    #   g1421_prec < 1   ~ NA_real_,
+    #   g1421_prec <= 4  ~ 0,
+    #   g1421_prec == 5  ~ 12500,
+    #   g1421_prec == 6  ~ 50000,
+    #   g1421_prec == 7  ~ 112500,
+    #   g1421_prec == 8  ~ 175000,
+    #   g1421_prec == 9  ~ 225000,
+    #   g1421_prec == 10 ~ 300000,
+    #   g1421_prec == 11 ~ 425000,
+    #   g1421_prec == 12 ~ 625000,
+    #   g1421_prec == 13 ~ 875000,
+    #   g1421_prec == 14 ~ 1000000
+    # ),
+    # LIAB_busin = case_when(
+    #   D_own_busin == 0     ~ 0,
+    #   is.na(D_own_busin)   ~ NA_real_,
+    #   g1421_prec < 1        ~ NA_real_,
+    #   g1421_prec >= 4       ~ 0,
+    #   g1421_prec == 1  ~ 50000,
+    #   g1421_prec == 2  ~ 30000,
+    #   g1421_prec == 3  ~ 5000
+    # )
   ) %>%
   rename(
     D_ASSET_own_prop := D_own_prop,
@@ -513,9 +534,9 @@ yearly_ho_udf <- yearly_ho %>%
     D_LIAB_fix_rate_mortg := D_fixed_mortg,
     D_LIAB_adj_rate_mortg := D_adj_mortg
   ) %>%
-  select(a0010, wave, contains("ASSET"), contains("LIAB"), contains("own_"), contains("prop_"))
+  select(a0010, a0030, contains("ASSET"), contains("LIAB"), contains("own_"), contains("prop_"))
 # use g2311 (monthly payments on mortgage) to interpolate outstanding amount
-table(yearly_ho$a0030)-table(yearly_ho_udf$wave)
+table(yearly_ho$a0030)-table(yearly_ho_udf$a0030)
 
 
 translate_F1031 <- function(x, type) {
