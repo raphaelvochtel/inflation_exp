@@ -218,15 +218,23 @@ for (quanvar in quan_variables) {
 }
 rm(helper_df, winsorized_helper_df, quanvar, quan_variables)
 
+#######################
 #### start analysis ###
-countries = unique(df$a0020)
+#######################
+full_samp_countries = c("BE", "DE", "ES", "FR", "IT", "NL") # from wave 1 (2020) onward
+short_samp_countries = c("AT", "EL", "FI", "IE", "PT") # from wave 24 (2022) onward
+all_countries = unique(df$a0020)
 
-### test for attention thresholds ####
+countries = full_samp_countries
 
-# put in if condition that checks whether the result csv already lies in output folder
+crit_LR = 7.35
 
-best_thresh = rep(0, length(countries))
-best_thresh = setNames(best_thresh, countries)
+#### test for singular attention thresholds ####
+gammas = seq(from = 0, to = 10, by = 0.05) # range of thresholds to test
+
+gamma_hats = matrix(0, length(countries), 5)
+rownames(gamma_hats) = countries
+colnames(gamma_hats) = c("CI_lower", "gamma_hat", "CI_upper", "BIC", "AIC")
 
 for (country in countries) {
   df_country <- df %>%
@@ -247,61 +255,72 @@ for (country in countries) {
     ) %>%
     ungroup()
   
-  # plot qoq-inflation
-  p1 <- cpi_data %>%
-    filter(a0020 == country) %>%
-    ggplot(aes(x = a0030, y = infl_qoq)) +
-    geom_line() +
-    labs(
-      title = paste("Quarter-on-Quarter Inflation ", country),
-      x = "survey wave (1 = Jan 2020)",
-      y = "Inflation qoq (%)"
-    ) +
-    theme_minimal()
-  
-  ggsave(
-    filename = file.path(output_path, paste0("qoq_infl_", country, ".png")),,
-    plot = p1,
-    width = 8,
-    height = 5,
-    dpi = 300
-  )
-  
 
-  # threshold testing
-  threshs = seq(from = 0, to = 15, by = 0.01)
+  # actual threshold testing
+  SSRs = rep(0, length(gammas))
   
-  SSRs = rep(0, length(threshs))
-  
-  for (i in 1:length(threshs)) {
-    thresh = threshs[i]
+  for (i in 1:length(gammas)) {
+    gamma_0 = gammas[i]
     
     df_country_extension <- df_country %>% 
       mutate( 
-        ath = ifelse(lag_infl_qoq > thresh/4, 1, 0), 
-        bth = ifelse(lag_infl_qoq <= thresh/4, 1, 0), 
+        reg2 = ifelse(lag_infl_qoq > gamma_0/4, 1, 0), 
+        reg1 = ifelse(lag_infl_qoq <= gamma_0/4, 1, 0), 
         
-        ath_lag_exp_infl_1q_pf = lag_exp_infl_1q_pf * ath, 
-        bth_lag_exp_infl_1q_pf = lag_exp_infl_1q_pf * bth, 
+        reg2_lag_exp_infl_1q_pf = lag_exp_infl_1q_pf * reg2, 
+        reg1_lag_exp_infl_1q_pf = lag_exp_infl_1q_pf * reg1, 
         
-        ath_FE_past_q_pf = FE_past_q_pf * ath, 
-        bth_FE_past_q_pf = FE_past_q_pf * bth
+        reg2_FE_past_q_pf = FE_past_q_pf * reg2, 
+        reg1_FE_past_q_pf = FE_past_q_pf * reg1
       )
     
     m <- lm(exp_infl_1q_pf ~ 0 + 
-              bth + bth_lag_exp_infl_1q_pf + bth_FE_past_q_pf + 
-              ath + ath_lag_exp_infl_1q_pf + ath_FE_past_q_pf, 
+              reg1 + reg1_lag_exp_infl_1q_pf + reg1_FE_past_q_pf + 
+              reg2 + reg2_lag_exp_infl_1q_pf + reg2_FE_past_q_pf, 
             data = df_country_extension, weights = wgt)
     SSR = sum(resid(m)^2)
     
     SSRs[i] = SSR
   }
-
-  best_thresh[country] = threshs[which.min(SSRs)]
   
-  p2 <- ggplot(data.frame(threshs, SSRs), aes(x=threshs, y=SSRs)) +
+  SSR_min = min(SSRs)
+  gamma_hat = gammas[which.min(SSRs)]
+  
+  gamma_hats[country, "gamma_hat"] = gamma_hat
+  
+  # compute LR 95% CI
+  df_country_extension <- df_country %>% 
+    mutate( 
+      reg2 = ifelse(lag_infl_qoq > gamma_hat/4, 1, 0), 
+      reg1 = ifelse(lag_infl_qoq <= gamma_hat/4, 1, 0), 
+      
+      reg2_lag_exp_infl_1q_pf = lag_exp_infl_1q_pf * reg2, 
+      reg1_lag_exp_infl_1q_pf = lag_exp_infl_1q_pf * reg1, 
+      
+      reg2_FE_past_q_pf = FE_past_q_pf * reg2, 
+      reg1_FE_past_q_pf = FE_past_q_pf * reg1
+    )
+  
+  m <- lm(exp_infl_1q_pf ~ 0 + 
+            reg1 + reg1_lag_exp_infl_1q_pf + reg1_FE_past_q_pf + 
+            reg2 + reg2_lag_exp_infl_1q_pf + reg2_FE_past_q_pf, 
+          data = df_country_extension, weights = wgt)
+  
+  gamma_hats[country, "BIC"] = BIC(m)
+  gamma_hats[country, "AIC"] = AIC(m)
+  
+  sigma_hat_sq = SSR_min/nobs(m)
+  
+  LR = (SSRs - SSR_min)/sigma_hat_sq
+  
+  CI = gammas[LR <= crit_LR]
+  
+  gamma_hats[country, "CI_lower"] = min(CI)
+  gamma_hats[country, "CI_upper"] = max(CI)
+
+  p2 <- ggplot(data.frame(gammas, SSRs), aes(x=gammas, y=SSRs)) +
     geom_line() +
-    geom_vline(xintercept=best_thresh[country], color="red") +
+    geom_vline(xintercept=gamma_hat, color="red") +
     labs(
       title = paste("SSRs for different thresholds ", country),
       x = "attention threshold",
@@ -319,19 +338,147 @@ for (country in countries) {
   
 }
 
-best_thresh
-path = file.path(output_path, paste0("best_attention_threshold.csv"))
-write.csv(best_thresh, file = path, row.names = TRUE )
+gamma_hats
+path = file.path(output_path, paste0("gamma_hats_one_threshhold.csv"))
+write.csv(gamma_hats, file = path, row.names = TRUE )
 
-best_thresh_test = as.vector(read.csv(path)[1:2,11:2]) # format als vector
 
-best_thresh_backup = c(3.80, 4.59, 5.16, 4.33, 0.97, 7.99, 9.28, 9.58, 6.59, 6.78, 8.65)
-best_thresh_backup = setNames(best_thresh_backup, countries)
+#### test for two attention thresholds ####
+gammas = seq(from = 0, to = 10, by = 0.25) # range of thresholds to test
 
-### test for attention differences across the threshold ####
+gamma_hats = matrix(0, length(countries), 4)
+rownames(gamma_hats) = countries
+colnames(gamma_hats) = c("gamma1_hat", "gamma2_hat", "BIC", "AIC")
 
-params = matrix(0, 6, length(countries))
-colnames(params) = countries
+for (country in countries) {
+  df_country <- df %>%
+    filter(
+      a0020 == country
+    ) %>%
+    group_by(a0010) %>%
+    arrange(a0030) %>%
+    mutate(
+      exp_infl_1q_mean = exp_infl_1y_mean/4,
+      exp_infl_1q_pf = exp_infl_1y_pf/4,
+      
+      lag_exp_infl_1q_mean = ifelse(a0030 - lag(a0030, 3) == 3, lag(exp_infl_1q_mean, 3L), NA_real_),
+      lag_exp_infl_1q_pf = ifelse(a0030 - lag(a0030, 3) == 3, lag(exp_infl_1q_pf, 3L), NA_real_),
+      
+      FE_past_q_mean = infl_qoq - lag_exp_infl_1q_mean,
+      FE_past_q_pf = infl_qoq - lag_exp_infl_1q_pf
+    ) %>%
+    ungroup()
+  
+  
+  # actual threshold testing
+  SSRs = matrix(Inf, length(gammas), length(gammas))
+  
+  for(i in 1:(length(gammas)-1)){
+    for(j in (i+1):length(gammas)){
+      gamma_1 = gammas[i]
+      gamma_2 = gammas[j]
+      
+      df_country_extension <- df_country %>% 
+        mutate(
+          reg3 = ifelse(lag_infl_qoq >= gamma_2/4, 1, 0),
+          reg2 = ifelse(lag_infl_qoq > gamma_1/4 & lag_infl_qoq < gamma_2/4, 1, 0), 
+          reg1 = ifelse(lag_infl_qoq <= gamma_1/4, 1, 0), 
+          
+          reg3_lag_exp_infl_1q_pf = lag_exp_infl_1q_pf * reg3,
+          reg2_lag_exp_infl_1q_pf = lag_exp_infl_1q_pf * reg2, 
+          reg1_lag_exp_infl_1q_pf = lag_exp_infl_1q_pf * reg1, 
+          
+          reg3_FE_past_q_pf = FE_past_q_pf * reg3, 
+          reg2_FE_past_q_pf = FE_past_q_pf * reg2, 
+          reg1_FE_past_q_pf = FE_past_q_pf * reg1
+        )
+      
+      m <- lm(exp_infl_1q_pf ~ 0 + 
+                reg1 + reg1_lag_exp_infl_1q_pf + reg1_FE_past_q_pf + 
+                reg2 + reg2_lag_exp_infl_1q_pf + reg2_FE_past_q_pf + 
+                reg3 + reg3_lag_exp_infl_1q_pf + reg3_FE_past_q_pf,
+              data = df_country_extension, weights = wgt)
+      
+      SSR = sum(resid(m)^2)
+      
+      SSRs[i,j] = SSR
+    }
+  }
+  
+  SSR_min = min(SSRs)
+  gamma1_hat = gammas[which(SSRs == min(SSRs), arr.ind = TRUE)[1,1]]
+  gamma2_hat = gammas[which(SSRs == min(SSRs), arr.ind = TRUE)[1,2]]
+  
+  gamma_hats[country, "gamma1_hat"] = gamma1_hat
+  gamma_hats[country, "gamma2_hat"] = gamma2_hat
+  
+  # compute LR 95% CI
+  df_country_extension <- df_country %>% 
+    mutate(
+      reg3 = ifelse(lag_infl_qoq >= gamma2_hat/4, 1, 0),
+      reg2 = ifelse(lag_infl_qoq > gamma1_hat/4 & lag_infl_qoq < gamma2_hat/4, 1, 0), 
+      reg1 = ifelse(lag_infl_qoq <= gamma1_hat/4, 1, 0), 
+      
+      reg3_lag_exp_infl_1q_pf = lag_exp_infl_1q_pf * reg3,
+      reg2_lag_exp_infl_1q_pf = lag_exp_infl_1q_pf * reg2, 
+      reg1_lag_exp_infl_1q_pf = lag_exp_infl_1q_pf * reg1, 
+      
+      reg3_FE_past_q_pf = FE_past_q_pf * reg3, 
+      reg2_FE_past_q_pf = FE_past_q_pf * reg2, 
+      reg1_FE_past_q_pf = FE_past_q_pf * reg1
+    )
+  
+  m <- lm(exp_infl_1q_pf ~ 0 + 
+            reg1 + reg1_lag_exp_infl_1q_pf + reg1_FE_past_q_pf + 
+            reg2 + reg2_lag_exp_infl_1q_pf + reg2_FE_past_q_pf + 
+            reg3 + reg3_lag_exp_infl_1q_pf + reg3_FE_past_q_pf,
+          data = df_country_extension, weights = wgt)
+
+  
+  gamma_hats[country, "BIC"] = BIC(m)
+  gamma_hats[country, "AIC"] = AIC(m)
+  
+}
+
+gamma_hats
+path = file.path(output_path, paste0("gamma_hats_two_threshholds.csv"))
+write.csv(gamma_hats, file = path, row.names = TRUE )
+
+path = file.path(output_path, paste0("gamma_hats_one_threshhold.csv"))
+gamma_hat_one = read_csv(path)
+
+
+comb = data.frame(cbind(gamma_hats, gamma_hat_one))
+comb <- comb %>%
+  mutate(
+    BIC_favor_1 = ifelse(BIC.1 < BIC, 1, 0),
+    AIC_favor_1 = ifelse(AIC.1 < AIC, 1, 0)
+  )
+
+
+
+
+
+
+
+
+
+gamma_hats = as.vector(read.csv(path)[1:11,2])
+gamma_hats = setNames(best_thresh_test, countries)
+
+
+
+
+
+
+
+
+
+### test for attention differences when crossing the threshold ####
+
+params = matrix(0,length(countries), 6)
+rownames(params) = countries
+colnames(params) = c("rho_L", "rho_H", "pi_L", "pi_H", "gamma_L", "gamma_L_SE", "gamma_H", "gamma_H_SE")
 
 for (country in countries) {
   df_country <- df %>%
@@ -353,58 +500,50 @@ for (country in countries) {
     ungroup()
   
   # test given the "optimal threshold"
-  thresh = 
+  gamma_hat = gamma_hats[country, "gamma_hat"]
     
   df_country_extension <- df_country %>% 
-    mutate( 
-      ath = ifelse(lag_infl_qoq > thresh/4, 1, 0), 
-      bth = ifelse(lag_infl_qoq <= thresh/4, 1, 0), 
+    mutate(
+      reg2 = ifelse(lag_infl_qoq > gamma_hat/4, 1, 0),
+      reg1 = ifelse(lag_infl_qoq <= gamma_hat/4, 1, 0), 
       
-      ath_lag_exp_infl_1q_pf = lag_exp_infl_1q_pf * ath, 
-      bth_lag_exp_infl_1q_pf = lag_exp_infl_1q_pf * bth, 
+      reg2_lag_exp_infl_1q_pf = lag_exp_infl_1q_pf * reg2, 
+      reg1_lag_exp_infl_1q_pf = lag_exp_infl_1q_pf * reg1, 
       
-      ath_FE_past_q_pf = FE_past_q_pf * ath, 
-      bth_FE_past_q_pf = FE_past_q_pf * bth
+      reg2_FE_past_q_pf = FE_past_q_pf * reg2, 
+      reg1_FE_past_q_pf = FE_past_q_pf * reg1
     )
     
   m <- lm(exp_infl_1q_pf ~ 0 + 
-            bth + bth_lag_exp_infl_1q_pf + bth_FE_past_q_pf + 
-            ath + ath_lag_exp_infl_1q_pf + ath_FE_past_q_pf, 
+            reg1 + reg1_lag_exp_infl_1q_pf + reg1_FE_past_q_pf + 
+            reg2 + ath_lag_exp_infl_1q_pf + ath_FE_past_q_pf, 
           data = df_country_extension, weights = wgt)
+  
+  beta = coefficients(m)
+  
+  params["rho_L", country] = unname(beta["reg1_lag_exp_infl_1q_pf"])
+  params["rho_H", country] = unname(beta["reg2_lag_exp_infl_1q_pf"])
+
+  params["pi_L", country] = unname((beta["reg1"]/(1-beta["reg1_lag_exp_infl_1q_pf"]))*4)
+  params["pi_H", country] = unname((beta["reg2"]/(1-beta["reg2_lag_exp_infl_1q_pf"]))*4)
+
+  params["gamma_L", country] = unname(beta["reg1_FE_past_q_pf"]/beta["reg1_lag_exp_infl_1q_pf"])
+  params["gamma_H", country] = unname(beta["reg2_FE_past_q_pf"]/beta["reg2_lag_exp_infl_1q_pf"])
+  
+  coeftest(m, vcov = NeweyWest(m, lag = 12))
   
   
 }
 
+round(params, 2)
 
-# df_country_extension <- df_country %>% 
-#   mutate( 
-#     ath = ifelse(lag_infl_qoq > thresh/4, 1, 0), 
-#     bth = ifelse(lag_infl_qoq <= thresh/4, 1, 0), 
-#     
-#     ath_lag_exp_infl_1q_pf = lag_exp_infl_1q_pf * ath, 
-#     bth_lag_exp_infl_1q_pf = lag_exp_infl_1q_pf * bth, 
-#     
-#     ath_FE_past_q_pf = FE_past_q_pf * ath, 
-#     bth_FE_past_q_pf = FE_past_q_pf * bth
-#   )
-# 
-# m <- lm(exp_infl_1q_pf ~ 0 + 
-#           bth + bth_lag_exp_infl_1q_pf + bth_FE_past_q_pf + 
-#           ath + ath_lag_exp_infl_1q_pf + ath_FE_past_q_pf, 
-#         data = df_country_extension, weights = wgt)
-# SSR = sum(resid(m)^2)
-# 
-# summary(m2)
-# 
-# beta = coefficients(m2)
-# 
-# rho_L = beta["bth_lag_exp_infl_1q_pf"]
-# rho_H = beta["ath_lag_exp_infl_1q_pf"]
-# 
-# pi_L = (beta["bth"]/(1-rho_L))*4
-# pi_H = (beta["ath"]/(1-rho_H))*4
-# 
-# gamma_L = beta["bth_FE_past_q_pf"]/coefficients(m2)["bth_lag_exp_infl_1q_pf"]
-# gamma_H = beta["ath_FE_past_q_pf"]/coefficients(m2)["ath_lag_exp_infl_1q_pf"]
-# 
-# unname(c(rho_L, rho_H, pi_L, pi_H, gamma_L, gamma_H))
+
+# smooth changes in attention -> this is basically the null
+# attention changes within regime
+# long run expectations
+
+
+
+
+
+
