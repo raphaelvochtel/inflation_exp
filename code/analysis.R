@@ -260,7 +260,7 @@ for (country in countries) {
     ) %>%
     ungroup()
   
-  SSRs = rep(0, length(pi_bars))
+  SSRs = rep(Inf, length(pi_bars))
   
   for (i in 1:length(pi_bars)) { # length(pi_bars) many iterations (for 0-15, 0.25 -> 61)
     pi_bar_0 = pi_bars[i]
@@ -755,21 +755,13 @@ for (country in countries) {
 
 round(results[["FR"]], 2)
 
-## BIC
-# BE, DE, ES, FR, IT -> 3t
-# NL -> 1t
-
-## BIC_indiv
-# ES, FR -> 0t
-# BE, DE, IT, NL -> 2t
-
 
 write.xlsx(results,
            rowNames = TRUE,
            file = file.path(output_path,"estimation_results.xlsx"),
            overwrite = TRUE)
 
-
+# ggf beschränken auf DE ES FR IT
 
 # smooth changes in attention -> this is basically the null
 # attention changes within regime
