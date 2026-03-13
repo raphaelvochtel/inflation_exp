@@ -222,24 +222,27 @@ rm(helper_df, winsorized_helper_df, quanvar, quan_variables)
 #### start analysis ###
 #######################
 full_samp_countries = c("BE", "DE", "ES", "FR", "IT", "NL") # from wave 1 (2020) onward
+full_and_plenty_samp = c("DE", "ES", "FR", "IT")
 short_samp_countries = c("AT", "EL", "FI", "IE", "PT") # from wave 24 (2022) onward
 all_countries = unique(df$a0020)
 
-countries = full_samp_countries
+countries = full_and_plenty_samp
 
 
 ###########################
 #### threshold testing ####
 ###########################
 
+# assuming attention changes only across thresholds what are those thresholds
+
 minimum_share_in_reg = 0.15
-pi_bars = seq(from = 0, to = 15, by = 0.25) # range of thresholds to test
+pi_bars = seq(from = 0, to = 15, by = 0.1) # range of thresholds to test
 
 
 #### test for 1 attention thresholds ####
 pi_bar_hats_1t = matrix(0, length(countries), 1)
 rownames(pi_bar_hats_1t) = countries
-colnames(pi_bar_hats_1t) = c("pi_bar_hat_t1")
+colnames(pi_bar_hats_1t) = c("pi_bar_hat_1t")
 
 for (country in countries) {
   df_country <- df %>%
@@ -249,13 +252,10 @@ for (country in countries) {
     group_by(a0010) %>%
     arrange(a0030) %>%
     mutate(
-      exp_infl_1q_mean = exp_infl_1y_mean/4,
       exp_infl_1q_pf = exp_infl_1y_pf/4,
       
-      lag_exp_infl_1q_mean = ifelse(a0030 - lag(a0030, 3) == 3, lag(exp_infl_1q_mean, 3L), NA_real_),
       lag_exp_infl_1q_pf = ifelse(a0030 - lag(a0030, 3) == 3, lag(exp_infl_1q_pf, 3L), NA_real_),
       
-      FE_past_q_mean = infl_qoq - lag_exp_infl_1q_mean,
       FE_past_q_pf = infl_qoq - lag_exp_infl_1q_pf
     ) %>%
     ungroup()
@@ -308,12 +308,12 @@ for (country in countries) {
   SSR_min = min(SSRs)
   pi_bar_hat = pi_bars[which.min(SSRs)]
   
-  pi_bar_hats_1t[country, "pi_bar_hat_t1"] = pi_bar_hat
+  pi_bar_hats_1t[country, "pi_bar_hat_1t"] = pi_bar_hat
 }
 
 pi_bar_hats_1t
-path = file.path(output_path, paste0("pi_bar_hats_1t.csv"))
-write.csv(pi_bar_hats_1t, file = path, row.names = TRUE )
+path_1t = file.path(output_path, paste0("pi_bar_hats_1t.csv"))
+write.csv(pi_bar_hats_1t, file = path_1t, row.names = TRUE )
 
 
 
@@ -330,13 +330,10 @@ for (country in countries) {
     group_by(a0010) %>%
     arrange(a0030) %>%
     mutate(
-      exp_infl_1q_mean = exp_infl_1y_mean/4,
       exp_infl_1q_pf = exp_infl_1y_pf/4,
       
-      lag_exp_infl_1q_mean = ifelse(a0030 - lag(a0030, 3) == 3, lag(exp_infl_1q_mean, 3L), NA_real_),
       lag_exp_infl_1q_pf = ifelse(a0030 - lag(a0030, 3) == 3, lag(exp_infl_1q_pf, 3L), NA_real_),
       
-      FE_past_q_mean = infl_qoq - lag_exp_infl_1q_mean,
       FE_past_q_pf = infl_qoq - lag_exp_infl_1q_pf
     ) %>%
     ungroup()
@@ -399,14 +396,14 @@ for (country in countries) {
   pi_bar1_hat = pi_bars[which(SSRs == min(SSRs), arr.ind = TRUE)[1,1]]
   pi_bar2_hat = pi_bars[which(SSRs == min(SSRs), arr.ind = TRUE)[1,2]]
   
-  pi_bar_hats_2t[country, "pi_bar1_hat_t2"] = pi_bar1_hat
-  pi_bar_hats_2t[country, "pi_bar2_hat_t2"] = pi_bar2_hat
+  pi_bar_hats_2t[country, "pi_bar1_hat_2t"] = pi_bar1_hat
+  pi_bar_hats_2t[country, "pi_bar2_hat_2t"] = pi_bar2_hat
   
 }
 
 pi_bar_hats_2t
-path = file.path(output_path, paste0("pi_bar_hats_2t.csv"))
-write.csv(pi_bar_hats_2t, file = path, row.names = TRUE )
+path_2t = file.path(output_path, paste0("pi_bar_hats_2t.csv"))
+write.csv(pi_bar_hats_2t, file = path_2t, row.names = TRUE )
 
 
 
@@ -424,13 +421,10 @@ for (country in countries) {
     group_by(a0010) %>%
     arrange(a0030) %>%
     mutate(
-      exp_infl_1q_mean = exp_infl_1y_mean/4,
       exp_infl_1q_pf = exp_infl_1y_pf/4,
       
-      lag_exp_infl_1q_mean = ifelse(a0030 - lag(a0030, 3) == 3, lag(exp_infl_1q_mean, 3L), NA_real_),
       lag_exp_infl_1q_pf = ifelse(a0030 - lag(a0030, 3) == 3, lag(exp_infl_1q_pf, 3L), NA_real_),
       
-      FE_past_q_mean = infl_qoq - lag_exp_infl_1q_mean,
       FE_past_q_pf = infl_qoq - lag_exp_infl_1q_pf
     ) %>%
     ungroup()
@@ -509,33 +503,40 @@ for (country in countries) {
 }
 
 pi_bar_hats_3t
-path = file.path(output_path, paste0("pi_bar_hats_3t.csv"))
-write.csv(pi_bar_hats_3t, file = path, row.names = TRUE )
-
-
-# save all results in one data-frame
-pi_bar_hats = data.frame(cbind(pi_bar_hats_1t, pi_bar_hats_2t, pi_bar_hats_3t))
-pi_bar_hats
+path_3t = file.path(output_path, paste0("pi_bar_hats_3t.csv"))
+write.csv(pi_bar_hats_3t, file = path_3t, row.names = TRUE )
 
 
 
 ############################################
 #### model testing for given thresholds ####
 ############################################
+
+# given the "optimal thresholds", do threshold models perform better than 
+# smooth attention changes/ within regime attention changes
+
+pi_bar_hats_1t = read.csv(path_1t)
+pi_bar_hats_2t = read.csv(path_2t)[,2:3]
+pi_bar_hats_3t = read.csv(path_3t)[2:5,2:4] # contains all 6 full sample countries
+pi_bar_hats = data.frame(cbind(pi_bar_hats_1t, pi_bar_hats_2t, pi_bar_hats_3t)[, 2:7])
+rownames(pi_bar_hats) = countries
+pi_bar_hats
+
 results <- list()
 
 for (country in countries) {
-  results[[country]] <- matrix(NA, 16, 4)
+  results[[country]] <- matrix(NA, 18, 8)
   
   rownames(results[[country]]) <- c(
     "pi_bar_1","pi_bar_2","pi_bar_3",
+    "beta_3", "beta_4",
     "gamma_1","gamma_2","gamma_3","gamma_4",
     "n_obs","n1_share","n2_share","n3_share","n4_share",
     "individuals","BIC", "BIC_indiv", "SSR"
   )
   
   colnames(results[[country]]) <- c(
-    "0t", "1t", "2t", "3t"
+    "0t", "0t_smch", "1t", "1t_wrch", "2t", "2t_wrch", "3t", "3t_wrch"
   )
   
   df_country <- df %>%
@@ -545,18 +546,25 @@ for (country in countries) {
     group_by(a0010) %>%
     arrange(a0030) %>%
     mutate(
-      exp_infl_1q_mean = exp_infl_1y_mean/4,
       exp_infl_1q_pf = exp_infl_1y_pf/4,
       
-      lag_exp_infl_1q_mean = ifelse(a0030 - lag(a0030, 3) == 3, lag(exp_infl_1q_mean, 3L), NA_real_),
       lag_exp_infl_1q_pf = ifelse(a0030 - lag(a0030, 3) == 3, lag(exp_infl_1q_pf, 3L), NA_real_),
       
-      FE_past_q_mean = infl_qoq - lag_exp_infl_1q_mean,
-      FE_past_q_pf = infl_qoq - lag_exp_infl_1q_pf
+      FE_past_q_pf = infl_qoq - lag_exp_infl_1q_pf,
+      
+      lag_infl_qoq_X_FE_past_q_pf = lag_infl_qoq * FE_past_q_pf,
+      
+      lag_infl_qoq_X_lag_exp_infl_1q_pf = lag_infl_qoq * lag_exp_infl_1q_pf
     ) %>%
     ungroup()
   
-  ### 0 threshold model ###
+  # compute country specific mean inflation in each regime
+  cpi_country <- cpi_data %>%
+    filter(
+      a0020 == country
+    )
+  
+  ### 0 threshold models ###
   df_country_extension <- df_country
   
   non_NA <- complete.cases(
@@ -570,10 +578,11 @@ for (country in countries) {
   n_total <- nrow(df_country_extension)
   individuals <- length(unique(df_country_extension$a0010))
   
-  results[[country]]["n_obs", "0t"] <- n_total
-  results[[country]]["n1_share", "0t"] <- 1
-  results[[country]]["individuals", "0t"] <- individuals
+  results[[country]]["n_obs", c("0t","0t_smch")] <- n_total
+  results[[country]]["n1_share", c("0t","0t_smch")] <- 1
+  results[[country]]["individuals", c("0t","0t_smch")] <- individuals
   
+  # 0t model
   m <- lm(exp_infl_1q_pf ~ lag_exp_infl_1q_pf + FE_past_q_pf, 
           data = df_country_extension, weights = wgt)
   
@@ -585,9 +594,26 @@ for (country in countries) {
   
   results[[country]]["gamma_1", "0t"] = beta["FE_past_q_pf"]/beta["lag_exp_infl_1q_pf"]
 
+  # 0t_smch model
+  m <- lm(exp_infl_1q_pf ~ lag_exp_infl_1q_pf + FE_past_q_pf + lag_infl_qoq_X_FE_past_q_pf, 
+          data = df_country_extension, weights = wgt)
+  
+  results[[country]]["BIC", "0t_smch"] = BIC(m)
+  results[[country]]["BIC_indiv", "0t_smch"] = individuals * log(sum(resid(m)^2) / individuals) + length(m$coefficients) * log(individuals)
+  results[[country]]["SSR", "0t_smch"] = sum(resid(m)^2)
+  
+  beta = m$coefficients
+  
+  m_infl = mean(cpi_country$infl_qoq, na.rm = TRUE)
+  
+  results[[country]]["gamma_1", "0t_smch"] = (beta["FE_past_q_pf"]+beta["lag_infl_qoq_X_FE_past_q_pf"]*m_infl)/beta["lag_exp_infl_1q_pf"]
+  
+  results[[country]]["beta_3", "0t_smch"] = beta["lag_infl_qoq_X_FE_past_q_pf"]
+  
+  
   
   ### 1 threshold model ###
-  pi_bar_hat = pi_bar_hats[country, "pi_bar_hat_t1"]
+  pi_bar_hat = pi_bar_hats[country, "pi_bar_hat_1t"]
   results[[country]]["pi_bar_1", "1t"] = pi_bar_hat
   
   df_country_extension <- df_country %>% 
@@ -613,11 +639,12 @@ for (country in countries) {
   n_total <- nrow(df_country_extension)
   individuals <- length(unique(df_country_extension$a0010))
   
-  results[[country]]["n_obs", "1t"] <- n_total
-  results[[country]]["n1_share", "1t"] <- sum(df_country_extension$reg1, na.rm = TRUE) / n_total
-  results[[country]]["n2_share", "1t"] <- sum(df_country_extension$reg2, na.rm = TRUE) / n_total
-  results[[country]]["individuals", "1t"] <- individuals
+  results[[country]]["n_obs", c("1t", "1t_wrch")] <- n_total
+  results[[country]]["n1_share", c("1t", "1t_wrch")] <- sum(df_country_extension$reg1, na.rm = TRUE) / n_total
+  results[[country]]["n2_share", c("1t", "1t_wrch")] <- sum(df_country_extension$reg2, na.rm = TRUE) / n_total
+  results[[country]]["individuals", c("1t", "1t_wrch")] <- individuals
   
+  # 1t model
   m <- lm(exp_infl_1q_pf ~ 0 + 
             reg1 + reg1_lag_exp_infl_1q_pf + reg1_FE_past_q_pf + 
             reg2 + reg2_lag_exp_infl_1q_pf + reg2_FE_past_q_pf, 
@@ -632,10 +659,37 @@ for (country in countries) {
   results[[country]]["gamma_1", "1t"] = beta["reg1_FE_past_q_pf"]/beta["reg1_lag_exp_infl_1q_pf"]
   results[[country]]["gamma_2", "1t"] = beta["reg2_FE_past_q_pf"]/beta["reg2_lag_exp_infl_1q_pf"]
   
+  # 1t_wrch model
+  m <- lm(exp_infl_1q_pf ~ 0 + 
+            reg1 + reg1_lag_exp_infl_1q_pf + reg1_FE_past_q_pf + 
+            reg2 + reg2_lag_exp_infl_1q_pf + reg2_FE_past_q_pf +
+            lag_infl_qoq_X_FE_past_q_pf + lag_infl_qoq_X_lag_exp_infl_1q_pf, 
+          data = df_country_extension, weights = wgt)
+  
+  results[[country]]["BIC", "1t_wrch"] = BIC(m)
+  results[[country]]["BIC_indiv", "1t_wrch"] = individuals * log(sum(resid(m)^2) / individuals) + length(m$coefficients) * log(individuals)
+  results[[country]]["SSR", "1t_wrch"] = sum(resid(m)^2)
+  
+  beta = m$coefficients
+  
+  m_infl1_1t = mean(cpi_country$infl_qoq[cpi_country$infl_qoq <= pi_bar_hat/4], na.rm = TRUE)
+  m_infl2_1t = mean(cpi_country$infl_qoq[cpi_country$infl_qoq > pi_bar_hat/4], na.rm = TRUE)
+  
+  results[[country]]["gamma_1", "1t_wrch"] = 
+    (beta["reg1_FE_past_q_pf"]+beta["lag_infl_qoq_X_FE_past_q_pf"]*m_infl1_1t)/
+    (beta["reg1_lag_exp_infl_1q_pf"]+beta["lag_infl_qoq_X_lag_exp_infl_1q_pf"]*m_infl1_1t)
+  results[[country]]["gamma_2", "1t_wrch"] = 
+    (beta["reg2_FE_past_q_pf"]+beta["lag_infl_qoq_X_FE_past_q_pf"]*m_infl2_1t)/
+    (beta["reg2_lag_exp_infl_1q_pf"]+beta["lag_infl_qoq_X_lag_exp_infl_1q_pf"]*m_infl2_1t)
+  
+  results[[country]]["beta_3", "1t_wrch"] = beta["lag_infl_qoq_X_FE_past_q_pf"]
+  results[[country]]["beta_4", "1t_wrch"] = beta["lag_infl_qoq_X_lag_exp_infl_1q_pf"]
+
+  
   
   ### 2 thresholds model ###
-  pi_bar1_hat = pi_bar_hats[country, "pi_bar1_hat_t2"]
-  pi_bar2_hat = pi_bar_hats[country, "pi_bar2_hat_t2"]
+  pi_bar1_hat = pi_bar_hats[country, "pi_bar1_hat_2t"]
+  pi_bar2_hat = pi_bar_hats[country, "pi_bar2_hat_2t"]
   results[[country]]["pi_bar_1", "2t"] = pi_bar1_hat
   results[[country]]["pi_bar_2", "2t"] = pi_bar2_hat
   
@@ -666,11 +720,11 @@ for (country in countries) {
   n_total <- nrow(df_country_extension)
   individuals <- length(unique(df_country_extension$a0010))
   
-  results[[country]]["n_obs", "2t"] <- n_total
-  results[[country]]["n1_share", "2t"] <- sum(df_country_extension$reg1, na.rm = TRUE) / n_total
-  results[[country]]["n2_share", "2t"] <- sum(df_country_extension$reg2, na.rm = TRUE) / n_total
-  results[[country]]["n3_share", "2t"] <- sum(df_country_extension$reg3, na.rm = TRUE) / n_total
-  results[[country]]["individuals", "2t"] <- individuals
+  results[[country]]["n_obs", c("2t", "2t_wrch")] <- n_total
+  results[[country]]["n1_share", c("2t", "2t_wrch")] <- sum(df_country_extension$reg1, na.rm = TRUE) / n_total
+  results[[country]]["n2_share", c("2t", "2t_wrch")] <- sum(df_country_extension$reg2, na.rm = TRUE) / n_total
+  results[[country]]["n3_share", c("2t", "2t_wrch")] <- sum(df_country_extension$reg3, na.rm = TRUE) / n_total
+  results[[country]]["individuals", c("2t", "2t_wrch")] <- individuals
   
   m <- lm(exp_infl_1q_pf ~ 0 + 
             reg1 + reg1_lag_exp_infl_1q_pf + reg1_FE_past_q_pf + 
@@ -688,11 +742,43 @@ for (country in countries) {
   results[[country]]["gamma_2", "2t"] = beta["reg2_FE_past_q_pf"]/beta["reg2_lag_exp_infl_1q_pf"]
   results[[country]]["gamma_3", "2t"] = beta["reg3_FE_past_q_pf"]/beta["reg3_lag_exp_infl_1q_pf"]
   
+  # 2t_wrch model
+  m <- lm(exp_infl_1q_pf ~ 0 + 
+            reg1 + reg1_lag_exp_infl_1q_pf + reg1_FE_past_q_pf + 
+            reg2 + reg2_lag_exp_infl_1q_pf + reg2_FE_past_q_pf +
+            reg3 + reg3_lag_exp_infl_1q_pf + reg3_FE_past_q_pf +
+            lag_infl_qoq_X_FE_past_q_pf + lag_infl_qoq_X_lag_exp_infl_1q_pf, 
+          data = df_country_extension, weights = wgt)
+  
+  results[[country]]["BIC", "2t_wrch"] = BIC(m)
+  results[[country]]["BIC_indiv", "2t_wrch"] = individuals * log(sum(resid(m)^2) / individuals) + length(m$coefficients) * log(individuals)
+  results[[country]]["SSR", "2t_wrch"] = sum(resid(m)^2)
+  
+  beta = m$coefficients
+  
+  m_infl1_2t = mean(cpi_country$infl_qoq[cpi_country$infl_qoq <= pi_bar1_hat/4], na.rm = TRUE)
+  m_infl2_2t = mean(cpi_country$infl_qoq[cpi_country$infl_qoq > pi_bar1_hat/4 & cpi_country$infl_qoq < pi_bar2_hat/4], na.rm = TRUE)
+  m_infl3_2t = mean(cpi_country$infl_qoq[cpi_country$infl_qoq >= pi_bar2_hat/4], na.rm = TRUE)
+  
+  results[[country]]["gamma_1", "2t_wrch"] = 
+    (beta["reg1_FE_past_q_pf"]+beta["lag_infl_qoq_X_FE_past_q_pf"]*m_infl1_2t)/
+    (beta["reg1_lag_exp_infl_1q_pf"]+beta["lag_infl_qoq_X_lag_exp_infl_1q_pf"]*m_infl1_2t)
+  results[[country]]["gamma_2", "2t_wrch"] = 
+    (beta["reg2_FE_past_q_pf"]+beta["lag_infl_qoq_X_FE_past_q_pf"]*m_infl2_2t)/
+    (beta["reg2_lag_exp_infl_1q_pf"]+beta["lag_infl_qoq_X_lag_exp_infl_1q_pf"]*m_infl2_2t)
+  results[[country]]["gamma_3", "2t_wrch"] = 
+    (beta["reg3_FE_past_q_pf"]+beta["lag_infl_qoq_X_FE_past_q_pf"]*m_infl3_2t)/
+    (beta["reg3_lag_exp_infl_1q_pf"]+beta["lag_infl_qoq_X_lag_exp_infl_1q_pf"]*m_infl3_2t)
+  
+  results[[country]]["beta_3", "2t_wrch"] = beta["lag_infl_qoq_X_FE_past_q_pf"]
+  results[[country]]["beta_4", "2t_wrch"] = beta["lag_infl_qoq_X_lag_exp_infl_1q_pf"]
+  
+  
   
   ### 3 thresholds model ###
-  pi_bar1_hat = pi_bar_hats[country, "pi_bar1_hat_t3"]
-  pi_bar2_hat = pi_bar_hats[country, "pi_bar2_hat_t3"]
-  pi_bar3_hat = pi_bar_hats[country, "pi_bar3_hat_t3"]
+  pi_bar1_hat = pi_bar_hats[country, "pi_bar1_hat_3t"]
+  pi_bar2_hat = pi_bar_hats[country, "pi_bar2_hat_3t"]
+  pi_bar3_hat = pi_bar_hats[country, "pi_bar3_hat_3t"]
   results[[country]]["pi_bar_1", "3t"] = pi_bar1_hat
   results[[country]]["pi_bar_2", "3t"] = pi_bar2_hat
   results[[country]]["pi_bar_3", "3t"] = pi_bar3_hat
@@ -726,12 +812,12 @@ for (country in countries) {
   n_total <- nrow(df_country_extension)
   individuals <- length(unique(df_country_extension$a0010))
   
-  results[[country]]["n_obs", "3t"] <- n_total
-  results[[country]]["n1_share", "3t"] <- sum(df_country_extension$reg1, na.rm = TRUE) / n_total
-  results[[country]]["n2_share", "3t"] <- sum(df_country_extension$reg2, na.rm = TRUE) / n_total
-  results[[country]]["n3_share", "3t"] <- sum(df_country_extension$reg3, na.rm = TRUE) / n_total
-  results[[country]]["n4_share", "3t"] <- sum(df_country_extension$reg3, na.rm = TRUE) / n_total
-  results[[country]]["individuals", "3t"] <- individuals
+  results[[country]]["n_obs", c("3t", "3t_wrch")] <- n_total
+  results[[country]]["n1_share", c("3t", "3t_wrch")] <- sum(df_country_extension$reg1, na.rm = TRUE) / n_total
+  results[[country]]["n2_share", c("3t", "3t_wrch")] <- sum(df_country_extension$reg2, na.rm = TRUE) / n_total
+  results[[country]]["n3_share", c("3t", "3t_wrch")] <- sum(df_country_extension$reg3, na.rm = TRUE) / n_total
+  results[[country]]["n4_share", c("3t", "3t_wrch")] <- sum(df_country_extension$reg3, na.rm = TRUE) / n_total
+  results[[country]]["individuals", c("3t", "3t_wrch")] <- individuals
   
   m <- lm(exp_infl_1q_pf ~ 0 + 
             reg1 + reg1_lag_exp_infl_1q_pf + reg1_FE_past_q_pf + 
@@ -751,10 +837,46 @@ for (country in countries) {
   results[[country]]["gamma_3", "3t"] = beta["reg3_FE_past_q_pf"]/beta["reg3_lag_exp_infl_1q_pf"]
   results[[country]]["gamma_4", "3t"] = beta["reg4_FE_past_q_pf"]/beta["reg4_lag_exp_infl_1q_pf"]
   
+  # 3t_wrch model
+  m <- lm(exp_infl_1q_pf ~ 0 + 
+            reg1 + reg1_lag_exp_infl_1q_pf + reg1_FE_past_q_pf + 
+            reg2 + reg2_lag_exp_infl_1q_pf + reg2_FE_past_q_pf +
+            reg3 + reg3_lag_exp_infl_1q_pf + reg3_FE_past_q_pf +
+            reg4 + reg4_lag_exp_infl_1q_pf + reg4_FE_past_q_pf +
+            lag_infl_qoq_X_FE_past_q_pf + lag_infl_qoq_X_lag_exp_infl_1q_pf, 
+          data = df_country_extension, weights = wgt)
+  
+  results[[country]]["BIC", "3t_wrch"] = BIC(m)
+  results[[country]]["BIC_indiv", "3t_wrch"] = individuals * log(sum(resid(m)^2) / individuals) + length(m$coefficients) * log(individuals)
+  results[[country]]["SSR", "3t_wrch"] = sum(resid(m)^2)
+  
+  beta = m$coefficients
+  
+  m_infl1_3t = mean(cpi_country$infl_qoq[cpi_country$infl_qoq <= pi_bar1_hat/4], na.rm = TRUE)
+  m_infl2_3t = mean(cpi_country$infl_qoq[cpi_country$infl_qoq > pi_bar1_hat/4 & cpi_country$infl_qoq < pi_bar2_hat/4], na.rm = TRUE)
+  m_infl3_3t = mean(cpi_country$infl_qoq[cpi_country$infl_qoq >= pi_bar2_hat/4 & cpi_country$infl_qoq < pi_bar3_hat/4], na.rm = TRUE)
+  m_infl4_3t = mean(cpi_country$infl_qoq[cpi_country$infl_qoq >= pi_bar3_hat/4], na.rm = TRUE)
+  
+  results[[country]]["gamma_1", "3t_wrch"] = 
+    (beta["reg1_FE_past_q_pf"]+beta["lag_infl_qoq_X_FE_past_q_pf"]*m_infl1_3t)/
+    (beta["reg1_lag_exp_infl_1q_pf"]+beta["lag_infl_qoq_X_lag_exp_infl_1q_pf"]*m_infl1_3t)
+  results[[country]]["gamma_2", "3t_wrch"] = 
+    (beta["reg2_FE_past_q_pf"]+beta["lag_infl_qoq_X_FE_past_q_pf"]*m_infl2_3t)/
+    (beta["reg2_lag_exp_infl_1q_pf"]+beta["lag_infl_qoq_X_lag_exp_infl_1q_pf"]*m_infl2_3t)
+  results[[country]]["gamma_3", "3t_wrch"] = 
+    (beta["reg3_FE_past_q_pf"]+beta["lag_infl_qoq_X_FE_past_q_pf"]*m_infl3_3t)/
+    (beta["reg3_lag_exp_infl_1q_pf"]+beta["lag_infl_qoq_X_lag_exp_infl_1q_pf"]*m_infl3_3t)
+  results[[country]]["gamma_4", "3t_wrch"] = 
+    (beta["reg4_FE_past_q_pf"]+beta["lag_infl_qoq_X_FE_past_q_pf"]*m_infl4_3t)/
+    (beta["reg4_lag_exp_infl_1q_pf"]+beta["lag_infl_qoq_X_lag_exp_infl_1q_pf"]*m_infl4_3t)
+  
+  results[[country]]["beta_3", "3t_wrch"] = beta["lag_infl_qoq_X_FE_past_q_pf"]
+  results[[country]]["beta_4", "3t_wrch"] = beta["lag_infl_qoq_X_lag_exp_infl_1q_pf"]
+  
+  
+  
+  results[[country]] = round(results[[country]], 3)
 }
-
-round(results[["FR"]], 2)
-
 
 write.xlsx(results,
            rowNames = TRUE,
