@@ -1,18 +1,15 @@
-source(paste0(my_dir,'/code/00_setup_data.R') )
+source(paste0(my_dir,'/code/00_setup.R') )
 
 output_path = file.path(base_output_path, paste0("countries"))
+path_1t = file.path(output_path, paste0("pi_bar_hats_1t.csv"))
+path_2t = file.path(output_path, paste0("pi_bar_hats_2t.csv"))
+path_3t = file.path(output_path, paste0("pi_bar_hats_3t.csv"))
 
-countries = full_and_plenty_samp
+countries = slct_sample
 
 ###########################
 #### threshold testing ####
 ###########################
-
-# assuming attention changes only across thresholds what are those thresholds
-minimum_share_in_reg = 0.15
-pi_bars = seq(from = 0, to = 15, by = 0.1) # range of thresholds to test
-pi_bars_reduced = seq(from = 0, to = 15, by = 0.25) # range of thresholds to test when testing for 3 tresholds
-
 
 #### test for the 1 optimal attention threshold ####
 pi_bar_hats_1t = matrix(0, length(countries), 2)
@@ -135,13 +132,11 @@ for (country in countries) {
 }
 
 pi_bar_hats_1t
-path_1t = file.path(output_path, paste0("pi_bar_hats_1t.csv"))
 write.csv(pi_bar_hats_1t, file = path_1t, row.names = TRUE )
 
 
 
 #### test for the 2 optimal attention thresholds ####
-# 2t
 pi_bar_hats_2t = matrix(0, length(countries), 4)
 rownames(pi_bar_hats_2t) = countries
 colnames(pi_bar_hats_2t) = c("pi_bar1_hat_2t", "pi_bar2_hat_2t", "pi_bar1_hat_2t_wrch", "pi_bar2_hat_2t_wrch")
@@ -280,7 +275,6 @@ for (country in countries) {
 }
 
 pi_bar_hats_2t
-path_2t = file.path(output_path, paste0("pi_bar_hats_2t.csv"))
 write.csv(pi_bar_hats_2t, file = path_2t, row.names = TRUE )
 
 
@@ -441,7 +435,6 @@ for (country in countries) {
 }
 
 pi_bar_hats_3t
-path_3t = file.path(output_path, paste0("pi_bar_hats_3t.csv"))
 write.csv(pi_bar_hats_3t, file = path_3t, row.names = TRUE )
 
 
@@ -452,7 +445,6 @@ write.csv(pi_bar_hats_3t, file = path_3t, row.names = TRUE )
 
 # given the "optimal thresholds", do threshold models perform better than 
 # smooth attention changes/ within regime attention changes
-
 pi_bar_hats_1t = read.csv(path_1t)
 pi_bar_hats_2t = read.csv(path_2t)[,2:5]
 pi_bar_hats_3t = read.csv(path_3t)[,2:7]
@@ -506,8 +498,8 @@ for (country in countries) {
   
   df_country <- df_country[non_NA,]
   
-  n_total <- nrow(df_country_extension)
-  individuals <- length(unique(df_country_extension$a0010))
+  n_total <- nrow(df_country)
+  individuals <- length(unique(df_country$a0010))
   
   results[[country]]["n_obs", ] <- n_total
   results[[country]]["individuals", ] <- individuals
@@ -798,7 +790,7 @@ for (country in countries) {
   results[[country]]["gamma_4", "3t"] = beta["reg4_FE_past_q_pf"]/beta["reg4_lag_exp_infl_1q_pf"]
   
   
-  # 2t_wrch model
+  # 3t_wrch model
   pi_bar1_hat = pi_bar_hats[country, "pi_bar1_hat_3t_wrch"]
   pi_bar2_hat = pi_bar_hats[country, "pi_bar2_hat_3t_wrch"]
   pi_bar3_hat = pi_bar_hats[country, "pi_bar3_hat_3t_wrch"]
@@ -827,10 +819,10 @@ for (country in countries) {
       reg1_FE_past_q_pf = FE_past_q_pf * reg1
     )
   
-  results[[country]]["n1_share", "3t"] <- mean(df_country_extension$reg1, na.rm = TRUE)
-  results[[country]]["n2_share", "3t"] <- mean(df_country_extension$reg2, na.rm = TRUE)
-  results[[country]]["n3_share", "3t"] <- mean(df_country_extension$reg3, na.rm = TRUE)
-  results[[country]]["n4_share", "3t"] <- mean(df_country_extension$reg4, na.rm = TRUE)
+  results[[country]]["n1_share", "3t_wrch"] <- mean(df_country_extension$reg1, na.rm = TRUE)
+  results[[country]]["n2_share", "3t_wrch"] <- mean(df_country_extension$reg2, na.rm = TRUE)
+  results[[country]]["n3_share", "3t_wrch"] <- mean(df_country_extension$reg3, na.rm = TRUE)
+  results[[country]]["n4_share", "3t_wrch"] <- mean(df_country_extension$reg4, na.rm = TRUE)
   
   m <- lm(exp_infl_1q_pf ~ 0 + 
             reg1 + reg1_lag_exp_infl_1q_pf + reg1_FE_past_q_pf + 

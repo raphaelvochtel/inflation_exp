@@ -71,11 +71,11 @@ df_udf <- core %>%
   mutate(
     round_to_5_score = rowSums(across(c(c4020, c4030, c4031, c1020, c1120), ~ .x %% 5 == 0)), # from wave 1 onward
     
-    age_g = factor(a1010_age_prec),
+    age_var = factor(a1010_age_prec),
     emp_stat = factor(emp_status)
   ) %>%
   rename(
-    hh_inc_quint = b7040_quintile,
+    quint_var = b7040_quintile,
     exp_macro_growth_1y = c4020,
     macro_unemp_now = c4030,
     exp_macro_unemp_1y = c4031,
@@ -85,7 +85,7 @@ df_udf <- core %>%
     exp_infl_5y_pf = e2020  # from wave 32 onward
   ) %>%
   select(
-    a0010, a0020, a0030, wgt, age_g, emp_stat, hh_inc_quint, round_to_5_score,
+    a0010, a0020, a0030, wgt, age_var, emp_stat, quint_var, round_to_5_score,
     exp_infl_1y_pf, exp_infl_3y_pf, exp_infl_5y_pf, infl_past_pf, 
     exp_macro_growth_1y, macro_unemp_now, exp_macro_unemp_1y
   )
@@ -133,20 +133,19 @@ cpi_data <- cpi_data %>%
 # create EA4 cpi 
 # (not really relevant for analysis but just to compute mean attention for each regime when we allow for within-reg-change)
 weights = data.frame(
-  geo = c("DE","ES","FR","IT"),
+  a0020 = c("DE","ES","FR","IT"),
   w   = c(0.32, 0.18, 0.28, 0.22)
 )
 cpi_data_EA4 <- cpi_data %>%
   filter(a0020 %in% c("DE","ES","FR","IT")) %>%
-  left_join(weights, by = c("a0020" = "geo")) %>%
+  left_join(weights, by = c("a0020")) %>%
   group_by(a0030) %>%
   summarise(
-    cpi = sum(cpi * w, na.rm = TRUE) / sum(w[!is.na(cpi)])
+    cpi = sum(cpi * w, na.rm = TRUE) / sum(w),
+    infl_qoq = sum(infl_qoq * w, na.rm = TRUE) / sum(w),
+    lag_infl_qoq = sum(lag_infl_qoq * w, na.rm = TRUE) / sum(w),
   ) %>%
-  arrange(a0030) %>%
-  mutate(
-    a0020 = "EA4"
-  )
+  arrange(a0030)
 
 
 # combine to one df
@@ -186,15 +185,24 @@ for (quanvar in quan_variables) {
     rename(!!quanvar := answer)
 }
 
-rm(helper_df, winsorized_helper_df, quanvar, quan_variables)
+rm(helper_df, winsorized_helper_df, quanvar, quan_variables, weights)
 
 full_samp_countries = c("BE", "DE", "ES", "FR", "IT", "NL") # from wave 1 (2020) onward
 full_and_plenty_samp = c("DE", "ES", "FR", "IT")
 short_samp_countries = c("AT", "EL", "FI", "IE", "PT") # from wave 24 (2022) onward
 all_countries = unique(df$a0020)
 
+slct_sample = full_and_plenty_samp
+
+df <- df %>%
+  filter(
+    a0020 %in% slct_sample
+  )
 
 #### set parameters for threshold testing ####
 minimum_share_in_reg = 0.15
 pi_bars = seq(from = 0, to = 15, by = 0.1) # range of thresholds to test
-pi_bars_reduced = seq(from = 0, to = 15, by = 0.25) # range of thresholds to test when testing for 3 tresholds
+pi_bars_reduced = seq(from = 0, to = 15, by = 0.25) # range of thresholds to test when testing for 3 thresholds
+
+
+# deterime regime not by qoq inlfation but by yoy inflation

@@ -1,7 +1,7 @@
 *.DS_Store
-*.csv
+input_data/*.csv
 *.docx
 *.pdf
-*.xlsx
+input_data/*.xlsx
 *.rtf
 *.Rhistory
