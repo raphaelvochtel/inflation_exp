@@ -16,6 +16,11 @@ if ("ggplot2" %in% rownames(installed.packages()) == FALSE) {
 }
 library(ggplot2)
 
+if ("msm" %in% rownames(installed.packages()) == FALSE) {
+  install.packages("msm")
+}
+library(msm)
+
 if ("readxl" %in% rownames(installed.packages()) == FALSE) {
   install.packages("readxl")
 }
@@ -201,8 +206,17 @@ df <- df %>%
 
 #### set parameters for threshold testing ####
 minimum_share_in_reg = 0.15
-pi_bars = seq(from = 0, to = 15, by = 0.1) # range of thresholds to test
-pi_bars_reduced = seq(from = 0, to = 15, by = 0.25) # range of thresholds to test when testing for 3 thresholds
+pi_bars = seq(from = -15, to = 15, by = 0.1) # range of thresholds to test
+
+# critical value for threshold CIs
+crit_LR_95 = 7.35
 
 
-# deterime regime not by qoq inlfation but by yoy inflation
+
+
+
+#### selection of minima in threshold testing
+# if unique min -> selected
+# if two mins -> the first selected
+# if any uneven number of mins -> median min selected
+# if any even number of mins -> the min below the "true" median is selected
