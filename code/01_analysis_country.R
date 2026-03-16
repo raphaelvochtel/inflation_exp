@@ -6,6 +6,112 @@ path_2t = file.path(output_path, paste0("pi_bar_hats_2t.csv"))
 
 countries = slct_sample
 
+##########################################
+#### find feasible thresholds (combs) ####
+##########################################
+
+feasible_t = matrix(0, length(countries), 4)
+rownames(feasible_t) = countries
+colnames(feasible_t) = c("lowest_index", "next_lowest_index", "next_highest_index", "highest_index")
+
+for (country in countries) {
+  df_country <- df %>%
+    filter(
+      a0020 == country
+    ) %>%
+    group_by(a0010) %>%
+    arrange(a0030) %>%
+    mutate(
+      exp_infl_1q_pf = ((1+exp_infl_1y_pf/100)^(1/4)-1) * 100,
+      
+      lag_exp_infl_1q_pf = ifelse(a0030 - lag(a0030, 3) == 3, lag(exp_infl_1q_pf, 3L), NA_real_),
+      
+      FE_past_q_pf = infl_qoq - lag_exp_infl_1q_pf,
+      
+      lag_infl_qoq_X_FE_past_q_pf = lag_infl_qoq * FE_past_q_pf,
+      
+      lag_infl_qoq_X_lag_exp_infl_1q_pf = lag_infl_qoq * lag_exp_infl_1q_pf
+    ) %>%
+    ungroup()
+  
+  non_NA <- complete.cases(
+    df_country$exp_infl_1q_pf,
+    df_country$lag_exp_infl_1q_pf,
+    df_country$FE_past_q_pf
+  )
+  
+  df_country <- df_country[non_NA,]
+  
+  # 1t
+  lowest_index <- NA
+  highest_index <- NA
+  
+  for (i in 1:length(pi_bars)) { # check which is the lowest possible threshold
+    pi_bar_0 = pi_bars[i]
+    pi_bar_0 = ((1+pi_bar_0/100)^(1/4)-1) * 100 # bring down to q-o-q inflation
+    
+    p <- mean(df_country$lag_infl_qoq < pi_bar_0, na.rm = TRUE)
+    
+    if (p >= minimum_share_in_reg) {
+      lowest_index <- i
+      break
+    }
+  }
+  
+  for (i in length(pi_bars):1) { # check which is the highest possible threshold
+    pi_bar_0 = pi_bars[i]
+    pi_bar_0 = ((1+pi_bar_0/100)^(1/4)-1) * 100 # bring down to q-o-q inflation
+    
+    p <- mean(df_country$lag_infl_qoq >= pi_bar_0, na.rm = TRUE)
+    
+    if (p >= minimum_share_in_reg) {
+      highest_index <- i
+      break
+    }
+  }
+  
+  # 2t
+  next_lowest_index <- NA
+  next_highest_index <- NA
+  
+  for (i in lowest_index:highest_index) { # check which is the lowest possible threshold
+    pi_bar_0 = pi_bars[i]
+    pi_bar_0 = ((1+pi_bar_0/100)^(1/4)-1) * 100 # bring down to q-o-q inflation
+    
+    pi_bar_lower_bound = pi_bars[lowest_index]
+    pi_bar_lower_bound = ((1+pi_bar_lower_bound/100)^(1/4)-1) * 100 # bring down to q-o-q inflation
+    
+    p <- mean(df_country$lag_infl_qoq >= pi_bar_lower_bound & df_country$lag_infl_qoq < pi_bar_0, na.rm = TRUE)
+    
+    if (p >= minimum_share_in_reg) {
+      next_lowest_index <- i
+      break
+    }
+  }
+  
+  for (i in highest_index:lowest_index) { # check which is the highest possible threshold
+    pi_bar_0 = pi_bars[i]
+    pi_bar_0 = ((1+pi_bar_0/100)^(1/4)-1) * 100 # bring down to q-o-q inflation
+    
+    pi_bar_upper_bound = pi_bars[highest_index]
+    pi_bar_upper_bound = ((1+pi_bar_upper_bound/100)^(1/4)-1) * 100 # bring down to q-o-q inflation
+    
+    p <- mean(df_country$lag_infl_qoq >= pi_bar_0 & df_country$lag_infl_qoq < pi_bar_upper_bound, na.rm = TRUE)
+    
+    if (p >= minimum_share_in_reg) {
+      next_highest_index <- i
+      break
+    }
+  }
+  
+  feasible_t[country, "lowest_index"] = lowest_index
+  feasible_t[country, "next_lowest_index"] = next_lowest_index
+  feasible_t[country, "next_highest_index"] = next_highest_index
+  feasible_t[country, "highest_index"] = highest_index
+}
+
+
+
 ###########################
 #### threshold testing ####
 ###########################
@@ -44,75 +150,11 @@ for (country in countries) {
   
   df_country <- df_country[non_NA,]
   
-  lowest_index <- NA
-  highest_index <- NA
-
-  for (i in 1:length(pi_bars)) { # check which is the lowest possible threshold
-    pi_bar_0 = pi_bars[i]
-    pi_bar_0 = ((1+pi_bar_0/100)^(1/4)-1) * 100 # bring down to q-o-q inflation
-    
-    p1 <- mean(df_country$lag_infl_qoq < pi_bar_0, na.rm = TRUE)
-    
-    if (p1 >= minimum_share_in_reg) {
-      lowest_index <- i
-      break
-    }
-  }
+  # apply grid search
+  results <- find_1t(df_country, bootstrap = FALSE)
+  SSRs_1t <- results[[1]]
+  SSRs_1t_wrch <- results[[2]]
   
-  for (i in 1:length(pi_bars)) { # check which is the highest possible threshold
-    pi_bar_0 = pi_bars[length(pi_bars) + 1 - i]
-    pi_bar_0 = ((1+pi_bar_0/100)^(1/4)-1) * 100 # bring down to q-o-q inflation
-    
-    p2 <- mean(df_country$lag_infl_qoq >= pi_bar_0, na.rm = TRUE)
-    
-    if (p2 >= minimum_share_in_reg) {
-      highest_index <- length(pi_bars) + 1 - i
-      break
-    }
-  }
-  
-  
-  SSRs_1t = rep(Inf, length(pi_bars))
-  SSRs_1t_wrch = rep(Inf, length(pi_bars))
-  
-  for (i in 1:length(pi_bars)) {
-    if (i < lowest_index | i > highest_index) next
-    
-    pi_bar_0 = pi_bars[i]
-    pi_bar_0 = ((1+pi_bar_0/100)^(1/4)-1) * 100 # bring down to q-o-q inflation
-    
-    df_country_extension <- df_country %>% 
-      mutate( 
-        reg2 = ifelse(lag_infl_qoq >= pi_bar_0, 1, 0), 
-        reg1 = ifelse(lag_infl_qoq < pi_bar_0, 1, 0), 
-        
-        reg2_lag_exp_infl_1q_pf = lag_exp_infl_1q_pf * reg2, 
-        reg1_lag_exp_infl_1q_pf = lag_exp_infl_1q_pf * reg1, 
-        
-        reg2_FE_past_q_pf = FE_past_q_pf * reg2, 
-        reg1_FE_past_q_pf = FE_past_q_pf * reg1
-      )
-    
-    # 1t
-    m <- lm(exp_infl_1q_pf ~ 0 + 
-              reg1 + reg1_lag_exp_infl_1q_pf + reg1_FE_past_q_pf + 
-              reg2 + reg2_lag_exp_infl_1q_pf + reg2_FE_past_q_pf, 
-            data = df_country_extension, weights = wgt)
-    
-    SSRs_1t[i] = sum(resid(m)^2)
-    
-    # 1t_wrch
-    m <- lm(exp_infl_1q_pf ~ 0 + 
-              reg1 + reg1_lag_exp_infl_1q_pf + reg1_FE_past_q_pf + 
-              reg2 + reg2_lag_exp_infl_1q_pf + reg2_FE_past_q_pf +
-              lag_infl_qoq_X_FE_past_q_pf + lag_infl_qoq_X_lag_exp_infl_1q_pf, 
-            data = df_country_extension, weights = wgt)
-    
-    SSRs_1t_wrch[i] = sum(resid(m)^2)
-    
-    
-    print(paste(pi_bars[i], " completed"))
-  }
   
   # 1t
   SSR_min = min(SSRs_1t)
@@ -193,93 +235,11 @@ for (country in countries) {
   
   df_country <- df_country[non_NA,]
   
-  lowest_index <- NA
-  highest_index <- NA
+  # apply grid search
+  results <- find_2t(df_country)
+  SSRs_2t <- results[[1]]
+  SSRs_2t_wrch <- results[[2]]
   
-  for (i in 1:length(pi_bars)) { # check which is the lowest possible threshold
-    pi_bar_0 = pi_bars[i]
-    pi_bar_0 = ((1+pi_bar_0/100)^(1/4)-1) * 100 # bring down to q-o-q inflation
-    
-    p1 <- mean(df_country$lag_infl_qoq < pi_bar_0, na.rm = TRUE)
-    
-    if (p1 >= minimum_share_in_reg) {
-      lowest_index <- i
-      break
-    }
-  }
-  
-  for (i in 1:length(pi_bars)) { # check which is the highest possible threshold
-    pi_bar_0 = pi_bars[length(pi_bars) + 1 - i]
-    pi_bar_0 = ((1+pi_bar_0/100)^(1/4)-1) * 100 # bring down to q-o-q inflation
-    
-    p2 <- mean(df_country$lag_infl_qoq >= pi_bar_0, na.rm = TRUE)
-    
-    if (p2 >= minimum_share_in_reg) {
-      highest_index <- length(pi_bars) + 1 - i
-      break
-    }
-  }
-  
-  
-  SSRs_2t = matrix(Inf, length(pi_bars), length(pi_bars))
-  SSRs_2t_wrch = matrix(Inf, length(pi_bars), length(pi_bars))
-  
-  for(i in 1:(length(pi_bars)-1)){
-    if (i < lowest_index | i > highest_index) next
-    
-    for(j in (i+1):length(pi_bars)){
-      if (j < lowest_index | j > highest_index) next
-      pi_bar1_0 = pi_bars[i]
-      pi_bar2_0 = pi_bars[j]
-      pi_bar1_0 = ((1+pi_bar1_0/100)^(1/4)-1) * 100 # bring down to q-o-q inflation
-      pi_bar2_0 = ((1+pi_bar2_0/100)^(1/4)-1) * 100 # bring down to q-o-q inflation
-      
-      
-      df_country_extension <- df_country %>% 
-        mutate(
-          reg3 = ifelse(lag_infl_qoq >= pi_bar2_0, 1, 0),
-          reg2 = ifelse(lag_infl_qoq >= pi_bar1_0 & lag_infl_qoq < pi_bar2_0, 1, 0), 
-          reg1 = ifelse(lag_infl_qoq < pi_bar1_0, 1, 0), 
-          
-          reg3_lag_exp_infl_1q_pf = lag_exp_infl_1q_pf * reg3,
-          reg2_lag_exp_infl_1q_pf = lag_exp_infl_1q_pf * reg2, 
-          reg1_lag_exp_infl_1q_pf = lag_exp_infl_1q_pf * reg1, 
-          
-          reg3_FE_past_q_pf = FE_past_q_pf * reg3, 
-          reg2_FE_past_q_pf = FE_past_q_pf * reg2, 
-          reg1_FE_past_q_pf = FE_past_q_pf * reg1
-        )
-      
-      p2 <- mean(df_country_extension$reg2, na.rm = TRUE)
-
-      if (p2 < minimum_share_in_reg) next
-      
-      # 2t
-      m <- lm(exp_infl_1q_pf ~ 0 + 
-                reg1 + reg1_lag_exp_infl_1q_pf + reg1_FE_past_q_pf + 
-                reg2 + reg2_lag_exp_infl_1q_pf + reg2_FE_past_q_pf + 
-                reg3 + reg3_lag_exp_infl_1q_pf + reg3_FE_past_q_pf,
-              data = df_country_extension, weights = wgt)
-      
-      SSR = sum(resid(m)^2)
-      
-      SSRs_2t[i,j] = SSR
-      
-      # 2t_wrch
-      m <- lm(exp_infl_1q_pf ~ 0 + 
-                reg1 + reg1_lag_exp_infl_1q_pf + reg1_FE_past_q_pf + 
-                reg2 + reg2_lag_exp_infl_1q_pf + reg2_FE_past_q_pf +
-                reg3 + reg3_lag_exp_infl_1q_pf + reg3_FE_past_q_pf +
-                lag_infl_qoq_X_FE_past_q_pf + lag_infl_qoq_X_lag_exp_infl_1q_pf, 
-              data = df_country_extension, weights = wgt)
-      
-      SSR = sum(resid(m)^2)
-      
-      SSRs_2t_wrch[i,j] = SSR
-      
-      print(paste(pi_bars[i], pi_bars[j], " completed"))
-    }
-  }
   
   # 2t
   SSR_min = min(SSRs_2t)
@@ -338,6 +298,115 @@ write.csv(pi_bar_hats_2t, file = path_2t, row.names = TRUE )
 
 
 ############################################
+#### Hansen bootstrapped threshold test ####
+############################################
+
+F_s = matrix(0, length(countries), B)
+rownames(F_s) = countries
+
+# 0t vs 1t 
+# create B datasets for which we know that is a linear model without thresholds
+# estimate for each the optimal threshold and the test-statistic F = SSR_0t - SSR_1t / sigma_hat^2
+# thereby we have distribution of F under null of 0t
+
+for (country in countries) {
+  df_country <- df %>%
+    filter(
+      a0020 == country
+    ) %>%
+    group_by(a0010) %>%
+    arrange(a0030) %>%
+    mutate(
+      exp_infl_1q_pf = ((1+exp_infl_1y_pf/100)^(1/4)-1) * 100,
+      
+      lag_exp_infl_1q_pf = ifelse(a0030 - lag(a0030, 3) == 3, lag(exp_infl_1q_pf, 3L), NA_real_),
+      
+      FE_past_q_pf = infl_qoq - lag_exp_infl_1q_pf,
+      
+      lag_infl_qoq_X_FE_past_q_pf = lag_infl_qoq * FE_past_q_pf,
+      
+      lag_infl_qoq_X_lag_exp_infl_1q_pf = lag_infl_qoq * lag_exp_infl_1q_pf
+    ) %>%
+    ungroup()
+  
+  non_NA <- complete.cases(
+    df_country$exp_infl_1q_pf,
+    df_country$lag_exp_infl_1q_pf,
+    df_country$FE_past_q_pf
+  )
+  
+  df_country <- df_country[non_NA,]
+  
+  # 0t baseline
+  df_country_extension <- df_country %>% # not really necessary but simplifies notation later on
+    mutate(
+      reg1 = 1, 
+      
+      reg1_lag_exp_infl_1q_pf = lag_exp_infl_1q_pf * reg1, 
+      
+      reg1_FE_past_q_pf = FE_past_q_pf * reg1
+    )
+  
+  m0 = lm(exp_infl_1q_pf ~ 0 + 
+            reg1 + reg1_lag_exp_infl_1q_pf + reg1_FE_past_q_pf, 
+          data = df_country_extension, weights = wgt)
+  
+  res0   = resid(m0)
+  
+  ids = unique(df_country$a0010)
+  n_ids = length(ids)
+  T_obs = nrow(df_country)
+  
+  for (b in 1:B) {
+    # draw individuals WITH replacement
+    boot_ids = sample(ids, size = n_ids, replace = TRUE)
+    
+    # create new bootstrapped panel
+    df_country_bootst = bind_rows(
+      lapply(boot_ids, function(id){
+        df_country_extension[df_country_extension$a0010 == id, ]
+      })
+    )
+    rownames(df_country_bootst) = NULL
+    
+    # we create observations that are by construction a linear model (no threshold)
+    beta0 <- coef(m0)
+    df_country_bootst$res_star <- sample(res0, size = nrow(df_country_bootst), replace = TRUE)
+    
+    df_country_bootst <- df_country_bootst %>%
+      mutate(
+        y_hat0 = beta0["reg1"] * reg1 +
+          beta0["reg1_lag_exp_infl_1q_pf"] * reg1_lag_exp_infl_1q_pf +
+          beta0["reg1_FE_past_q_pf"] * reg1_FE_past_q_pf,
+        
+        exp_infl_1q_pf = y_hat0 + res_star
+      )
+    
+    # compute SSR0 for bootstrapped sample
+    m0_star = lm(exp_infl_1q_pf ~ 0 + 
+                    reg1 + reg1_lag_exp_infl_1q_pf + reg1_FE_past_q_pf, 
+                  data = df_country_bootst, weights = wgt)
+    
+    SSR0_star = sum(resid(m0_star)^2)
+    
+    # apply grid search to bootstrapped sample and get minimized SSR1
+    results = find_1t(df_country_bootst, TRUE)
+    
+    SSR1_star = min(results[[1]])
+    
+    sigma_hat_sq = SSR1_star / nrow(df_country_bootst)
+    
+    
+    F_s[country, b] = (SSR0_star - SSR1_star)/sigma_hat_sq
+    
+    print(paste("bootstrap", b, " for country", country, " completed"))
+  }
+  
+}
+
+
+
+############################################
 #### model testing for given thresholds ####
 ############################################
 
@@ -360,7 +429,7 @@ results <- list()
 
 for (country in countries) {
   # setup result table
-  results[[country]] <- matrix(NA, 23, 6)
+  results[[country]] <- matrix(NA, 24, 6)
   
   rownames(results[[country]]) <- c(
     "pi_bar_1", "pi_bar_1_CI_95", 
@@ -372,7 +441,8 @@ for (country in countries) {
     "gamma_3", "SE_gamma_3",
     "p:gamma_1=gamma_2", "p:gamma_1=gamma_2=gamma_3",
     "n_obs","n1_share","n2_share","n3_share",
-    "individuals", "BIC", "SSR"
+    "individuals", "BIC", "SSR",
+    "p:t=0"
   )
   
   colnames(results[[country]]) <- c(
@@ -443,6 +513,8 @@ for (country in countries) {
   
   results[[country]]["BIC", "0t"] = individuals * log(sum(resid(m)^2) / individuals) + length(m$coefficients) * log(individuals)
   results[[country]]["SSR", "0t"] = sum(resid(m)^2)
+  
+  SSR0 = sum(resid(m)^2)
   
   beta = m$coefficients
   V = vcovCL(m, cluster = ~ a0010)
@@ -568,6 +640,16 @@ for (country in countries) {
   p_value = 2 * (1 - pnorm(abs(t_stat)))
   
   results[[country]]["p:gamma_1=gamma_2", "1t"] = p_value
+  
+  # H_0: t=0
+  SSR1 = sum(resid(m)^2)
+  sigma_hat_sq = SSR1 / nrow(df_country_extension)
+  
+  F_obs = (SSR0 - SSR1)/sigma_hat_sq
+  
+  p_value = mean(F_obs <= F_s[country, ])
+  
+  results[[country]]["p:t=0", "1t"] = p_value
   
   
   

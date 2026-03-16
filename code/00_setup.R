@@ -5,6 +5,21 @@ my_dir                 <- getwd()
 CES_data_filepath      <- paste0(my_dir,'/input_data')
 base_output_path       <- paste0(my_dir,'/output')
 
+#### set parameters ####
+
+# for threshold testing
+minimum_share_in_reg = 0.15
+pi_bars = seq(from = -15, to = 15, by = 0.1) # range of thresholds to test
+
+# critical value for threshold CIs
+crit_LR_95 = 7.35
+
+# bootstrap size
+B = 30
+
+# set seed for reproducible bootstrap
+set.seed(42)
+
 
 if ("tidyverse" %in% rownames(installed.packages()) == FALSE) {
   install.packages("tidyverse")
@@ -52,12 +67,15 @@ if ("pandoc" %in% rownames(installed.packages()) == FALSE) {
 library(pandoc)
 
 
-#### Load Data ####
+#### Load helper functions ####
 source(paste0(my_dir,'/code/hf_Weighted_Percentile.R') )
 source(paste0(my_dir,'/code/hf_Interpolated_Percentile.R') )
 source(paste0(my_dir,'/code/hf_Unify_Brackets.R') )
 
+source(paste0(my_dir,'/code/hf_find_thresholds.R') )
 
+
+#### Load Data ####
 # monthly module
 if (exists("core") == FALSE) {
   years <- 2020:2025
@@ -204,18 +222,10 @@ df <- df %>%
     a0020 %in% slct_sample
   )
 
-#### set parameters for threshold testing ####
-minimum_share_in_reg = 0.15
-pi_bars = seq(from = -15, to = 15, by = 0.1) # range of thresholds to test
-
-# critical value for threshold CIs
-crit_LR_95 = 7.35
 
 
 
-
-
-#### selection of minima in threshold testing
+#### selection of minimum in threshold testing
 # if unique min -> selected
 # if two mins -> the first selected
 # if any uneven number of mins -> median min selected
