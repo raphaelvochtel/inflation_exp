@@ -1,8 +1,10 @@
-source(paste0(my_dir,'/code/00_setup.R') )
 
 output_path = file.path(base_output_path, paste0("countries"))
 path_1t = file.path(output_path, paste0("pi_bar_hats_1t.csv"))
 path_2t = file.path(output_path, paste0("pi_bar_hats_2t.csv"))
+path_feasible = file.path(output_path, paste0("feasible_t.csv"))
+path_F = file.path(output_path, paste0("bootstrap_F.csv"))
+path_result_table = file.path(output_path, paste0("estimation_results.xlsx"))
 
 countries = slct_sample
 
@@ -110,6 +112,7 @@ for (country in countries) {
   feasible_t[country, "highest_index"] = highest_index
 }
 
+write.csv(feasible_t, file = path_feasible, row.names = TRUE )
 
 
 ###########################
@@ -167,8 +170,7 @@ for (country in countries) {
 
   pi_bar_hats_1t[country, "pi_bar_hat_1t"] = pi_bar_hat
   
-  sigma_hat_sq = SSR_min/dim(df_country)[1]
-  LR = (SSRs_1t - SSR_min)/sigma_hat_sq
+  LR = dim(df_country)[1]*(SSRs_1t - SSR_min)/SSR_min
   CI = pi_bars[LR <= crit_LR_95]
   
   pi_bar_hats_1t[country, "pi_bar_hat_lower_1t"] = min(CI)
@@ -186,8 +188,7 @@ for (country in countries) {
   
   pi_bar_hats_1t[country, "pi_bar_hat_1t_wrch"] = pi_bar_hat
   
-  sigma_hat_sq = SSR_min/dim(df_country)[1]
-  LR = (SSRs_1t_wrch - SSR_min)/sigma_hat_sq
+  LR = dim(df_country)[1]*(SSRs_1t_wrch - SSR_min)/SSR_min
   CI = pi_bars[LR <= crit_LR_95]
   
   pi_bar_hats_1t[country, "pi_bar_hat_lower_1t_wrch"] = min(CI)
@@ -254,8 +255,7 @@ for (country in countries) {
   pi_bar_hats_2t[country, "pi_bar1_hat_2t"] = pi_bar1_hat
   pi_bar_hats_2t[country, "pi_bar2_hat_2t"] = pi_bar2_hat
   
-  sigma_hat_sq = SSR_min/dim(df_country)[1]
-  LR = (SSRs_2t - SSR_min)/sigma_hat_sq
+  LR = dim(df_country)[1]*(SSRs_2t - SSR_min)/SSR_min
   CI1 = pi_bars[which(LR <= crit_LR_95, arr.ind = TRUE)[,1]]
   CI2 = pi_bars[which(LR <= crit_LR_95, arr.ind = TRUE)[,2]]
   
@@ -279,8 +279,7 @@ for (country in countries) {
   pi_bar_hats_2t[country, "pi_bar1_hat_2t_wrch"] = pi_bar1_hat
   pi_bar_hats_2t[country, "pi_bar2_hat_2t_wrch"] = pi_bar2_hat
   
-  sigma_hat_sq = SSR_min/dim(df_country)[1]
-  LR = (SSRs_2t_wrch - SSR_min)/sigma_hat_sq
+  LR = dim(df_country)[1]*(SSRs_2t_wrch - SSR_min)/SSR_min
   CI1 = pi_bars[which(LR <= crit_LR_95, arr.ind = TRUE)[,1]]
   CI2 = pi_bars[which(LR <= crit_LR_95, arr.ind = TRUE)[,2]]
   
@@ -351,27 +350,38 @@ for (country in countries) {
             reg1 + reg1_lag_exp_infl_1q_pf + reg1_FE_past_q_pf, 
           data = df_country_extension, weights = wgt)
   
-  res0   = resid(m0)
+  res0 = resid(m0)
+  beta0 = coef(m0)
   
-  ids = unique(df_country$a0010)
+  ids = unique(df_country_extension$a0010)
   n_ids = length(ids)
-  T_obs = nrow(df_country)
+  T_obs = nrow(df_country_extension)
   
   for (b in 1:B) {
+    ### wild cluster bootstrap
     # draw individuals WITH replacement
     boot_ids = sample(ids, size = n_ids, replace = TRUE)
     
-    # create new bootstrapped panel
+    #
+    # we create a panel that follows by construction a linear model (no threshold)
+    # but has the same serial correlated/ heteroskedastic error structure
+    # to see how big F gets just by chance
     df_country_bootst = bind_rows(
       lapply(boot_ids, function(id){
-        df_country_extension[df_country_extension$a0010 == id, ]
+        
+        df_i = df_country_extension[df_country_extension$a0010 == id, ]
+        
+        res_i = res0[df_country_extension$a0010 == id]
+        
+        v_i = sample(c(-1,1), size = 1)
+        
+        df_i$res_star = v_i * res_i
+        
+        df_i
       })
     )
-    rownames(df_country_bootst) = NULL
     
-    # we create observations that are by construction a linear model (no threshold)
-    beta0 <- coef(m0)
-    df_country_bootst$res_star <- sample(res0, size = nrow(df_country_bootst), replace = TRUE)
+    rownames(df_country_bootst) = NULL
     
     df_country_bootst <- df_country_bootst %>%
       mutate(
@@ -387,22 +397,22 @@ for (country in countries) {
                     reg1 + reg1_lag_exp_infl_1q_pf + reg1_FE_past_q_pf, 
                   data = df_country_bootst, weights = wgt)
     
-    SSR0_star = sum(resid(m0_star)^2)
+    SSR0_star = sum(df_country_bootst$wgt/sum(df_country_bootst$wgt) * resid(m0_star)^2)
     
     # apply grid search to bootstrapped sample and get minimized SSR1
     results = find_1t(df_country_bootst, TRUE)
     
     SSR1_star = min(results[[1]])
     
-    sigma_hat_sq = SSR1_star / nrow(df_country_bootst)
-    
-    
-    F_s[country, b] = (SSR0_star - SSR1_star)/sigma_hat_sq
+    F_s[country, b] = (dim(df_country_bootst)[1]-6)*(SSR0_star - SSR1_star)/SSR1_star
     
     print(paste("bootstrap", b, " for country", country, " completed"))
   }
   
 }
+
+F_s
+write.csv(F_s, file = path_F, row.names = TRUE)
 
 
 
@@ -429,7 +439,7 @@ results <- list()
 
 for (country in countries) {
   # setup result table
-  results[[country]] <- matrix(NA, 24, 6)
+  results[[country]] <- matrix(NA, 26, 6)
   
   rownames(results[[country]]) <- c(
     "pi_bar_1", "pi_bar_1_CI_95", 
@@ -441,7 +451,9 @@ for (country in countries) {
     "gamma_3", "SE_gamma_3",
     "p:gamma_1=gamma_2", "p:gamma_1=gamma_2=gamma_3",
     "n_obs","n1_share","n2_share","n3_share",
-    "individuals", "BIC", "SSR",
+    "individuals", "avg_coverage_in_mil",
+    "BIC", "SSR",
+    "best_model",
     "p:t=0"
   )
   
@@ -479,9 +491,12 @@ for (country in countries) {
   
   n_total <- nrow(df_country)
   individuals <- length(unique(df_country$a0010))
+  avg_coverage <- sum(df_country$wgt)/max(df_country$a0030) /1000000
   
   results[[country]]["n_obs", ] <- n_total
   results[[country]]["individuals", ] <- individuals
+  results[[country]]["avg_coverage_in_mil", ] <- avg_coverage
+  
   
   cpi_country <- cpi_data %>%
     filter(
@@ -511,10 +526,10 @@ for (country in countries) {
             reg1 + reg1_lag_exp_infl_1q_pf + reg1_FE_past_q_pf, 
           data = df_country_extension, weights = wgt)
   
-  results[[country]]["BIC", "0t"] = individuals * log(sum(resid(m)^2) / individuals) + length(m$coefficients) * log(individuals)
-  results[[country]]["SSR", "0t"] = sum(resid(m)^2)
+  SSR0 = sum(df_country_extension$wgt/sum(df_country_extension$wgt) * resid(m)^2)
   
-  SSR0 = sum(resid(m)^2)
+  results[[country]]["BIC", "0t"] = individuals * log(SSR0) +  length(m$coefficients)*log(individuals)
+  results[[country]]["SSR", "0t"] = SSR0
   
   beta = m$coefficients
   V = vcovCL(m, cluster = ~ a0010)
@@ -537,8 +552,10 @@ for (country in countries) {
             lag_infl_qoq_X_FE_past_q_pf + lag_infl_qoq_X_lag_exp_infl_1q_pf, 
           data = df_country_extension, weights = wgt)
   
-  results[[country]]["BIC", "0t_wrch"] = individuals * log(sum(resid(m)^2) / individuals) + length(m$coefficients) * log(individuals)
-  results[[country]]["SSR", "0t_wrch"] = sum(resid(m)^2)
+  SSR = sum(df_country_extension$wgt/sum(df_country_extension$wgt) * resid(m)^2)
+  
+  results[[country]]["BIC", "0t_wrch"] = individuals * log(SSR) +  length(m$coefficients)*log(individuals)
+  results[[country]]["SSR", "0t_wrch"] = SSR
   
   beta = m$coefficients
   V = vcovCL(m, cluster = ~ a0010)
@@ -600,8 +617,10 @@ for (country in countries) {
             reg2 + reg2_lag_exp_infl_1q_pf + reg2_FE_past_q_pf, 
           data = df_country_extension, weights = wgt)
 
-  results[[country]]["BIC", "1t"] = individuals * log(sum(resid(m)^2) / individuals) + length(m$coefficients) * log(individuals)
-  results[[country]]["SSR", "1t"] = sum(resid(m)^2)
+  SSR1 = sum(df_country_extension$wgt/sum(df_country_extension$wgt) * resid(m)^2)
+  
+  results[[country]]["BIC", "1t"] = individuals * log(SSR1) +  length(m$coefficients)*log(individuals)
+  results[[country]]["SSR", "1t"] = SSR1
   
   beta = m$coefficients
   V = vcovCL(m, cluster = ~ a0010)
@@ -642,14 +661,11 @@ for (country in countries) {
   results[[country]]["p:gamma_1=gamma_2", "1t"] = p_value
   
   # H_0: t=0
-  SSR1 = sum(resid(m)^2)
-  sigma_hat_sq = SSR1 / nrow(df_country_extension)
-  
-  F_obs = (SSR0 - SSR1)/sigma_hat_sq
+  F_obs = (dim(df_country)[1]-6)*(SSR0 - SSR1)/SSR1
   
   p_value = mean(F_obs <= F_s[country, ])
   
-  results[[country]]["p:t=0", "1t"] = p_value
+  results[[country]]["p:t=0", "1t"] = F_obs
   
   
   
@@ -683,8 +699,10 @@ for (country in countries) {
             lag_infl_qoq_X_FE_past_q_pf + lag_infl_qoq_X_lag_exp_infl_1q_pf, 
           data = df_country_extension, weights = wgt)
   
-  results[[country]]["BIC", "1t_wrch"] = individuals * log(sum(resid(m)^2) / individuals) + length(m$coefficients) * log(individuals)
-  results[[country]]["SSR", "1t_wrch"] = sum(resid(m)^2)
+  SSR = sum(df_country_extension$wgt/sum(df_country_extension$wgt) * resid(m)^2)
+  
+  results[[country]]["BIC", "1t_wrch"] = individuals * log(SSR) +  length(m$coefficients)*log(individuals)
+  results[[country]]["SSR", "1t_wrch"] = SSR
   
   beta = m$coefficients
   V = vcovCL(m, cluster = ~ a0010)
@@ -783,8 +801,10 @@ for (country in countries) {
             reg3 + reg3_lag_exp_infl_1q_pf + reg3_FE_past_q_pf, 
           data = df_country_extension, weights = wgt)
   
-  results[[country]]["BIC", "2t"] = individuals * log(sum(resid(m)^2) / individuals) + length(m$coefficients) * log(individuals)
-  results[[country]]["SSR", "2t"] = sum(resid(m)^2)
+  SSR = sum(df_country_extension$wgt/sum(df_country_extension$wgt) * resid(m)^2)
+  
+  results[[country]]["BIC", "2t"] = individuals * log(SSR) +  length(m$coefficients)*log(individuals)
+  results[[country]]["SSR", "2t"] = SSR
   
   beta = m$coefficients
   V = vcovCL(m, cluster = ~ a0010)
@@ -886,8 +906,10 @@ for (country in countries) {
             lag_infl_qoq_X_FE_past_q_pf + lag_infl_qoq_X_lag_exp_infl_1q_pf, 
           data = df_country_extension, weights = wgt)
   
-  results[[country]]["BIC", "2t_wrch"] = individuals * log(sum(resid(m)^2) / individuals) + length(m$coefficients) * log(individuals)
-  results[[country]]["SSR", "2t_wrch"] = sum(resid(m)^2)
+  SSR = sum(df_country_extension$wgt/sum(df_country_extension$wgt) * resid(m)^2)
+  
+  results[[country]]["BIC", "2t_wrch"] = individuals * log(SSR) +  length(m$coefficients)*log(individuals)
+  results[[country]]["SSR", "2t_wrch"] = SSR
   
   beta = m$coefficients
   V = vcovCL(m, cluster = ~ a0010)
@@ -957,7 +979,12 @@ for (country in countries) {
   results[[country]]["p:gamma_1=gamma_2=gamma_3", "2t_wrch"] = p_value
   
   
+  # determine best model based on BIC
+  best_model <- which(results[["DE"]]["BIC",] == min(results[["DE"]]["BIC",]))
+  results[[country]]["best_model", best_model] = "X"
   
+  
+  # round values (not so straight forward because the threshold intervals are non-numeric)
   mat = results[[country]]
   
   is_num =
@@ -970,6 +997,7 @@ for (country in countries) {
 
 write.xlsx(results,
            rowNames = TRUE,
-           file = file.path(output_path,"estimation_results.xlsx"),
+           file = path_result_table,
            overwrite = TRUE)
+
 

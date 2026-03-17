@@ -1,4 +1,5 @@
 rm(list=ls()[!(ls() %in% c("core"))])
+
 setwd('/Users/raphaelvochtel/Documents/inflation_exp')
 my_dir                 <- getwd()
 
@@ -15,7 +16,7 @@ pi_bars = seq(from = -15, to = 15, by = 0.1) # range of thresholds to test
 crit_LR_95 = 7.35
 
 # bootstrap size
-B = 30
+B = 500
 
 # set seed for reproducible bootstrap
 set.seed(42)
@@ -73,6 +74,7 @@ source(paste0(my_dir,'/code/hf_Interpolated_Percentile.R') )
 source(paste0(my_dir,'/code/hf_Unify_Brackets.R') )
 
 source(paste0(my_dir,'/code/hf_find_thresholds.R') )
+source(paste0(my_dir,'/code/hf_find_thresholds_ind_anchor.R') )
 
 
 #### Load Data ####
@@ -222,6 +224,9 @@ df <- df %>%
     a0020 %in% slct_sample
   )
 
+################################################################################
+
+# source(paste0(my_dir,'/code/01_analysis_country') )
 
 
 

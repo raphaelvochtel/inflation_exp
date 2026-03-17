@@ -24,6 +24,14 @@ gamma_H = beta["ath_FE_past_q_pf"]/coefficients(m2)["ath_lag_exp_infl_1q_pf"]
 
 unname(c(rho_L, rho_H, pi_L, pi_H, gamma_L, gamma_H))
 
+mean_df <- aggregate(
+  exp_infl_3y_pf ~ a0030,
+  data = df_country,
+  mean,
+  na.rm = TRUE
+)
+
+plot(mean_df$a0030, mean_df$exp_infl_3y_pf, type = "l")
 
 
 # plot qoq-inflation
@@ -265,3 +273,11 @@ for (country in countries) {
 
 round(params, 2)
 round(cbind(gamma_hats, params), 2)
+
+
+
+obs_per_id <- df_country_extension %>%
+  group_by(a0010) %>%
+  summarise(n_obs = n(), .groups = "drop")
+
+quantile(obs_per_id$n_obs, probs = seq(0.1, 0.9, by = 0.1), na.rm = TRUE)

@@ -20,12 +20,12 @@ find_1t <- function(current_data, bootstrap) {
       )
     
     # 1t
-    m <- lm(exp_infl_1q_pf ~ 0 + 
+    m <- lm(exp_infl_1q_pf ~ 0 +
               reg1 + reg1_lag_exp_infl_1q_pf + reg1_FE_past_q_pf + 
               reg2 + reg2_lag_exp_infl_1q_pf + reg2_FE_past_q_pf, 
             data = current_data_extension, weights = wgt)
     
-    SSRs_1t[i] = sum(resid(m)^2)
+    SSRs_1t[i] = sum(current_data_extension$wgt/sum(current_data_extension$wgt) * resid(m)^2)
     
     if (bootstrap == FALSE) {
     # 1t_wrch
@@ -35,7 +35,7 @@ find_1t <- function(current_data, bootstrap) {
               lag_infl_qoq_X_FE_past_q_pf + lag_infl_qoq_X_lag_exp_infl_1q_pf, 
             data = current_data_extension, weights = wgt)
     
-    SSRs_1t_wrch[i] = sum(resid(m)^2)
+    SSRs_1t_wrch[i] = sum(current_data_extension$wgt/sum(current_data_extension$wgt) * resid(m)^2)
     }
     
     if (bootstrap == FALSE) {
@@ -83,7 +83,7 @@ find_2t <- function(current_data) {
                 reg3 + reg3_lag_exp_infl_1q_pf + reg3_FE_past_q_pf,
               data = current_data_extension, weights = wgt)
       
-      SSRs_2t[i,j] = sum(resid(m)^2)
+      SSRs_2t[i,j] = sum(current_data_extension$wgt/sum(current_data_extension$wgt) * resid(m)^2)
       
       # 2t_wrch
       m <- lm(exp_infl_1q_pf ~ 0 + 
@@ -93,7 +93,7 @@ find_2t <- function(current_data) {
                 lag_infl_qoq_X_FE_past_q_pf + lag_infl_qoq_X_lag_exp_infl_1q_pf, 
               data = current_data_extension, weights = wgt)
       
-      SSRs_2t_wrch[i,j] = sum(resid(m)^2)
+      SSRs_2t_wrch[i,j] = sum(current_data_extension$wgt/sum(current_data_extension$wgt) * resid(m)^2)
       
       print(paste(pi_bars[i], pi_bars[j], " completed"))
     }
