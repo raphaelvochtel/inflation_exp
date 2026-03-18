@@ -1,0 +1,95 @@
+\section{Methodology}
+
+\subsection{Model}\label{sec:model}
+The methodology to estimate attention and possible thresholds is to the most part adopted from Pfauti (XXXX). Before we start, note that for easier notaton we use $\pi_{t+1|t}:=E_t\pi_{t+1}$.
+
+We as the statisticians assume ex-ante that household $i$ believes inflation to follow an AR(1)-process
+\begin{equation}
+    \pi_t=(1-\rho_\pi)\bar\pi+\rho_\pi \pi_{t-1}+\nu_t,
+\end{equation}
+where $\bar\pi$ is the long-run mean inflation and $\rho_\pi$ the assumed persistence of inflation. Households can observe signals about inflation of the form:
+\begin{equation}
+    s_{i,t}=\pi_t+\varepsilon_{i,t}
+\end{equation}
+The (steady state) Kalman filter then implies optimal updating according to:
+\begin{equation}
+    \pi_{i,t+1|t} = (1-\rho_\pi)\bar\pi_{i,t}+\rho_\pi \pi_{i,t|t-1}+\rho_\pi \gamma(\pi_t-\pi_{i,t|t-1})+u_{i,t},
+    \label{eq:kalman_updating}
+\end{equation}
+where $u_{i,t}=\rho_\pi \gamma\varepsilon_{i,t}$. The attention $\gamma$ decides how much weight a household puts on forecast errors $\pi_t-\pi_{i,t|t-1}$ relative to just holding onto prior beliefs. Furthermore, we allow long-run mean inflation $\bar\pi_{i,t}$ to vary across time.
+
+\textbf{Baseline model} \quad Given equation (\ref{eq:kalman_updating}) we can estimate by OLS a model of the form:
+\begin{equation}
+    \pi_{i,t+1|t} = \beta_0\bar\pi_{i,t}+\beta_1 \pi_{i,t|t-1}+\beta_2(\pi_t-\pi_{i,t|t-1})+u_{i,t},
+    \label{eq:baseline_model}
+\end{equation}
+such that we can derive $\hat\gamma=\hat\beta_2/\hat\beta_1$. Evidently, this would imply that attention is constant over time and not affected by inflation. While we take this $0t$-model as our baseline, we test for deviations from it through other specifications.
+
+\textbf{Within-regime-change model} \quad For now, let's stick to the premise of there only being one inflation attention regime, but deviate by allowing attention to change with inflation (within regime). To do so we estimate the following model:
+\begin{equation}\label{eq:baseline_wrch}
+\begin{split}
+    \pi_{i,t+1|t} &= \beta_0\bar\pi_{i,t}+\beta_1 \pi_{i,t|t-1}+\beta_2(\pi_t-\pi_{i,t|t-1})+ \beta_3 \pi_t\cdot \pi_{i,t|t-1}+ \beta_4\pi_t\cdot (\pi_t-\pi_{i,t|t-1}) + u_{i,t} \\
+    &=\beta_0\bar\pi_{i,t}+(\beta_1+\beta_3\pi_t) \pi_{i,t|t-1}+(\beta_2+\beta_4\pi_t)(\pi_t-\pi_{i,t|t-1}) + u_{i,t}
+\end{split}
+\end{equation}
+Now, attention $\gamma$ is given by $\hat\gamma(\pi_t)=(\hat\beta_2+\hat\beta_4\pi_t)/(\hat\beta_1+\hat\beta_3\pi_t)$. While this allows attention to vary with inflation it could also be that attention is discontinuous meaning that once inflation crosses a threshold, attention jumps. This behavior can be micro-founded by rational inattention (XXX).
+
+\textbf{Threshold model} \quad To be able to capture such discontinuities, we deviate from the baseline (\ref{eq:baseline_model}) by allowing for two (or more) regimes that are separated by inflation attention threshold(s), $\pi^T$. The model can be described as:
+\begin{equation} \label{eq:2regimes}
+\begin{split}
+    \pi_{i,t+1|t} =\beta_0\bar\pi_{i,t} +&\mathbb I_{\{\pi_{t}<\pi^T\}}\cdot\left[\beta_{1,L} \pi_{i,t|t-1}+\beta_{2,L}(\pi_t-\pi_{i,t|t-1})\right]+\\
+    &\mathbb I_{\{\pi_{t}\ge\pi^T\}}\cdot\left[\beta_{1,H} \pi_{i,t|t-1}+\beta_{2,H}(\pi_t-\pi_{i,t|t-1})\right]+u_{i,t}
+\end{split}
+\end{equation}
+So, we jointly estimate the optimal threshold $\pi^T$ and both regimes' parameters (more on that later). This then gives us for inflation attention:
+\begin{equation}
+    \hat\gamma(\pi_t)=
+    \begin{cases}
+    \hat\beta_{2,L}/\hat\beta_{1,L} \quad \text{if} \quad \pi_t<\pi^T\\
+    \hat\beta_{2,H}/\hat\beta_{1,H} \quad \text{if} \quad \pi_t\ge\pi^T
+    \end{cases}
+    \nonumber
+\end{equation}
+Just like with the 1-regime model this implies that attention is constant in both regimes and only changes when crossing the threshold $\pi^T$. Note that this model is easily extendable to two (or more) thresholds which, however, comes with a higher computational cost.
+
+\textbf{Threshold + Within-regime-change model} \quad Lastly, we introduce the model that allows for both, discontinuous and within-regime changes in inflation attention. 
+\begin{equation} \label{eq:2regimes_wrch}
+\begin{split}
+    \pi_{i,t+1|t} = \beta_0\bar\pi_{i,t} +&\mathbb I_{\{\pi_{t}<\pi^T\}}\cdot\left[\beta_{1,L} \pi_{i,t|t-1}+\beta_{2,L}(\pi_t-\pi_{i,t|t-1})\right]+\\
+    &\mathbb I_{\{\pi_{t}\ge\pi^T\}}\cdot\left[ \beta_{1,H} \pi_{i,t|t-1}+\beta_{2,H}(\pi_t-\pi_{i,t|t-1})\right]+\\
+    &  \beta_3 \pi_t\cdot \pi_{i,t|t-1}+ \beta_4\pi_t\cdot (\pi_t-\pi_{i,t|t-1}) + u_{i,t}
+\end{split}
+\end{equation}
+Here, estimated inflation attention is then given by:
+\begin{equation}
+    \hat\gamma(\pi_t)=
+    \begin{cases}
+    (\hat\beta_{2,L}+\hat\beta_4\pi_t)/(\hat\beta_{1,L}+\hat\beta_3\pi_t) \quad \text{if} \quad \pi_t<\pi^T\\
+    (\hat\beta_{2,H}+\hat\beta_4\pi_t)/(\hat\beta_{1,H}+\hat\beta_3\pi_t) \quad \text{if} \quad \pi_t\ge\pi^T
+    \end{cases}
+    \nonumber
+\end{equation}
+
+\subsection{Data}
+To estimate all specifications we use data from the ECB's Consumer Expectations Survey (CES). The CES is a monthly survey among Euro Area households which was launched in 2020 with the countries DE, ES, FR, IT, BE, NL and was extended in January 2022 to IE, EL, AT, PT, FI. In this paper we focus exclusively on Germany, Spain, France and Italy as they offer the full 6-year-sample and have sufficiently large samples in each survey wave. Once respondents have answered the background questionnaire they are admitted to the survey and can participate over 36 months in at most 24 waves. While most stick around only for XX-XX waves this is enough to be able to observe them updating inflation expectations. The released micro-data files also include wave-specific sample-weights such that demographic representativeness is partly addressed. The CES contains a whole series of questions concerning inflation perceptions and expectations. In this paper we use the 12-month and 3-year ahead inflation expectations. The exact wording of these questions is given in Appendix XX. Outliers below 2\% and above 98\% of the wave-country specific distribution are dropped.
+
+While the model-setup in section \ref{sec:model} was left unspecified with respect to frequency, in practice we estimate a quarterly model with monthly observations. To avoid confusion, we once again have to talk about notation. We denote the quarter-on-quarter inflation rate by $\pi_t=\frac{P_t-P_{t-3}}{P_{t-3}}$ where $P_t$ is the \emph{end-of-month} price level. The survey period for month $t$ opens around the 5th and closes around the 3rd of the following month. Therefore it is plausible that most respondents' "price-level-reference point" for future price changes is $P_{t-1}$ (so end of last month's price level). Consequently, we translate the answer to the "12-month ahead expected inflation"-question to $E_{i,t}\frac{P_{t+11}-P_{t-1}}{P_{t-1}}:=\pi^{yoy}_{i,t+11|t}$. We can then transform $\pi^{yoy}_{t+11|t,i}$ to the quarter-ahead expected inflation by $E_{i,t}\frac{P_{t+2}-P_{t-1}}{P_{t-1}}:=\pi_{i,t+2|t}\approx\left(1+\pi^{yoy}_{i,t+11|t}\right)^{1/4}-1$ (such that it is the expected price change over the three months including the survey month). 
+
+Long story short, we estimate in practice the following baseline model:
+\begin{equation} \label{eq:baseline_model_actual_estimation}
+    \pi_{t+2|t,i} = \beta_0\bar\pi_{t,i}+\beta_1 \pi_{t-1|t-3,i}+\beta_2(\pi_{t-1}-\pi_{t-1|t-3,i})+u_{t,i},
+\end{equation}
+or in case of a threshold model:
+\begin{equation}\label{eq:2regimes_actual_estimation}
+\begin{split}
+    \pi_{i,t+2|t} =\beta_0\bar\pi_{i,t} +
+    &\mathbb I_{\{\pi_{t-1}<\pi^T\}}\cdot\left[\beta_{1,L} \pi_{i,t-1|t-3}+\beta_{2,L}(\pi_{t-1}-\pi_{i,t-1|t-3})\right]+\\
+    &\mathbb I_{\{\pi_{t-1}\ge\pi^T\}}\cdot\left[\beta_{1,H} \pi_{i,t-1|t-3}+\beta_{2,H}(\pi_{t-1}-\pi_{i,t-1|t-3})\right]+u_{i,t},
+\end{split}
+\end{equation}
+with the respective extensions for the "within-regime-change" models. This setup implies that we include an observation if the respondent has answered the "12-month ahead expected inflation"-question 3 months ago and in month $t$. 
+
+
+Also note that the we take last months (q-o-q) inflation rate as the regime defining variable.
+
+testreference \cite{bilbiie2024}
