@@ -35,24 +35,32 @@ plot(mean_df$a0030, mean_df$exp_infl_3y_pf, type = "l")
 
 
 # plot qoq-inflation
-p1 <- cpi_data %>%
+country = "IT"
+cpi_data_y %>%
   filter(a0020 == country) %>%
-  ggplot(aes(x = a0030, y = infl_qoq)) +
+  ggplot(aes(x = a0030, y = infl_yoy_t)) +
   geom_line() +
   labs(
-    title = paste("Quarter-on-Quarter Inflation ", country),
+    title = paste("YoY Inflation ", country),
+    x = "survey wave (1 = Jan 2020)",
+    y = "Inflation yoy (%)"
+  ) +
+  theme_minimal()
+
+country = "IT"
+cpi_data_q %>%
+  filter(a0020 == country) %>%
+  ggplot(aes(x = a0030, y = infl_t)) +
+  geom_line() +
+  labs(
+    title = paste("qoq Inflation ", country),
     x = "survey wave (1 = Jan 2020)",
     y = "Inflation qoq (%)"
   ) +
   theme_minimal()
 
-ggsave(
-  filename = file.path(output_path, paste0("qoq_infl_", country, ".png")),,
-  plot = p1,
-  width = 8,
-  height = 5,
-  dpi = 300
-)
+
+
 
 # compute LR 95% CI
 df_country_extension <- df_country %>% 
@@ -276,8 +284,90 @@ round(cbind(gamma_hats, params), 2)
 
 
 
-obs_per_id <- df_country_extension %>%
+obs_per_regime <- df_country %>%
   group_by(a0010) %>%
   summarise(n_obs = n(), .groups = "drop")
 
 quantile(obs_per_id$n_obs, probs = seq(0.1, 0.9, by = 0.1), na.rm = TRUE)
+
+
+
+regime_size <- numeric(length(pi_bars))
+
+for(i in seq_along(pi_bars)){
+  
+  pi_bar_0 <- pi_bars[i]
+  pi_bar_0 <- ((1 + pi_bar_0/100)^(1/4) - 1) * 100
+  
+  regime_size[i] <- sum(
+    df_country$wgt * (df_country$infl_tm1 >= pi_bar_0),
+    na.rm = TRUE
+  )
+  
+}
+
+plot(
+  pi_bars,
+  regime_size,
+  type = "l",
+  xlab = "Threshold",
+  ylab = "Weighted size of Regime 2"
+)
+
+
+regime_switch <- numeric(length(pi_bars) - 1)
+
+for(i in 2:length(pi_bars)){
+  
+  pi_prev <- ((1 + pi_bars[i-1]/100)^(1/4) - 1) * 100
+  pi_curr <- ((1 + pi_bars[i]/100)^(1/4) - 1) * 100
+  
+  reg_prev <- df_country$infl_tm1 >= pi_prev
+  reg_curr <- df_country$infl_tm1 >= pi_curr
+  
+  regime_switch[i-1] <- sum(reg_prev != reg_curr, na.rm = TRUE)
+  
+}
+
+plot(
+  pi_bars[-1],
+  regime_switch,
+  type = "h",
+  xlab = "Threshold",
+  ylab = "Number of regime changes"
+)
+
+
+
+cpi_data <- cpi_data %>%
+  filter(Maßeinheit == "Index, 2025=100") %>%
+  select(geo, TIME_PERIOD, OBS_VALUE) %>%
+  rename(a0020 := "geo",
+         a0030 := "TIME_PERIOD",
+         cpi   := "OBS_VALUE") %>%
+  group_by(a0020) %>%
+  arrange(a0030) %>%
+  mutate(
+    a0030 = row_number(),
+    infl_t = (cpi - lag(cpi,3))/lag(cpi,3) * 100,
+    infl_tm1 = ifelse(a0020 == lag(a0020, 1), lag(infl_t, 1L), NA_real_)
+  ) %>%
+  ungroup()
+
+
+# create EA4 cpi 
+# (not really relevant for analysis but just to compute mean attention for each regime when we allow for within-reg-change)
+weights = data.frame(
+  a0020 = c("DE","ES","FR","IT"),
+  w   = c(0.32, 0.18, 0.28, 0.22)
+)
+cpi_data_EA4 <- cpi_data_q %>%
+  filter(a0020 %in% c("DE","ES","FR","IT")) %>%
+  left_join(weights, by = c("a0020")) %>%
+  group_by(a0030) %>%
+  summarise(
+    cpi = sum(cpi * w, na.rm = TRUE) / sum(w),
+    infl_t = sum(infl_t * w, na.rm = TRUE) / sum(w),
+    infl_tm1 = sum(infl_tm1 * w, na.rm = TRUE) / sum(w),
+  ) %>%
+  arrange(a0030)

@@ -8,18 +8,22 @@ base_output_path       <- paste0(my_dir,'/output')
 
 #### set parameters ####
 
+# countries to include
+slct_sample = c("DE", "ES", "FR", "IT")
+freq = "Q" # possibilities Q, Y
+
 # for threshold testing
-minimum_share_in_reg = 0.15
+minimum_share_in_reg = 0.2
 pi_bars = seq(from = -15, to = 15, by = 0.1) # range of thresholds to test
 
 # critical value for threshold CIs
 crit_LR_95 = 7.35
 
 # bootstrap size
-B = 500
+B = 10
 
 # set seed for reproducible bootstrap
-set.seed(42)
+set.seed(1)
 
 
 if ("tidyverse" %in% rownames(installed.packages()) == FALSE) {
@@ -74,7 +78,7 @@ source(paste0(my_dir,'/code/hf_Interpolated_Percentile.R') )
 source(paste0(my_dir,'/code/hf_Unify_Brackets.R') )
 
 source(paste0(my_dir,'/code/hf_find_thresholds.R') )
-source(paste0(my_dir,'/code/hf_find_thresholds_ind_anchor.R') )
+source(paste0(my_dir,'/code/hf_bring_to_qoq.R') )
 
 
 #### Load Data ####
@@ -113,6 +117,9 @@ df_udf <- core %>%
     a0010, a0020, a0030, wgt, age_var, emp_stat, quint_var, round_to_5_score,
     exp_infl_1y_pf, exp_infl_3y_pf, exp_infl_5y_pf, infl_past_pf, 
     exp_macro_growth_1y, macro_unemp_now, exp_macro_unemp_1y
+  ) %>%
+  filter(
+    a0020 %in% slct_sample
   )
 
 
@@ -139,39 +146,48 @@ rec_backg <- rec_backg %>%
 
 
 # cpi data
-cpi_data <- read.csv(file.path(CES_data_filepath, "prc_hicp_minr__custom_20496399_linear_2_0.csv"))
-cpi_data <- cpi_data %>%
-  filter(Maßeinheit == "Index, 2025=100") %>%
-  select(geo, TIME_PERIOD, OBS_VALUE) %>%
-  rename(a0020 := "geo",
-         a0030 := "TIME_PERIOD",
-         cpi   := "OBS_VALUE") %>%
-  group_by(a0020) %>%
-  arrange(a0030) %>%
-  mutate(
-    a0030 = row_number(),
-    infl_qoq = (cpi - lag(cpi,3))/lag(cpi,3) * 100,
-    lag_infl_qoq = ifelse(a0020 == lag(a0020, 1), lag(infl_qoq, 1L), NA_real_)
-  ) %>%
-  ungroup()
+cpi_data <- read.csv(file.path(CES_data_filepath, "infl_flash_estimate.csv"))
 
-# create EA4 cpi 
-# (not really relevant for analysis but just to compute mean attention for each regime when we allow for within-reg-change)
-weights = data.frame(
-  a0020 = c("DE","ES","FR","IT"),
-  w   = c(0.32, 0.18, 0.28, 0.22)
-)
-cpi_data_EA4 <- cpi_data %>%
-  filter(a0020 %in% c("DE","ES","FR","IT")) %>%
-  left_join(weights, by = c("a0020")) %>%
-  group_by(a0030) %>%
-  summarise(
-    cpi = sum(cpi * w, na.rm = TRUE) / sum(w),
-    infl_qoq = sum(infl_qoq * w, na.rm = TRUE) / sum(w),
-    lag_infl_qoq = sum(lag_infl_qoq * w, na.rm = TRUE) / sum(w),
-  ) %>%
-  arrange(a0030)
-
+if (freq == "Q") {
+  cpi_data <- cpi_data %>%
+    filter(unit == "RCH_M") %>%
+    select(geo, TIME_PERIOD, OBS_VALUE) %>%
+    rename(a0020 := "geo",
+           a0030 := "TIME_PERIOD",
+           m_change := "OBS_VALUE") %>%
+    group_by(a0020) %>%
+    arrange(a0030) %>%
+    mutate(
+      m_change = ifelse(a0030 == "2023-01" & a0020 == "DE", 1, m_change),
+      cpi = 100 * cumprod(1 + m_change / 100),
+      cpi = cpi / cpi[a0030 == "2020-01"] * 100,
+      a0030 = row_number() - 12,
+      infl_t = (cpi - lag(cpi,3))/lag(cpi,3) * 100, # qoq inflation
+      infl_tm1 = ifelse(a0020 == lag(a0020, 1L), lag(infl_t, 1L), NA_real_)
+      ) %>%
+    ungroup() %>%
+    filter(a0030 >= 1) %>%
+    select(a0020, a0030, infl_t, infl_tm1) %>%
+    arrange(a0020, a0030)
+}
+if (freq == "Y") {
+  cpi_data <- cpi_data %>%
+    filter(unit == "RCH_A") %>%
+    select(geo, TIME_PERIOD, OBS_VALUE) %>%
+    rename(a0020 := "geo",
+           a0030 := "TIME_PERIOD",
+           infl_t := "OBS_VALUE") %>%
+    group_by(a0020) %>%
+    arrange(a0030) %>%
+    mutate(
+      infl_t = ifelse(a0030 == "2023-01" & a0020 == "DE", 8.7, infl_t),
+      infl_tm1 = ifelse(a0020 == lag(a0020, 1L), lag(infl_t, 1L), NA_real_),
+      a0030 = row_number() - 12,
+    ) %>%
+    ungroup() %>%
+    filter(a0030 >= 1) %>%
+    arrange(a0020, a0030)
+}
 
 # combine to one df
 df <- df_udf %>%
@@ -180,7 +196,7 @@ df <- df_udf %>%
 rm(rec_backg, df_udf)
 
 # Winsorize quant variables
-quan_variables <- c("exp_infl_1y_pf", "exp_infl_3y_pf", "exp_infl_5y_pf") # if used later add "infl_past_pf", "exp_macro_growth_1y", "macro_unemp_now", "exp_macro_unemp_1y"
+quan_variables <- c("exp_infl_1y_pf", "exp_infl_3y_pf", "exp_infl_5y_pf") # can add "infl_past_pf", "exp_macro_growth_1y", "macro_unemp_now", "exp_macro_unemp_1y"
 
 for (quanvar in quan_variables) {
   helper_df <- df %>%
@@ -210,25 +226,74 @@ for (quanvar in quan_variables) {
     rename(!!quanvar := answer)
 }
 
-rm(helper_df, winsorized_helper_df, quanvar, quan_variables, weights)
+rm(helper_df, winsorized_helper_df, quanvar, quan_variables)
 
-full_samp_countries = c("BE", "DE", "ES", "FR", "IT", "NL") # from wave 1 (2020) onward
-full_and_plenty_samp = c("DE", "ES", "FR", "IT")
-short_samp_countries = c("AT", "EL", "FI", "IE", "PT") # from wave 24 (2022) onward
-all_countries = unique(df$a0020)
-
-slct_sample = full_and_plenty_samp
-
-df <- df %>%
-  filter(
-    a0020 %in% slct_sample
+if (freq == "Q") {
+  df <- df %>%
+    group_by(a0010) %>%
+    arrange(a0030) %>%
+    mutate(
+      exp_infl = ((1+exp_infl_1y_pf/100)^(1/4)-1) * 100, # bring to qoq
+  
+      infl_LRlt = ((1+exp_infl_3y_pf/100)^(1/4)-1) * 100, # bring to qoq
+  
+      lag_exp_infl = ifelse(a0030 - lag(a0030, 3) == 3, lag(exp_infl, 3L), NA_real_),
+  
+      FE_tm1 = infl_tm1 - lag_exp_infl,
+  
+      infl_tm1_X_FE_tm1 = infl_tm1 * FE_tm1,
+  
+      infl_tm1_X_lag_exp_infl = infl_tm1 * lag_exp_infl
+    ) %>%
+    ungroup()
+  
+  non_NA <- complete.cases(
+    df$exp_infl,
+    df$infl_LRlt,
+    df$lag_exp_infl
   )
+  
+  df <- df[non_NA,]
+}
+
+
+if (freq == "Y") {
+  df <- df %>%
+    group_by(a0010) %>%
+    arrange(a0030) %>%
+    mutate(
+      exp_infl = exp_infl_1y_pf,
+      
+      infl_LRlt = exp_infl_3y_pf,
+      
+      lag_exp_infl = ifelse(a0030 - lag(a0030, 12) == 12, lag(exp_infl, 12L), NA_real_),
+      
+      FE_tm1 = infl_tm1 - lag_exp_infl,
+      
+      infl_tm1_X_FE_tm1 = infl_tm1 * FE_tm1,
+      
+      infl_tm1_X_lag_exp_infl = infl_tm1 * lag_exp_infl
+    ) %>%
+    ungroup()
+  
+  non_NA <- complete.cases(
+    df$exp_infl,
+    df$infl_LRlt,
+    df$lag_exp_infl
+  )
+  
+  df <- df[non_NA,]
+}
 
 ################################################################################
 
-# source(paste0(my_dir,'/code/01_analysis_country') )
+source(paste0(my_dir,'/code/01_analysis_country.R') )
 
+# mean inflation
 
+# infl_tp2lt -> exp_infl
+# infl_tm1ltm3 -> lag_exp_infl
+# infl_tm1_X_infl_tm1ltm3 -> infl_tm1_X_lag_exp_infl
 
 #### selection of minimum in threshold testing
 # if unique min -> selected
