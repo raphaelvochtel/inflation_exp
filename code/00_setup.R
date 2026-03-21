@@ -20,16 +20,11 @@ pi_bars = seq(from = -15, to = 15, by = 0.1) # range of thresholds to test
 crit_LR_95 = 7.35
 
 # bootstrap size
-B = 10
+B = 5
 
 # set seed for reproducible bootstrap
 set.seed(1)
 
-
-if ("tidyverse" %in% rownames(installed.packages()) == FALSE) {
-  install.packages("tidyverse")
-}
-library(tidyverse)
 
 if ("ggplot2" %in% rownames(installed.packages()) == FALSE) {
   install.packages("ggplot2")
@@ -51,6 +46,11 @@ if ("lmtest" %in% rownames(installed.packages()) == FALSE) {
 }
 library(lmtest)
 
+if ("plm" %in% rownames(installed.packages()) == FALSE) {
+  install.packages("plm")
+}
+library(plm)
+
 if ("sandwich" %in% rownames(installed.packages()) == FALSE) {
   install.packages("sandwich")
 }
@@ -70,6 +70,11 @@ if ("pandoc" %in% rownames(installed.packages()) == FALSE) {
   install.packages("pandoc")
 }
 library(pandoc)
+
+if ("tidyverse" %in% rownames(installed.packages()) == FALSE) {
+  install.packages("tidyverse")
+}
+library(tidyverse)
 
 
 #### Load helper functions ####
@@ -162,8 +167,8 @@ if (freq == "Q") {
       cpi = 100 * cumprod(1 + m_change / 100),
       cpi = cpi / cpi[a0030 == "2020-01"] * 100,
       a0030 = row_number() - 12,
-      infl_t = (cpi - lag(cpi,3))/lag(cpi,3) * 100, # qoq inflation
-      infl_tm1 = ifelse(a0020 == lag(a0020, 1L), lag(infl_t, 1L), NA_real_)
+      infl_t = (cpi - dplyr::lag(cpi,3))/dplyr::lag(cpi,3) * 100, # qoq inflation
+      infl_tm1 = ifelse(a0020 == dplyr::lag(a0020, 1L), dplyr::lag(infl_t, 1L), NA_real_)
       ) %>%
     ungroup() %>%
     filter(a0030 >= 1) %>%
@@ -181,7 +186,7 @@ if (freq == "Y") {
     arrange(a0030) %>%
     mutate(
       infl_t = ifelse(a0030 == "2023-01" & a0020 == "DE", 8.7, infl_t),
-      infl_tm1 = ifelse(a0020 == lag(a0020, 1L), lag(infl_t, 1L), NA_real_),
+      infl_tm1 = ifelse(a0020 == dplyr::lag(a0020, 1L), dplyr::lag(infl_t, 1L), NA_real_),
       a0030 = row_number() - 12,
     ) %>%
     ungroup() %>%
@@ -196,7 +201,7 @@ df <- df_udf %>%
 rm(rec_backg, df_udf)
 
 # Winsorize quant variables
-quan_variables <- c("exp_infl_1y_pf", "exp_infl_3y_pf", "exp_infl_5y_pf") # can add "infl_past_pf", "exp_macro_growth_1y", "macro_unemp_now", "exp_macro_unemp_1y"
+quan_variables <- c("exp_infl_1y_pf") # can add "infl_past_pf", "exp_macro_growth_1y", "macro_unemp_now", "exp_macro_unemp_1y", "exp_infl_3y_pf", "exp_infl_5y_pf"
 
 for (quanvar in quan_variables) {
   helper_df <- df %>%
@@ -235,38 +240,62 @@ if (freq == "Q") {
     mutate(
       exp_infl = ((1+exp_infl_1y_pf/100)^(1/4)-1) * 100, # bring to qoq
   
-      infl_LRlt = ((1+exp_infl_3y_pf/100)^(1/4)-1) * 100, # bring to qoq
+      # infl_LRlt = ((1+exp_infl_3y_pf/100)^(1/4)-1) * 100, # bring to qoq
   
-      lag_exp_infl = ifelse(a0030 - lag(a0030, 3) == 3, lag(exp_infl, 3L), NA_real_),
+      lag_exp_infl = ifelse(a0030 - dplyr::lag(a0030, 3) == 3, dplyr::lag(exp_infl, 3L), NA_real_),
   
       FE_tm1 = infl_tm1 - lag_exp_infl,
   
-      infl_tm1_X_FE_tm1 = infl_tm1 * FE_tm1,
-  
-      infl_tm1_X_lag_exp_infl = infl_tm1 * lag_exp_infl
-    ) %>%
+      infl_tm1_X_lag_exp_infl = infl_tm1 * lag_exp_infl,
+      
+      infl_tm1_X_FE_tm1 = infl_tm1 * FE_tm1
+      ) %>%
     ungroup()
   
   non_NA <- complete.cases(
     df$exp_infl,
-    df$infl_LRlt,
+    # df$infl_LRlt,
     df$lag_exp_infl
   )
   
   df <- df[non_NA,]
+  
+  df <- df %>%
+    group_by(a0010) %>%
+    filter(n() > 1) %>%
+    mutate(
+      exp_infl_dm = exp_infl - mean(exp_infl, na.rm=TRUE),
+      lag_exp_infl_dm = lag_exp_infl - mean(lag_exp_infl, na.rm=TRUE),
+      FE_tm1_dm = FE_tm1 - mean(FE_tm1, na.rm=TRUE),
+      infl_tm1_X_lag_exp_infl_dm = infl_tm1_X_lag_exp_infl - mean(infl_tm1_X_lag_exp_infl, na.rm=TRUE),
+      infl_tm1_X_FE_tm1_dm = infl_tm1_X_FE_tm1 - mean(infl_tm1_X_FE_tm1, na.rm=TRUE)
+    ) %>%
+    ungroup()
+  
+  nr_of_waves <- length(unique(df$a0030))
+  
+  # scale wave in each country-wave s.t. sum = 1 (so each wave has the same weight)
+  df <- df %>%
+    group_by(a0030, a0020) %>%
+    mutate(
+      wgt = wgt / (sum(wgt) * nr_of_waves)
+    ) %>%
+    ungroup()
 }
+
+rm(non_NA, nr_of_waves)
 
 
 if (freq == "Y") {
-  df <- df %>%
+  df_using <- df %>%
     group_by(a0010) %>%
     arrange(a0030) %>%
     mutate(
       exp_infl = exp_infl_1y_pf,
       
-      infl_LRlt = exp_infl_3y_pf,
+      # infl_LRlt = exp_infl_3y_pf,
       
-      lag_exp_infl = ifelse(a0030 - lag(a0030, 12) == 12, lag(exp_infl, 12L), NA_real_),
+      lag_exp_infl = ifelse(a0030 - dplyr::lag(a0030, 12) == 12, dplyr::lag(exp_infl, 12L), NA_real_),
       
       FE_tm1 = infl_tm1 - lag_exp_infl,
       
@@ -277,19 +306,22 @@ if (freq == "Y") {
     ungroup()
   
   non_NA <- complete.cases(
-    df$exp_infl,
-    df$infl_LRlt,
-    df$lag_exp_infl
+    df_using$exp_infl,
+    # df_using$infl_LRlt,
+    df_using$lag_exp_infl
   )
   
-  df <- df[non_NA,]
+  df_using <- df_using[non_NA,]
 }
+
 
 ################################################################################
 
-source(paste0(my_dir,'/code/01_analysis_country.R') )
+# source(paste0(my_dir,'/code/01_analysis_country.R') )
 
-# mean inflation
+
+# negative attention by theoretical derivation not possible but maybe if infl is higher 
+# than expected you expect more policies that reduce inflation or mean reversion (so lower)
 
 # infl_tp2lt -> exp_infl
 # infl_tm1ltm3 -> lag_exp_infl
@@ -300,3 +332,36 @@ source(paste0(my_dir,'/code/01_analysis_country.R') )
 # if two mins -> the first selected
 # if any uneven number of mins -> median min selected
 # if any even number of mins -> the min below the "true" median is selected
+
+# #######
+# cpi_data <- read.csv(file.path(CES_data_filepath, "infl_m_2017-2026.csv"))
+# 
+# cpi_data <- cpi_data %>%
+#   select(geo, TIME_PERIOD, OBS_VALUE) %>%
+#   rename(a0020 := "geo",
+#          a0030 := "TIME_PERIOD",
+#          cpi := "OBS_VALUE") %>%
+#   group_by(a0020) %>%
+#   arrange(a0030) %>%
+#   mutate(
+#     infl_3y = (cpi - lag(cpi,36))/lag(cpi,36) * 100,
+#     infl_2y = (cpi - lag(cpi,24))/lag(cpi,24) * 100,
+#     a0030 = row_number() - 36
+#   ) %>%
+#   ungroup() %>%
+#   filter(a0030 >= 1) %>%
+#   select(a0020, a0030, infl_2y, infl_3y) %>%
+#   arrange(a0020, a0030)
+# 
+# country = "FR"
+# cpi_data %>%
+#   filter(a0020 == country) %>%
+#   ggplot(aes(x = a0030, y = infl_3y)) +
+#   geom_line() +
+#   labs(
+#     title = paste("Inflation ", country),
+#     x = "survey wave (1 = Jan 2020)",
+#     y = "(%)"
+#   ) +
+#   theme_minimal()
+

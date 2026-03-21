@@ -371,3 +371,43 @@ cpi_data_EA4 <- cpi_data_q %>%
     infl_tm1 = sum(infl_tm1 * w, na.rm = TRUE) / sum(w),
   ) %>%
   arrange(a0030)
+
+
+
+
+
+
+
+df_country <- df_using %>% filter(a0020 == "FR")
+
+descriptive <- df_country %>%
+  group_by(a0030) %>%
+  summarise(w_norm = sum(w_norm),
+            w_raw = sum(wgt),
+            nobs = n(),
+            .groups = "drop")
+plot(descriptive$a0030, descriptive$w_norm, type = "l")
+plot(descriptive$a0030, descriptive$w_raw, type = "l")
+
+plot(descriptive$a0030, descriptive$nobs, type = "l")
+
+
+country = "ES"
+
+# raw
+obs_per_wave <- df %>%
+  group_by(a0030, a0020) %>%
+  summarise(n_obs = n(), .groups = "drop") %>%
+  arrange(a0020, a0030)
+
+obs_per_wave_filtered <- obs_per_wave %>% filter(a0020 == country)
+plot(obs_per_wave_filtered$a0030, obs_per_wave_filtered$n_obs, type = "l")
+
+# after filtering non-NAs
+obs_per_wave_using <- df_using %>%
+  group_by(a0030, a0020) %>%
+  summarise(n_obs = n(), .groups = "drop") %>%
+  arrange(a0020, a0030)
+
+obs_per_wave_using_filtered <- obs_per_wave_using %>% filter(a0020 == country)
+plot(obs_per_wave_using_filtered$a0030, obs_per_wave_using_filtered$n_obs, type = "l")

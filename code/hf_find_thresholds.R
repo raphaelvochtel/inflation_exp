@@ -1,4 +1,4 @@
-find_1t_ind_anch <- function(current_data, mode, bootstrap) {
+find_1t <- function(current_data, mode, bootstrap) {
   
   SSRs_1t = rep(Inf, length(pi_bars))
   SSRs_1t_wrch = rep(Inf, length(pi_bars))
@@ -12,18 +12,18 @@ find_1t_ind_anch <- function(current_data, mode, bootstrap) {
         reg2 = ifelse(infl_tm1 >= pi_bar_0, 1, 0), 
         reg1 = ifelse(infl_tm1 < pi_bar_0, 1, 0), 
         
-        reg2_lag_exp_infl = lag_exp_infl * reg2, 
-        reg1_lag_exp_infl = lag_exp_infl * reg1, 
+        reg2_lag_exp_infl_dm = lag_exp_infl_dm * reg2, 
+        reg1_lag_exp_infl_dm = lag_exp_infl_dm * reg1, 
         
-        reg2_FE_tm1 = FE_tm1 * reg2, 
-        reg1_FE_tm1 = FE_tm1 * reg1
+        reg2_FE_tm1_dm = FE_tm1_dm * reg2, 
+        reg1_FE_tm1_dm = FE_tm1_dm * reg1
       )
     
     # 1t
     if (mode == "1t" | mode == "both") {
-      m <- lm(exp_infl ~ 0 + infl_LRlt +
-                reg1 + reg1_lag_exp_infl + reg1_FE_tm1 + 
-                reg2 + reg2_lag_exp_infl + reg2_FE_tm1, 
+      m <- lm(exp_infl_dm ~ 0 +
+                reg1_lag_exp_infl_dm + reg1_FE_tm1_dm + 
+                reg2_lag_exp_infl_dm + reg2_FE_tm1, 
               data = current_data_extension, weights = wgt)
       
       SSRs_1t[i] = sum(current_data_extension$wgt * resid(m)^2)
@@ -31,10 +31,10 @@ find_1t_ind_anch <- function(current_data, mode, bootstrap) {
     
     # 1t_wrch
     if (mode == "1t_wrch" | mode == "both") {
-      m <- lm(exp_infl ~ 0 + infl_LRlt +
-                reg1 + reg1_lag_exp_infl + reg1_FE_tm1 + 
-                reg2 + reg2_lag_exp_infl + reg2_FE_tm1 +
-                infl_tm1_X_lag_exp_infl + infl_tm1_X_FE_tm1, 
+      m <- lm(exp_infl_dm ~ 0 +
+                reg1_lag_exp_infl_dm + reg1_FE_tm1_dm + 
+                reg2_lag_exp_infl_dm + reg2_FE_tm1_dm +
+                infl_tm1_X_lag_exp_infl_dm + infl_tm1_X_FE_tm1_dm, 
               data = current_data_extension, weights = wgt)
       
       SSRs_1t_wrch[i] = sum(current_data_extension$wgt * resid(m)^2)
@@ -49,7 +49,7 @@ find_1t_ind_anch <- function(current_data, mode, bootstrap) {
 }
 
 
-find_2t_ind_anch <- function(current_data, mode) {
+find_2t <- function(current_data, mode) {
   
   SSRs_2t = matrix(Inf, length(pi_bars), length(pi_bars))
   SSRs_2t_wrch = matrix(Inf, length(pi_bars), length(pi_bars))
@@ -70,13 +70,13 @@ find_2t_ind_anch <- function(current_data, mode) {
           reg2 = ifelse(infl_tm1 >= pi_bar1_0 & infl_tm1 < pi_bar2_0, 1, 0), 
           reg1 = ifelse(infl_tm1 < pi_bar1_0, 1, 0), 
           
-          reg3_lag_exp_infl = lag_exp_infl * reg3, 
-          reg2_lag_exp_infl = lag_exp_infl * reg2, 
-          reg1_lag_exp_infl = lag_exp_infl * reg1, 
+          reg3_lag_exp_infl_dm = lag_exp_infl_dm * reg3, 
+          reg2_lag_exp_infl_dm = lag_exp_infl_dm * reg2, 
+          reg1_lag_exp_infl_dm = lag_exp_infl_dm * reg1, 
           
-          reg3_FE_tm1 = FE_tm1 * reg3,
-          reg2_FE_tm1 = FE_tm1 * reg2, 
-          reg1_FE_tm1 = FE_tm1 * reg1
+          reg3_FE_tm1_dm = FE_tm1_dm * reg3,
+          reg2_FE_tm1_dm = FE_tm1_dm * reg2, 
+          reg1_FE_tm1_dm = FE_tm1_dm * reg1
         )
       
       p2 <- mean(current_data_extension$reg2, na.rm = TRUE)
@@ -85,10 +85,10 @@ find_2t_ind_anch <- function(current_data, mode) {
       
       # 2t
       if (mode == "2t" | mode == "both") {
-        m <- lm(exp_infl ~ 0 + infl_LRlt +
-                  reg1 + reg1_lag_exp_infl + reg1_FE_tm1 + 
-                  reg2 + reg2_lag_exp_infl + reg2_FE_tm1 + 
-                  reg3 + reg3_lag_exp_infl + reg3_FE_tm1, 
+        m <- lm(exp_infl_dm ~ 0 +
+                  reg1_lag_exp_infl_dm + reg1_FE_tm1_dm + 
+                  reg2_lag_exp_infl_dm + reg2_FE_tm1_dm + 
+                  reg3_lag_exp_infl_dm + reg3_FE_tm1, 
                 data = current_data_extension, weights = wgt)
         
         SSRs_2t[i,j] = sum(current_data_extension$wgt * resid(m)^2)
@@ -96,11 +96,11 @@ find_2t_ind_anch <- function(current_data, mode) {
       
       # 2t_wrch
       if (mode == "2t_wrch" | mode == "both") {
-        m <- lm(exp_infl ~ 0 + infl_LRlt +
-                  reg1 + reg1_lag_exp_infl + reg1_FE_tm1 + 
-                  reg2 + reg2_lag_exp_infl + reg2_FE_tm1 + 
-                  reg3 + reg3_lag_exp_infl + reg3_FE_tm1 +
-                  infl_tm1_X_lag_exp_infl + infl_tm1_X_FE_tm1, 
+        m <- lm(exp_infl_dm ~ 0 +
+                  reg1_lag_exp_infl_dm + reg1_FE_tm1_dm + 
+                  reg2_lag_exp_infl_dm + reg2_FE_tm1_dm + 
+                  reg3_lag_exp_infl_dm + reg3_FE_tm1_dm +
+                  infl_tm1_X_lag_exp_infl_dm + infl_tm1_X_FE_tm1_dm, 
                 data = current_data_extension, weights = wgt)
         
         SSRs_2t_wrch[i,j] = sum(current_data_extension$wgt * resid(m)^2)

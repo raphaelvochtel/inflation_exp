@@ -1,5 +1,5 @@
 
-output_path = file.path(base_output_path, paste0("countries/", freq))
+output_path = file.path(base_output_path, paste0("countries/", freq, "/new_weights"))
 path_1t = file.path(output_path, paste0("pi_bar_hats_1t.csv"))
 path_2t = file.path(output_path, paste0("pi_bar_hats_2t.csv"))
 path_feasible = file.path(output_path, paste0("feasible_t.csv"))
@@ -23,6 +23,15 @@ for (country in countries) {
       a0020 == country
     )
   
+  wave_start = min(df_country$a0030)
+  cpi_country <- cpi_data %>%
+    filter(
+      a0020 == country
+    ) %>%
+    filter(
+      a0030 >= wave_start
+    )
+  
   # 1t
   lowest_index <- NA
   highest_index <- NA
@@ -31,9 +40,10 @@ for (country in countries) {
     pi_bar_0 = pi_bars[i]
     if (freq == "Q") {pi_bar_0 = bring_to_qoq(pi_bar_0)}
 
-    p <- mean(df_country$infl_tm1 < pi_bar_0, na.rm = TRUE)
+    p1 <- mean(df_country$infl_tm1 < pi_bar_0, na.rm = TRUE)
+    p2 <- mean(cpi_country$infl_tm1 < pi_bar_0, na.rm = TRUE)
     
-    if (p >= minimum_share_in_reg) {
+    if (p1 >= minimum_share_in_reg & p2 >= minimum_share_in_reg) {
       lowest_index <- i
       break
     }
@@ -43,9 +53,10 @@ for (country in countries) {
     pi_bar_0 = pi_bars[i]
     if (freq == "Q") {pi_bar_0 = bring_to_qoq(pi_bar_0)}
     
-    p <- mean(df_country$infl_tm1 >= pi_bar_0, na.rm = TRUE)
+    p1 <- mean(df_country$infl_tm1 >= pi_bar_0, na.rm = TRUE)
+    p2 <- mean(cpi_country$infl_tm1 >= pi_bar_0, na.rm = TRUE)
     
-    if (p >= minimum_share_in_reg) {
+    if (p1 >= minimum_share_in_reg & p2 >= minimum_share_in_reg) {
       highest_index <- i
       break
     }
@@ -62,9 +73,10 @@ for (country in countries) {
     pi_bar_lower_bound = pi_bars[lowest_index]
     if (freq == "Q") {pi_bar_lower_bound = bring_to_qoq(pi_bar_lower_bound)}
     
-    p <- mean(df_country$infl_tm1 >= pi_bar_lower_bound & df_country$infl_tm1 < pi_bar_0, na.rm = TRUE)
+    p1 <- mean(df_country$infl_tm1 >= pi_bar_lower_bound & df_country$infl_tm1 < pi_bar_0, na.rm = TRUE)
+    p2 <- mean(cpi_country$infl_tm1 >= pi_bar_lower_bound & cpi_country$infl_tm1 < pi_bar_0, na.rm = TRUE)
     
-    if (p >= minimum_share_in_reg) {
+    if (p1 >= minimum_share_in_reg & p2 >= minimum_share_in_reg) {
       next_lowest_index <- i
       break
     }
@@ -77,9 +89,10 @@ for (country in countries) {
     pi_bar_upper_bound = pi_bars[highest_index]
     if (freq == "Q") {pi_bar_upper_bound = bring_to_qoq(pi_bar_upper_bound)}
     
-    p <- mean(df_country$infl_tm1 >= pi_bar_0 & df_country$infl_tm1 < pi_bar_upper_bound, na.rm = TRUE)
+    p1 <- mean(df_country$infl_tm1 >= pi_bar_0 & df_country$infl_tm1 < pi_bar_upper_bound, na.rm = TRUE)
+    p2 <- mean(cpi_country$infl_tm1 >= pi_bar_0 & cpi_country$infl_tm1 < pi_bar_upper_bound, na.rm = TRUE)
     
-    if (p >= minimum_share_in_reg) {
+    if (p1 >= minimum_share_in_reg & p2 >= minimum_share_in_reg) {
       next_highest_index <- i
       break
     }
@@ -104,6 +117,14 @@ rownames(pi_bar_hats_1t) = countries
 colnames(pi_bar_hats_1t) = c("pi_bar_hat_lower_1t", "pi_bar_hat_1t", "pi_bar_hat_upper_1t", 
                              "pi_bar_hat_lower_1t_wrch", "pi_bar_hat_1t_wrch", "pi_bar_hat_upper_1t_wrch")
 
+SSRs = matrix(0, length(countries), length(pi_bars))
+rownames(SSRs) = countries
+colnames(SSRs) = pi_bars
+
+SSRs_wrch = matrix(0, length(countries), length(pi_bars))
+rownames(SSRs_wrch) = countries
+colnames(SSRs_wrch) = pi_bars
+
 for (country in countries) {
   df_country <- df %>%
     filter(
@@ -111,10 +132,12 @@ for (country in countries) {
     )
   
   # apply grid search
-  results <- find_1t_ind_anch(df_country, mode = "both", bootstrap = FALSE)
+  results <- find_1t(df_country, mode = "both", bootstrap = FALSE)
   SSRs_1t <- results[[1]]
   SSRs_1t_wrch <- results[[2]]
   
+  SSRs[country, ] = SSRs_1t
+  SSRs_wrch[country, ] = SSRs_1t_wrch
   
   # 1t
   SSR_min = min(SSRs_1t)
@@ -125,10 +148,10 @@ for (country in countries) {
   
   pi_bar_hat = pi_bars[mins[median_min]]
   
-  pi_bar_hats_1t[country, "pi_bar_hat_1t"] = pi_bar_hat
+  pi_bar_hats_1t[country, "pi_bar_hat_1t"] = round(pi_bar_hat, 1)
   
   LR = dim(df_country)[1]*(SSRs_1t - SSR_min)/SSR_min
-  CI = pi_bars[LR <= crit_LR_95]
+  CI = round(pi_bars[LR <= crit_LR_95], 1)
   
   pi_bar_hats_1t[country, "pi_bar_hat_lower_1t"] = min(CI)
   pi_bar_hats_1t[country, "pi_bar_hat_upper_1t"] = max(CI)
@@ -143,10 +166,10 @@ for (country in countries) {
   
   pi_bar_hat = pi_bars[mins[median_min]]
   
-  pi_bar_hats_1t[country, "pi_bar_hat_1t_wrch"] = pi_bar_hat
+  pi_bar_hats_1t[country, "pi_bar_hat_1t_wrch"] = round(pi_bar_hat, 1)
   
   LR = dim(df_country)[1]*(SSRs_1t_wrch - SSR_min)/SSR_min
-  CI = pi_bars[LR <= crit_LR_95]
+  CI = round(pi_bars[LR <= crit_LR_95], 1)
   
   pi_bar_hats_1t[country, "pi_bar_hat_lower_1t_wrch"] = min(CI)
   pi_bar_hats_1t[country, "pi_bar_hat_upper_1t_wrch"] = max(CI)
@@ -155,6 +178,7 @@ for (country in countries) {
 pi_bar_hats_1t
 write.csv(pi_bar_hats_1t, file = path_1t, row.names = TRUE )
 
+plot(pi_bars, SSRs["DE",], type = "l")
 
 
 #### test for the 2 optimal attention thresholds ####
@@ -172,7 +196,7 @@ for (country in countries) {
     )
   
   # apply grid search
-  results <- find_2t_ind_anch(df_country, mode = "both")
+  results <- find_2t(df_country, mode = "both")
   SSRs_2t <- results[[1]]
   SSRs_2t_wrch <- results[[2]]
   
@@ -246,29 +270,30 @@ for (country in countries) {
     filter(
       a0020 == country
     )
+    
   
   # 0t baseline
   df_country_extension <- df_country %>% # not really necessary but simplifies notation later on
     mutate(
       reg1 = 1, 
       
-      reg1_lag_exp_infl = lag_exp_infl * reg1, 
+      reg1_lag_exp_infl_dm = lag_exp_infl_dm * reg1, 
       
-      reg1_FE_tm1 = FE_tm1 * reg1
+      reg1_FE_tm1_dm = FE_tm1_dm * reg1
     )
   
   
-  m0 = lm(exp_infl ~ 0 + infl_LRlt +
-            reg1 + reg1_lag_exp_infl + reg1_FE_tm1, 
+  m0 = lm(exp_infl_dm ~ 0 +
+            reg1_lag_exp_infl_dm + reg1_FE_tm1_dm, 
           data = df_country_extension, weights = wgt)
   
   res0 = resid(m0)
   beta0 = coef(m0)
   
   
-  m0_wrch = lm(exp_infl ~ 0 + infl_LRlt + 
-                 reg1 + reg1_lag_exp_infl + reg1_FE_tm1 +
-                 infl_tm1_X_lag_exp_infl + infl_tm1_X_FE_tm1,
+  m0_wrch = lm(exp_infl_dm ~ 0 + 
+                 reg1_lag_exp_infl_dm + reg1_FE_tm1_dm +
+                 infl_tm1_X_lag_exp_infl_dm + infl_tm1_X_FE_tm1_dm,
                data = df_country_extension, weights = wgt)
   
   res0_wrch = resid(m0_wrch)
@@ -306,47 +331,45 @@ for (country in countries) {
     
     df_country_bootst <- df_country_bootst %>%
       mutate(
-        y_hat0 = beta0["infl_LRlt"] * infl_LRlt +
-          beta0["reg1"] * reg1 +
-          beta0["reg1_lag_exp_infl"] * reg1_lag_exp_infl +
-          beta0["reg1_FE_tm1"] * reg1_FE_tm1,
+        y_hat0 = 0 +
+          beta0["reg1_lag_exp_infl_dm"] * reg1_lag_exp_infl_dm +
+          beta0["reg1_FE_tm1_dm"] * reg1_FE_tm1_dm,
         
-        exp_infl = y_hat0 + res_star
+        exp_infl_dm = y_hat0 + res_star
       )
     
     df_country_bootst_wrch <- df_country_bootst %>%
       mutate(
-        y_hat0 = beta0_wrch["infl_LRlt"] * infl_LRlt +
-          beta0_wrch["reg1"] * reg1 +
-          beta0_wrch["reg1_lag_exp_infl"] * reg1_lag_exp_infl +
-          beta0_wrch["reg1_FE_tm1"] * reg1_FE_tm1 +
-          beta0_wrch["infl_tm1_X_lag_exp_infl"] * infl_tm1_X_lag_exp_infl +
-          beta0_wrch["infl_tm1_X_FE_tm1"] * infl_tm1_X_FE_tm1,
+        y_hat0 = 0 +
+          beta0_wrch["reg1_lag_exp_infl_dm"] * reg1_lag_exp_infl_dm +
+          beta0_wrch["reg1_FE_tm1_dm"] * reg1_FE_tm1_dm +
+          beta0_wrch["infl_tm1_X_lag_exp_infl_dm"] * infl_tm1_X_lag_exp_infl_dm +
+          beta0_wrch["infl_tm1_X_FE_tm1_dm"] * infl_tm1_X_FE_tm1_dm,
         
-        exp_infl = y_hat0 + res_wrch_star
+        exp_infl_dm = y_hat0 + res_wrch_star
       )
     
     # compute SSR0 for bootstrapped sample
-    m0_star = lm(exp_infl ~ 0 + infl_LRlt +
-                   reg1 + reg1_lag_exp_infl + reg1_FE_tm1, 
+    m0_star = lm(exp_infl_dm ~ 0 +
+                   reg1_lag_exp_infl_dm + reg1_FE_tm1_dm, 
                  data = df_country_bootst, weights = wgt)
     
     SSR0_star = sum(df_country_bootst$wgt * resid(m0_star)^2)
     
-    m0_wrch_star = lm(exp_infl ~ 0 + infl_LRlt +
-                        reg1 + reg1_lag_exp_infl + reg1_FE_tm1 +
-                        infl_tm1_X_lag_exp_infl + infl_tm1_X_FE_tm1, 
+    m0_wrch_star = lm(exp_infl_dm ~ 0 +
+                        reg1_lag_exp_infl_dm + reg1_FE_tm1_dm +
+                        infl_tm1_X_lag_exp_infl_dm + infl_tm1_X_FE_tm1_dm, 
                       data = df_country_bootst_wrch, weights = wgt)
     
     SSR0_wrch_star = sum(df_country_bootst_wrch$wgt * resid(m0_wrch_star)^2)
     
     # apply grid search to bootstrapped sample and get minimized SSR1
-    results = find_1t_ind_anch(df_country_bootst, mode = "1t", bootstrap = TRUE)
+    results = find_1t(df_country_bootst, mode = "1t", bootstrap = TRUE)
     SSR1_star = min(results[[1]])
     F_s[country, b] = dim(df_country_bootst)[1]*(SSR0_star - SSR1_star)/SSR1_star
     
     
-    results = find_1t_ind_anch(df_country_bootst_wrch, mode = "1t_wrch", bootstrap = TRUE)
+    results = find_1t(df_country_bootst_wrch, mode = "1t_wrch", bootstrap = TRUE)
     SSR1_wrch_star = min(results[[2]])
     F_wrch_s[country, b] = dim(df_country_bootst_wrch)[1]*(SSR0_wrch_star - SSR1_wrch_star)/SSR1_wrch_star
     
@@ -385,10 +408,10 @@ F_wrch_s = read.csv(path_F_wrch)[,2:(B+1)]
 rownames(F_wrch_s) = countries
 F_wrch_s
 
-reg1_vars = c("reg1_lag_exp_infl", "reg1_FE_tm1")
-reg2_vars = c("reg2_lag_exp_infl", "reg2_FE_tm1")
-reg3_vars = c("reg3_lag_exp_infl", "reg3_FE_tm1")
-interaction_vars = c("infl_tm1_X_lag_exp_infl", "infl_tm1_X_FE_tm1")
+reg1_vars = c("reg1_lag_exp_infl_dm", "reg1_FE_tm1_dm")
+reg2_vars = c("reg2_lag_exp_infl_dm", "reg2_FE_tm1_dm")
+reg3_vars = c("reg3_lag_exp_infl_dm", "reg3_FE_tm1_dm")
+interaction_vars = c("infl_tm1_X_lag_exp_infl_dm", "infl_tm1_X_FE_tm1_dm")
 
 
 results <- list()
@@ -434,9 +457,7 @@ for (country in countries) {
     filter(
       a0020 == country
     )
-  
-  
-  
+    
   
   ##########################
   ### 0 threshold models ###
@@ -446,16 +467,16 @@ for (country in countries) {
     mutate(
       reg1 = 1, 
       
-      reg1_lag_exp_infl = lag_exp_infl * reg1, 
+      reg1_lag_exp_infl_dm = lag_exp_infl_dm * reg1, 
       
-      reg1_FE_tm1 = FE_tm1 * reg1
+      reg1_FE_tm1_dm = FE_tm1_dm * reg1
     )
   
   results[[country]]["n1_share", c("0t","0t_wrch")] <- 1
   
   #### 0t model ####
-  m = lm(exp_infl ~ 0 + infl_LRlt +
-           reg1 + reg1_lag_exp_infl + reg1_FE_tm1, 
+  m = lm(exp_infl_dm ~ 0 +
+           reg1_lag_exp_infl_dm + reg1_FE_tm1_dm, 
          data = df_country_extension, weights = wgt)
   
   SSR0 = sum(df_country_extension$wgt * resid(m)^2)
@@ -480,9 +501,9 @@ for (country in countries) {
   
   
   #### 0t_wrch model ####
-  m <- lm(exp_infl ~ 0 + infl_LRlt +
-            reg1 + reg1_lag_exp_infl + reg1_FE_tm1 +
-            infl_tm1_X_lag_exp_infl + infl_tm1_X_FE_tm1, 
+  m <- lm(exp_infl_dm ~ 0 +
+            reg1_lag_exp_infl_dm + reg1_FE_tm1_dm +
+            infl_tm1_X_lag_exp_infl_dm + infl_tm1_X_FE_tm1_dm, 
           data = df_country_extension, weights = wgt)
   
   SSR0_wrch = sum(df_country_extension$wgt * resid(m)^2)
@@ -535,19 +556,19 @@ for (country in countries) {
       reg2 = ifelse(infl_tm1 >= pi_bar_hat, 1, 0), 
       reg1 = ifelse(infl_tm1 < pi_bar_hat, 1, 0), 
       
-      reg2_lag_exp_infl = lag_exp_infl * reg2, 
-      reg1_lag_exp_infl = lag_exp_infl * reg1, 
+      reg2_lag_exp_infl_dm = lag_exp_infl_dm * reg2, 
+      reg1_lag_exp_infl_dm = lag_exp_infl_dm * reg1, 
       
-      reg2_FE_tm1 = FE_tm1 * reg2, 
-      reg1_FE_tm1 = FE_tm1 * reg1
+      reg2_FE_tm1_dm = FE_tm1_dm * reg2, 
+      reg1_FE_tm1_dm = FE_tm1_dm * reg1
     )
   
   results[[country]]["n1_share", "1t"] <- mean(df_country_extension$reg1, na.rm = TRUE)
   results[[country]]["n2_share", "1t"] <- mean(df_country_extension$reg2, na.rm = TRUE)
   
-  m <- lm(exp_infl ~ 0 + infl_LRlt +
-            reg1 + reg1_lag_exp_infl + reg1_FE_tm1 + 
-            reg2 + reg2_lag_exp_infl + reg2_FE_tm1, 
+  m <- lm(exp_infl_dm ~ 0 +
+            reg1_lag_exp_infl_dm + reg1_FE_tm1_dm + 
+            reg2_lag_exp_infl_dm + reg2_FE_tm1_dm, 
           data = df_country_extension, weights = wgt)
   
   SSR1 = sum(df_country_extension$wgt * resid(m)^2)
@@ -598,7 +619,7 @@ for (country in countries) {
   
   p_value = mean(F_obs <= F_s[country, ])
   
-  results[[country]]["p:t=0", "1t"] = p_value
+  results[[country]]["p:t=0", "1t"] = F_obs
   
   
   
@@ -616,20 +637,20 @@ for (country in countries) {
       reg2 = ifelse(infl_tm1 >= pi_bar_hat, 1, 0), 
       reg1 = ifelse(infl_tm1 < pi_bar_hat, 1, 0), 
       
-      reg2_lag_exp_infl = lag_exp_infl * reg2, 
-      reg1_lag_exp_infl = lag_exp_infl * reg1, 
+      reg2_lag_exp_infl_dm = lag_exp_infl_dm * reg2, 
+      reg1_lag_exp_infl_dm = lag_exp_infl_dm * reg1, 
       
-      reg2_FE_tm1 = FE_tm1 * reg2, 
-      reg1_FE_tm1 = FE_tm1 * reg1
+      reg2_FE_tm1_dm = FE_tm1_dm * reg2, 
+      reg1_FE_tm1_dm = FE_tm1_dm * reg1
     )
   
   results[[country]]["n1_share", "1t_wrch"] <- mean(df_country_extension$reg1, na.rm = TRUE)
   results[[country]]["n2_share", "1t_wrch"] <- mean(df_country_extension$reg2, na.rm = TRUE)
   
-  m <- lm(exp_infl ~ 0 + infl_LRlt +
-            reg1 + reg1_lag_exp_infl + reg1_FE_tm1 + 
-            reg2 + reg2_lag_exp_infl + reg2_FE_tm1 +
-            infl_tm1_X_FE_tm1 + infl_tm1_X_lag_exp_infl, 
+  m <- lm(exp_infl_dm ~ 0 +
+            reg1_lag_exp_infl_dm + reg1_FE_tm1_dm + 
+            reg2_lag_exp_infl_dm + reg2_FE_tm1_dm +
+            infl_tm1_X_FE_tm1_dm + infl_tm1_X_lag_exp_infl_dm, 
           data = df_country_extension, weights = wgt)
   
   SSR1_wrch = sum(df_country_extension$wgt * resid(m)^2)
@@ -690,7 +711,7 @@ for (country in countries) {
   
   p_value = mean(F_wrch_obs <= F_wrch_s[country, ])
   
-  results[[country]]["p:t=0", "1t_wrch"] = p_value
+  results[[country]]["p:t=0", "1t_wrch"] = F_wrch_obs
   
   
   
@@ -721,13 +742,13 @@ for (country in countries) {
       reg2 = ifelse(infl_tm1 >= pi_bar1_hat & infl_tm1 < pi_bar2_hat, 1, 0), 
       reg1 = ifelse(infl_tm1 < pi_bar1_hat, 1, 0), 
       
-      reg3_lag_exp_infl = lag_exp_infl * reg3,
-      reg2_lag_exp_infl = lag_exp_infl * reg2, 
-      reg1_lag_exp_infl = lag_exp_infl * reg1, 
+      reg3_lag_exp_infl_dm = lag_exp_infl_dm * reg3,
+      reg2_lag_exp_infl_dm = lag_exp_infl_dm * reg2, 
+      reg1_lag_exp_infl_dm = lag_exp_infl_dm * reg1, 
       
-      reg3_FE_tm1 = FE_tm1 * reg3, 
-      reg2_FE_tm1 = FE_tm1 * reg2, 
-      reg1_FE_tm1 = FE_tm1 * reg1
+      reg3_FE_tm1_dm = FE_tm1_dm * reg3, 
+      reg2_FE_tm1_dm = FE_tm1_dm * reg2, 
+      reg1_FE_tm1_dm = FE_tm1_dm * reg1
     )
   
   results[[country]]["n1_share", "2t"] <- mean(df_country_extension$reg1, na.rm = TRUE)
@@ -735,10 +756,10 @@ for (country in countries) {
   results[[country]]["n3_share", "2t"] <- mean(df_country_extension$reg3, na.rm = TRUE)
   
   
-  m <- lm(exp_infl ~ 0 + infl_LRlt +
-            reg1 + reg1_lag_exp_infl + reg1_FE_tm1 + 
-            reg2 + reg2_lag_exp_infl + reg2_FE_tm1 + 
-            reg3 + reg3_lag_exp_infl + reg3_FE_tm1, 
+  m <- lm(exp_infl_dm ~ 0 +
+            reg1_lag_exp_infl_dm + reg1_FE_tm1_dm + 
+            reg2_lag_exp_infl_dm + reg2_FE_tm1_dm + 
+            reg3_lag_exp_infl_dm + reg3_FE_tm1_dm, 
           data = df_country_extension, weights = wgt)
   
   SSR = sum(df_country_extension$wgt * resid(m)^2)
@@ -826,24 +847,24 @@ for (country in countries) {
       reg2 = ifelse(infl_tm1 >= pi_bar1_hat & infl_tm1 < pi_bar2_hat, 1, 0), 
       reg1 = ifelse(infl_tm1 < pi_bar1_hat, 1, 0), 
       
-      reg3_lag_exp_infl = lag_exp_infl * reg3,
-      reg2_lag_exp_infl = lag_exp_infl * reg2, 
-      reg1_lag_exp_infl = lag_exp_infl * reg1, 
+      reg3_lag_exp_infl_dm = lag_exp_infl_dm * reg3,
+      reg2_lag_exp_infl_dm = lag_exp_infl_dm * reg2, 
+      reg1_lag_exp_infl_dm = lag_exp_infl_dm * reg1, 
       
-      reg3_FE_tm1 = FE_tm1 * reg3, 
-      reg2_FE_tm1 = FE_tm1 * reg2, 
-      reg1_FE_tm1 = FE_tm1 * reg1
+      reg3_FE_tm1_dm = FE_tm1_dm * reg3, 
+      reg2_FE_tm1_dm = FE_tm1_dm * reg2, 
+      reg1_FE_tm1_dm = FE_tm1_dm * reg1
     )
   
   results[[country]]["n1_share", "2t_wrch"] <- mean(df_country_extension$reg1, na.rm = TRUE)
   results[[country]]["n2_share", "2t_wrch"] <- mean(df_country_extension$reg2, na.rm = TRUE)
   results[[country]]["n3_share", "2t_wrch"] <- mean(df_country_extension$reg3, na.rm = TRUE)
   
-  m <- lm(exp_infl ~ 0 + infl_LRlt +
-            reg1 + reg1_lag_exp_infl + reg1_FE_tm1 + 
-            reg2 + reg2_lag_exp_infl + reg2_FE_tm1 +
-            reg3 + reg3_lag_exp_infl + reg3_FE_tm1 +
-            infl_tm1_X_FE_tm1 + infl_tm1_X_lag_exp_infl, 
+  m <- lm(exp_infl_dm ~ 0 +
+            reg1_lag_exp_infl_dm + reg1_FE_tm1_dm + 
+            reg2_lag_exp_infl_dm + reg2_FE_tm1_dm +
+            reg3_lag_exp_infl_dm + reg3_FE_tm1_dm +
+            infl_tm1_X_FE_tm1_dm + infl_tm1_X_lag_exp_infl_dm, 
           data = df_country_extension, weights = wgt)
   
   SSR = sum(df_country_extension$wgt * resid(m)^2)
