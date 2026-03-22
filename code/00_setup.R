@@ -12,10 +12,8 @@ base_output_path       <- paste0(my_dir,'/output')
 slct_sample = c("DE", "ES", "FR", "IT")
 
 # for threshold testing
-regime_defining = "QOQ" # YOY or QOQ or HYOHY
 minimum_share_in_reg = 0.2
 pi_bars = seq(from = -15, to = 15, by = 0.1) # range of thresholds to test
-# -> baseline QOQ, 0.2
 
 # critical value for threshold CIs
 crit_LR_95 = 7.35
@@ -149,7 +147,7 @@ rec_backg <- rec_backg %>%
 # cpi data
 cpi_data <- read.csv(file.path(CES_data_filepath, "infl_flash_estimate.csv"))
 
-cpi_data_q <- cpi_data %>%
+cpi_data <- cpi_data %>%
   filter(unit == "RCH_M") %>%
   rename(a0020 := "geo",
          a0030 := "TIME_PERIOD",
@@ -160,83 +158,22 @@ cpi_data_q <- cpi_data %>%
     m_change = ifelse(a0030 == "2023-01" & a0020 == "DE", 1, m_change),
     cpi = 100 * cumprod(1 + m_change / 100),
     cpi = cpi / cpi[a0030 == "2020-01"] * 100,
-    infl_t_qoq = (cpi - dplyr::lag(cpi,3))/dplyr::lag(cpi,3) * 100, # qoq inflation
-    infl_tm1_qoq = ifelse(a0020 == dplyr::lag(a0020, 1L), dplyr::lag(infl_t_qoq, 1L), NA_real_),
+    infl_t = (cpi - dplyr::lag(cpi,3))/dplyr::lag(cpi,3) * 100, # qoq inflation
+    infl_tm1 = ifelse(a0020 == dplyr::lag(a0020, 1L), dplyr::lag(infl_t, 1L), NA_real_),
     a0030 = row_number() - 12
     ) %>%
   ungroup() %>%
   filter(a0030 >= 7) %>%
-  select(a0020, a0030, infl_t_qoq, infl_tm1_qoq) %>%
-  arrange(a0020, a0030)
-
-cpi_data_hy <- cpi_data %>%
-  filter(unit == "RCH_M") %>%
-  rename(a0020 := "geo",
-         a0030 := "TIME_PERIOD",
-         m_change := "OBS_VALUE") %>%
-  group_by(a0020) %>%
-  arrange(a0030) %>%
-  mutate(
-    m_change = ifelse(a0030 == "2023-01" & a0020 == "DE", 1, m_change),
-    cpi = 100 * cumprod(1 + m_change / 100),
-    cpi = cpi / cpi[a0030 == "2020-01"] * 100,
-    infl_t_hyohy = (cpi - dplyr::lag(cpi,6))/dplyr::lag(cpi,6) * 100, # qoq inflation
-    infl_tm1_hyohy = ifelse(a0020 == dplyr::lag(a0020, 1L), dplyr::lag(infl_t_hyohy, 1L), NA_real_),
-    a0030 = row_number() - 12
-  ) %>%
-  ungroup() %>%
-  filter(a0030 >= 7) %>%
-  select(a0020, a0030, infl_t_hyohy, infl_tm1_hyohy) %>%
-  arrange(a0020, a0030)
-
-cpi_data_y <- cpi_data %>%
-  filter(unit == "RCH_A") %>%
-  rename(a0020 := "geo",
-         a0030 := "TIME_PERIOD",
-         infl_t_yoy := "OBS_VALUE") %>%
-  group_by(a0020) %>%
-  arrange(a0030) %>%
-  mutate(
-    infl_t_yoy = ifelse(a0030 == "2023-01" & a0020 == "DE", 8.7, infl_t_yoy),
-    infl_tm1_yoy = ifelse(a0020 == dplyr::lag(a0020, 1L), dplyr::lag(infl_t_yoy, 1L), NA_real_),
-    a0030 = row_number() - 12,
-  ) %>%
-  ungroup() %>%
-  filter(a0030 >= 7) %>%
-  select(a0020, a0030, infl_t_yoy, infl_tm1_yoy) %>%
+  select(a0020, a0030, infl_t, infl_tm1) %>%
   arrange(a0020, a0030)
 
 # combine to one df
 df <- df_udf %>%
   left_join(rec_backg, by = c("a0010")) %>%
-  left_join(cpi_data_q, by = c("a0020", "a0030")) %>%
-  left_join(cpi_data_hy, by = c("a0020", "a0030")) %>%
-  left_join(cpi_data_y, by = c("a0020", "a0030"))
+  left_join(cpi_data, by = c("a0020", "a0030"))
 
-rm(rec_backg, df_udf, cpi_data)
+rm(rec_backg, df_udf)
 
-if (regime_defining == "QOQ") {
-  cpi_data <- cpi_data_q %>%
-    rename(
-      infl_t := "infl_t_qoq",
-      infl_tm1 := "infl_tm1_qoq",
-    )
-}
-if (regime_defining == "HYOHY") {
-  cpi_data <- cpi_data_hy %>%
-    rename(
-      infl_t := "infl_t_hyohy",
-      infl_tm1 := "infl_tm1_hyohy",
-    )
-}
-if (regime_defining == "YOY") {
-  cpi_data <- cpi_data_y %>%
-    rename(
-      infl_t := "infl_t_yoy",
-      infl_tm1 := "infl_tm1_yoy",
-    )
-}
-rm(cpi_data_q, cpi_data_hy, cpi_data_y)
 
 # Winsorize quant variables
 quan_variables <- c("exp_infl_1y_pf") # can add "infl_past_pf", "exp_macro_growth_1y", "macro_unemp_now", "exp_macro_unemp_1y", "exp_infl_3y_pf", "exp_infl_5y_pf"
@@ -281,26 +218,13 @@ df <- df %>%
 
     lag_exp_infl = ifelse(a0030 - dplyr::lag(a0030, 3) == 3, dplyr::lag(exp_infl, 3L), NA_real_),
 
-    FE_tm1 = infl_tm1_qoq - lag_exp_infl,
+    FE_tm1 = infl_tm1 - lag_exp_infl,
 
-    infl_tm1_X_lag_exp_infl = infl_tm1_qoq * lag_exp_infl,
+    infl_tm1_X_lag_exp_infl = infl_tm1 * lag_exp_infl,
     
-    infl_tm1_X_FE_tm1 = infl_tm1_qoq * FE_tm1
+    infl_tm1_X_FE_tm1 = infl_tm1 * FE_tm1
     ) %>%
   ungroup()
-
-if (regime_defining == "QOQ") {
-  df <- df %>%
-    rename(infl_tm1 := "infl_tm1_qoq")
-}
-if (regime_defining == "HYOHY") {
-  df <- df %>%
-    rename(infl_tm1 := "infl_tm1_hyohy")
-}
-if (regime_defining == "YOY") {
-  df <- df %>%
-    rename(infl_tm1 := "infl_tm1_yoy")
-}
 
 non_NA <- complete.cases(
   df$exp_infl,

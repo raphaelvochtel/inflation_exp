@@ -1,5 +1,6 @@
 
-output_path = file.path(base_output_path, paste0("countries/", regime_defining))
+output_path = file.path(base_output_path, paste0("countries"))
+graphics_path = file.path(output_path, paste0("graphics"))
 path_1t = file.path(output_path, paste0("pi_bar_hats_1t.csv"))
 path_2t = file.path(output_path, paste0("pi_bar_hats_2t.csv"))
 path_feasible = file.path(output_path, paste0("feasible_t.csv"))
@@ -34,9 +35,8 @@ for (country in countries) {
   
   for (i in 1:length(pi_bars)) { # check which is the lowest possible threshold
     pi_bar_0 = pi_bars[i]
-    if (regime_defining == "QOQ"){pi_bar_0 = bring_to_qoq(pi_bar_0)}
-    if (regime_defining == "HYOHY"){pi_bar_0 = bring_to_hyohy(pi_bar_0)}
-    
+    pi_bar_0 = bring_to_qoq(pi_bar_0)
+
     p1 <- mean(df_country$infl_tm1 < pi_bar_0, na.rm = TRUE)
     p2 <- mean(cpi_country$infl_tm1 < pi_bar_0, na.rm = TRUE)
     
@@ -48,9 +48,8 @@ for (country in countries) {
   
   for (i in length(pi_bars):1) { # check which is the highest possible threshold
     pi_bar_0 = pi_bars[i]
-    if (regime_defining == "QOQ"){pi_bar_0 = bring_to_qoq(pi_bar_0)}
-    if (regime_defining == "HYOHY"){pi_bar_0 = bring_to_hyohy(pi_bar_0)}
-    
+    pi_bar_0 = bring_to_qoq(pi_bar_0)
+
     p1 <- mean(df_country$infl_tm1 >= pi_bar_0, na.rm = TRUE)
     p2 <- mean(cpi_country$infl_tm1 >= pi_bar_0, na.rm = TRUE)
     
@@ -67,15 +66,9 @@ for (country in countries) {
   for (i in lowest_index:highest_index) { # check which is the lowest possible threshold
     pi_bar_0 = pi_bars[i]
     pi_bar_lower_bound = pi_bars[lowest_index]
-    
-    if (regime_defining == "QOQ"){
-      pi_bar_0 = bring_to_qoq(pi_bar_0)
-      pi_bar_lower_bound = bring_to_qoq(pi_bar_lower_bound)
-    }
-    if (regime_defining == "HYOHY"){
-      pi_bar_0 = bring_to_hyohy(pi_bar_0)
-      pi_bar_lower_bound = bring_to_hyohy(pi_bar_lower_bound)
-    }
+
+    pi_bar_0 = bring_to_qoq(pi_bar_0)
+    pi_bar_lower_bound = bring_to_qoq(pi_bar_lower_bound)
 
     p1 <- mean(df_country$infl_tm1 >= pi_bar_lower_bound & df_country$infl_tm1 < pi_bar_0, na.rm = TRUE)
     p2 <- mean(cpi_country$infl_tm1 >= pi_bar_lower_bound & cpi_country$infl_tm1 < pi_bar_0, na.rm = TRUE)
@@ -90,14 +83,8 @@ for (country in countries) {
     pi_bar_0 = pi_bars[i]
     pi_bar_upper_bound = pi_bars[highest_index]
     
-    if (regime_defining == "QOQ"){
-      pi_bar_0 = bring_to_qoq(pi_bar_0)
-      pi_bar_upper_bound = bring_to_qoq(pi_bar_upper_bound)
-    }
-    if (regime_defining == "HYOHY"){
-      pi_bar_0 = bring_to_hyohy(pi_bar_0)
-      pi_bar_upper_bound = bring_to_hyohy(pi_bar_upper_bound)
-    }
+    pi_bar_0 = bring_to_qoq(pi_bar_0)
+    pi_bar_upper_bound = bring_to_qoq(pi_bar_upper_bound)
     
     p1 <- mean(df_country$infl_tm1 >= pi_bar_0 & df_country$infl_tm1 < pi_bar_upper_bound, na.rm = TRUE)
     p2 <- mean(cpi_country$infl_tm1 >= pi_bar_0 & cpi_country$infl_tm1 < pi_bar_upper_bound, na.rm = TRUE)
@@ -127,27 +114,21 @@ rownames(pi_bar_hats_1t) = countries
 colnames(pi_bar_hats_1t) = c("pi_bar_hat_lower_1t", "pi_bar_hat_1t", "pi_bar_hat_upper_1t", 
                              "pi_bar_hat_lower_1t_wrch", "pi_bar_hat_1t_wrch", "pi_bar_hat_upper_1t_wrch")
 
-SSRs = matrix(0, length(countries), length(pi_bars))
-rownames(SSRs) = countries
-colnames(SSRs) = pi_bars
-
-SSRs_wrch = matrix(0, length(countries), length(pi_bars))
-rownames(SSRs_wrch) = countries
-colnames(SSRs_wrch) = pi_bars
-
 for (country in countries) {
   df_country <- df %>%
     filter(
       a0020 == country
     )
   
+  # for graphs
+  lowest_index = feasible_t[country, "lowest_index"]
+  highest_index = feasible_t[country, "highest_index"]
+  range = lowest_index:highest_index
+  
   # apply grid search
   results <- find_1t(df_country, mode = "both", bootstrap = FALSE)
   SSRs_1t <- results[[1]]
   SSRs_1t_wrch <- results[[2]]
-  
-  SSRs[country, ] = SSRs_1t
-  SSRs_wrch[country, ] = SSRs_1t_wrch
   
   # 1t
   SSR_min = min(SSRs_1t)
@@ -167,6 +148,27 @@ for (country in countries) {
   pi_bar_hats_1t[country, "pi_bar_hat_upper_1t"] = max(CI)
   
   
+  p <- ggplot(data.frame(pi_bars[range], LR[range]), aes(x=pi_bars[range], y=LR[range])) +
+    geom_line() +
+    geom_vline(xintercept=pi_bar_hat, color="red") +
+    geom_vline(xintercept=c(min(CI),max(CI)), color="blue", linetype="dashed") +
+    geom_hline(yintercept=crit_LR_95, color="darkgrey", linetype="dotdash") +
+    labs(
+      title = paste("LR_1t ", country),
+      x = "annualized qoq inflation",
+      y = "LR"
+    ) +
+    theme_minimal()
+  
+  ggsave(filename = file.path(graphics_path, paste0("LRs_1t_", country, ".png")),
+    plot = p,
+    width = 8,
+    height = 5,
+    dpi = 300
+  )
+  
+  
+  
   # 1t_wrch
   SSR_min = min(SSRs_1t_wrch)
   
@@ -183,18 +185,31 @@ for (country in countries) {
   
   pi_bar_hats_1t[country, "pi_bar_hat_lower_1t_wrch"] = min(CI)
   pi_bar_hats_1t[country, "pi_bar_hat_upper_1t_wrch"] = max(CI)
+  
+  
+  p <- ggplot(data.frame(pi_bars[range], LR[range]), aes(x=pi_bars[range], y=LR[range])) +
+    geom_line() +
+    geom_vline(xintercept=pi_bar_hat, color="red") +
+    geom_vline(xintercept=c(min(CI),max(CI)), color="blue", linetype="dashed") +
+    geom_hline(yintercept=crit_LR_95, color="darkgrey", linetype="dotdash") +
+    labs(
+      title = paste("LR_1t_wrch ", country),
+      x = "annualized qoq inflation",
+      y = "LR"
+    ) +
+    theme_minimal()
+  
+  ggsave(filename = file.path(graphics_path, paste0("LRs_1t_wrch_", country, ".png")),
+         plot = p,
+         width = 8,
+         height = 5,
+         dpi = 300
+  )
+  
 }
 
 pi_bar_hats_1t
 write.csv(pi_bar_hats_1t, file = path_1t, row.names = TRUE )
-
-
-country = "ES"
-lowest_index = feasible_t[country, "lowest_index"]
-highest_index = feasible_t[country, "highest_index"]
-
-plot(pi_bars[lowest_index:highest_index], SSRs[country, lowest_index:highest_index], type = "l")
-plot(pi_bars[lowest_index:highest_index], SSRs_wrch[country, lowest_index:highest_index], type = "l")
 
 
 
@@ -211,6 +226,15 @@ for (country in countries) {
     filter(
       a0020 == country
     )
+  
+  # for graphs
+  lowest_index = feasible_t[country, "lowest_index"]
+  next_lowest_index = feasible_t[country, "next_lowest_index"]
+  next_highest_index = feasible_t[country, "next_highest_index"]
+  highest_index = feasible_t[country, "highest_index"]
+  
+  range1 = lowest_index:next_highest_index
+  range2 = next_lowest_index:highest_index
   
   # apply grid search
   results <- find_2t(df_country, mode = "both")
@@ -241,6 +265,37 @@ for (country in countries) {
   pi_bar_hats_2t[country, "pi_bar1_hat_upper_2t"] = max(CI1)
   pi_bar_hats_2t[country, "pi_bar2_hat_upper_2t"] = max(CI2)
   
+  LR_plot = LR
+  LR_plot[!is.finite(LR_plot)] = NA
+  LR_plot_sub = LR_plot[range1, range2]
+  
+  df_heat = expand.grid(
+    pi_bar1 = pi_bars[range1],
+    pi_bar2 = pi_bars[range2]
+  )
+  df_heat$LR = as.vector(LR_plot_sub)
+  
+  p <- ggplot(df_heat, aes(x = pi_bar1, y = pi_bar2, fill = LR)) +
+    geom_tile() +
+    geom_point(aes(x = pi_bar1_hat, y = pi_bar2_hat),
+               color = "red", size = 3) +
+    scale_fill_viridis_c(na.value = "white") +
+    theme_minimal() +
+    labs(
+      title = paste("LR_2t ", country),
+      x = expression(bar(pi)[1]),
+      y = expression(bar(pi)[2]),
+      fill = "LR"
+    )
+  
+  ggsave(filename = file.path(graphics_path, paste0("LRs_2t_", country, ".png")),
+         plot = p,
+         width = 8,
+         height = 5,
+         dpi = 300
+         )
+  
+  
   
   # 2t_wrch
   SSR_min = min(SSRs_2t_wrch)
@@ -265,12 +320,43 @@ for (country in countries) {
   pi_bar_hats_2t[country, "pi_bar1_hat_upper_2t_wrch"] = max(CI1)
   pi_bar_hats_2t[country, "pi_bar2_hat_upper_2t_wrch"] = max(CI2)
   
+  
+  LR_plot = LR
+  LR_plot[!is.finite(LR_plot)] = NA
+  LR_plot_sub = LR_plot[range1, range2]
+  
+  df_heat = expand.grid(
+    pi_bar1 = pi_bars[range1],
+    pi_bar2 = pi_bars[range2]
+  )
+  df_heat$LR = as.vector(LR_plot_sub)
+  
+  p <- ggplot(df_heat, aes(x = pi_bar1, y = pi_bar2, fill = LR)) +
+    geom_tile() +
+    geom_point(aes(x = pi_bar1_hat, y = pi_bar2_hat),
+               color = "red", size = 3) +
+    scale_fill_viridis_c(na.value = "white") +
+    theme_minimal() +
+    labs(
+      title = paste("LR_2t_wrch ", country),
+      x = expression(bar(pi)[1]),
+      y = expression(bar(pi)[2]),
+      fill = "LR"
+    )
+  
+  ggsave(filename = file.path(graphics_path, paste0("LRs_2t_wrch", country, ".png")),
+         plot = p,
+         width = 8,
+         height = 5,
+         dpi = 300
+  )
+  
 }
 
 pi_bar_hats_2t
 write.csv(pi_bar_hats_2t, file = path_2t, row.names = TRUE )
 
-
+rm(df_heat)
 
 ############################################
 #### Hansen bootstrapped threshold test ####
@@ -566,7 +652,7 @@ for (country in countries) {
   #### 1t model ####
   pi_bar_hat = pi_bar_hats[country, "pi_bar_hat_1t"]
   results[[country]]["pi_bar_1", "1t"] = pi_bar_hat
-  if (freq == "Q") {pi_bar_hat = bring_to_qoq(pi_bar_hat)}
+  pi_bar_hat = bring_to_qoq(pi_bar_hat)
 
   CI_lower = pi_bar_hats[country, "pi_bar_hat_lower_1t"]
   CI_upper = pi_bar_hats[country, "pi_bar_hat_upper_1t"]
@@ -650,7 +736,7 @@ for (country in countries) {
   #### 1t_wrch model ####
   pi_bar_hat = pi_bar_hats[country, "pi_bar_hat_1t_wrch"]
   results[[country]]["pi_bar_1", "1t_wrch"] = pi_bar_hat
-  if (freq == "Q") {pi_bar_hat = bring_to_qoq(pi_bar_hat)}
+  pi_bar_hat = bring_to_qoq(pi_bar_hat)
   
   CI_lower = pi_bar_hats[country, "pi_bar_hat_lower_1t_wrch"]
   CI_upper = pi_bar_hats[country, "pi_bar_hat_upper_1t_wrch"]
@@ -751,8 +837,8 @@ for (country in countries) {
   pi_bar2_hat = pi_bar_hats[country, "pi_bar2_hat_2t"]
   results[[country]]["pi_bar_1", "2t"] = pi_bar1_hat
   results[[country]]["pi_bar_2", "2t"] = pi_bar2_hat
-  if (freq == "Q") {pi_bar1_hat = bring_to_qoq(pi_bar1_hat)}
-  if (freq == "Q") {pi_bar2_hat = bring_to_qoq(pi_bar2_hat)}
+  pi_bar1_hat = bring_to_qoq(pi_bar1_hat)
+  pi_bar2_hat = bring_to_qoq(pi_bar2_hat)
   
   CI_lower = pi_bar_hats[country, "pi_bar1_hat_lower_2t"]
   CI_upper = pi_bar_hats[country, "pi_bar1_hat_upper_2t"]
@@ -859,8 +945,8 @@ for (country in countries) {
   pi_bar2_hat = pi_bar_hats[country, "pi_bar2_hat_2t_wrch"]
   results[[country]]["pi_bar_1", "2t_wrch"] = pi_bar1_hat
   results[[country]]["pi_bar_2", "2t_wrch"] = pi_bar2_hat
-  if (freq == "Q") {pi_bar1_hat = bring_to_qoq(pi_bar1_hat)}
-  if (freq == "Q") {pi_bar2_hat = bring_to_qoq(pi_bar2_hat)}
+  pi_bar1_hat = bring_to_qoq(pi_bar1_hat)
+  pi_bar2_hat = bring_to_qoq(pi_bar2_hat)
   
   CI_lower = pi_bar_hats[country, "pi_bar1_hat_lower_2t_wrch"]
   CI_upper = pi_bar_hats[country, "pi_bar1_hat_upper_2t_wrch"]

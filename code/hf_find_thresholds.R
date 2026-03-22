@@ -5,9 +5,8 @@ find_1t <- function(current_data, mode, bootstrap) {
   
   for (i in feasible_t[country, "lowest_index"]:feasible_t[country, "highest_index"]) {
     pi_bar_0 = pi_bars[i]
-    if (regime_defining == "QOQ"){pi_bar_0 = bring_to_qoq(pi_bar_0)}
-    if (regime_defining == "HYOHY"){pi_bar_0 = bring_to_hyohy(pi_bar_0)}
-    
+    pi_bar_0 = bring_to_qoq(pi_bar_0)
+
     current_data_extension <- current_data %>% 
       mutate( 
         reg2 = ifelse(infl_tm1 >= pi_bar_0, 1, 0), 
@@ -61,14 +60,9 @@ find_2t <- function(current_data, mode) {
       
       pi_bar1_0 = pi_bars[i]
       pi_bar2_0 = pi_bars[j]
-      if (regime_defining == "QOQ") {
-        pi_bar1_0 = bring_to_qoq(pi_bar1_0)
-        pi_bar2_0 = bring_to_qoq(pi_bar2_0)
-        }
-      if (regime_defining == "HYOHY"){
-        pi_bar1_0 = bring_to_hyohy(pi_bar1_0)
-        pi_bar2_0 = bring_to_hyohy(pi_bar2_0)
-        }
+
+      pi_bar1_0 = bring_to_qoq(pi_bar1_0)
+      pi_bar2_0 = bring_to_qoq(pi_bar2_0)
       
       current_data_extension <- current_data %>% 
         mutate(
