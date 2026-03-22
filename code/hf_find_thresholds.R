@@ -5,7 +5,8 @@ find_1t <- function(current_data, mode, bootstrap) {
   
   for (i in feasible_t[country, "lowest_index"]:feasible_t[country, "highest_index"]) {
     pi_bar_0 = pi_bars[i]
-    if (freq == "Q") {pi_bar_0 = bring_to_qoq(pi_bar_0)}
+    if (regime_defining == "QOQ"){pi_bar_0 = bring_to_qoq(pi_bar_0)}
+    if (regime_defining == "HYOHY"){pi_bar_0 = bring_to_hyohy(pi_bar_0)}
     
     current_data_extension <- current_data %>% 
       mutate( 
@@ -15,7 +16,7 @@ find_1t <- function(current_data, mode, bootstrap) {
         reg2_lag_exp_infl_dm = lag_exp_infl_dm * reg2, 
         reg1_lag_exp_infl_dm = lag_exp_infl_dm * reg1, 
         
-        reg2_FE_tm1_dm = FE_tm1_dm * reg2, 
+        reg2_FE_tm1_dm = FE_tm1_dm * reg2,
         reg1_FE_tm1_dm = FE_tm1_dm * reg1
       )
     
@@ -23,7 +24,7 @@ find_1t <- function(current_data, mode, bootstrap) {
     if (mode == "1t" | mode == "both") {
       m <- lm(exp_infl_dm ~ 0 +
                 reg1_lag_exp_infl_dm + reg1_FE_tm1_dm + 
-                reg2_lag_exp_infl_dm + reg2_FE_tm1, 
+                reg2_lag_exp_infl_dm + reg2_FE_tm1_dm, 
               data = current_data_extension, weights = wgt)
       
       SSRs_1t[i] = sum(current_data_extension$wgt * resid(m)^2)
@@ -60,9 +61,14 @@ find_2t <- function(current_data, mode) {
       
       pi_bar1_0 = pi_bars[i]
       pi_bar2_0 = pi_bars[j]
-      if (freq == "Q") {pi_bar1_0 = bring_to_qoq(pi_bar1_0)}
-      if (freq == "Q") {pi_bar2_0 = bring_to_qoq(pi_bar2_0)}
-      
+      if (regime_defining == "QOQ") {
+        pi_bar1_0 = bring_to_qoq(pi_bar1_0)
+        pi_bar2_0 = bring_to_qoq(pi_bar2_0)
+        }
+      if (regime_defining == "HYOHY"){
+        pi_bar1_0 = bring_to_hyohy(pi_bar1_0)
+        pi_bar2_0 = bring_to_hyohy(pi_bar2_0)
+        }
       
       current_data_extension <- current_data %>% 
         mutate(
@@ -88,7 +94,7 @@ find_2t <- function(current_data, mode) {
         m <- lm(exp_infl_dm ~ 0 +
                   reg1_lag_exp_infl_dm + reg1_FE_tm1_dm + 
                   reg2_lag_exp_infl_dm + reg2_FE_tm1_dm + 
-                  reg3_lag_exp_infl_dm + reg3_FE_tm1, 
+                  reg3_lag_exp_infl_dm + reg3_FE_tm1_dm, 
                 data = current_data_extension, weights = wgt)
         
         SSRs_2t[i,j] = sum(current_data_extension$wgt * resid(m)^2)

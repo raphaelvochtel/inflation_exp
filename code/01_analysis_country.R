@@ -1,5 +1,5 @@
 
-output_path = file.path(base_output_path, paste0("countries/", freq, "/new_weights"))
+output_path = file.path(base_output_path, paste0("countries/", regime_defining))
 path_1t = file.path(output_path, paste0("pi_bar_hats_1t.csv"))
 path_2t = file.path(output_path, paste0("pi_bar_hats_2t.csv"))
 path_feasible = file.path(output_path, paste0("feasible_t.csv"))
@@ -23,13 +23,9 @@ for (country in countries) {
       a0020 == country
     )
   
-  wave_start = min(df_country$a0030)
   cpi_country <- cpi_data %>%
     filter(
       a0020 == country
-    ) %>%
-    filter(
-      a0030 >= wave_start
     )
   
   # 1t
@@ -38,8 +34,9 @@ for (country in countries) {
   
   for (i in 1:length(pi_bars)) { # check which is the lowest possible threshold
     pi_bar_0 = pi_bars[i]
-    if (freq == "Q") {pi_bar_0 = bring_to_qoq(pi_bar_0)}
-
+    if (regime_defining == "QOQ"){pi_bar_0 = bring_to_qoq(pi_bar_0)}
+    if (regime_defining == "HYOHY"){pi_bar_0 = bring_to_hyohy(pi_bar_0)}
+    
     p1 <- mean(df_country$infl_tm1 < pi_bar_0, na.rm = TRUE)
     p2 <- mean(cpi_country$infl_tm1 < pi_bar_0, na.rm = TRUE)
     
@@ -51,7 +48,8 @@ for (country in countries) {
   
   for (i in length(pi_bars):1) { # check which is the highest possible threshold
     pi_bar_0 = pi_bars[i]
-    if (freq == "Q") {pi_bar_0 = bring_to_qoq(pi_bar_0)}
+    if (regime_defining == "QOQ"){pi_bar_0 = bring_to_qoq(pi_bar_0)}
+    if (regime_defining == "HYOHY"){pi_bar_0 = bring_to_hyohy(pi_bar_0)}
     
     p1 <- mean(df_country$infl_tm1 >= pi_bar_0, na.rm = TRUE)
     p2 <- mean(cpi_country$infl_tm1 >= pi_bar_0, na.rm = TRUE)
@@ -68,11 +66,17 @@ for (country in countries) {
   
   for (i in lowest_index:highest_index) { # check which is the lowest possible threshold
     pi_bar_0 = pi_bars[i]
-    if (freq == "Q") {pi_bar_0 = bring_to_qoq(pi_bar_0)}
-    
     pi_bar_lower_bound = pi_bars[lowest_index]
-    if (freq == "Q") {pi_bar_lower_bound = bring_to_qoq(pi_bar_lower_bound)}
     
+    if (regime_defining == "QOQ"){
+      pi_bar_0 = bring_to_qoq(pi_bar_0)
+      pi_bar_lower_bound = bring_to_qoq(pi_bar_lower_bound)
+    }
+    if (regime_defining == "HYOHY"){
+      pi_bar_0 = bring_to_hyohy(pi_bar_0)
+      pi_bar_lower_bound = bring_to_hyohy(pi_bar_lower_bound)
+    }
+
     p1 <- mean(df_country$infl_tm1 >= pi_bar_lower_bound & df_country$infl_tm1 < pi_bar_0, na.rm = TRUE)
     p2 <- mean(cpi_country$infl_tm1 >= pi_bar_lower_bound & cpi_country$infl_tm1 < pi_bar_0, na.rm = TRUE)
     
@@ -84,10 +88,16 @@ for (country in countries) {
   
   for (i in highest_index:lowest_index) { # check which is the highest possible threshold
     pi_bar_0 = pi_bars[i]
-    if (freq == "Q") {pi_bar_0 = bring_to_qoq(pi_bar_0)}
-    
     pi_bar_upper_bound = pi_bars[highest_index]
-    if (freq == "Q") {pi_bar_upper_bound = bring_to_qoq(pi_bar_upper_bound)}
+    
+    if (regime_defining == "QOQ"){
+      pi_bar_0 = bring_to_qoq(pi_bar_0)
+      pi_bar_upper_bound = bring_to_qoq(pi_bar_upper_bound)
+    }
+    if (regime_defining == "HYOHY"){
+      pi_bar_0 = bring_to_hyohy(pi_bar_0)
+      pi_bar_upper_bound = bring_to_hyohy(pi_bar_upper_bound)
+    }
     
     p1 <- mean(df_country$infl_tm1 >= pi_bar_0 & df_country$infl_tm1 < pi_bar_upper_bound, na.rm = TRUE)
     p2 <- mean(cpi_country$infl_tm1 >= pi_bar_0 & cpi_country$infl_tm1 < pi_bar_upper_bound, na.rm = TRUE)
@@ -178,7 +188,14 @@ for (country in countries) {
 pi_bar_hats_1t
 write.csv(pi_bar_hats_1t, file = path_1t, row.names = TRUE )
 
-plot(pi_bars, SSRs["DE",], type = "l")
+
+country = "ES"
+lowest_index = feasible_t[country, "lowest_index"]
+highest_index = feasible_t[country, "highest_index"]
+
+plot(pi_bars[lowest_index:highest_index], SSRs[country, lowest_index:highest_index], type = "l")
+plot(pi_bars[lowest_index:highest_index], SSRs_wrch[country, lowest_index:highest_index], type = "l")
+
 
 
 #### test for the 2 optimal attention thresholds ####
@@ -418,7 +435,7 @@ results <- list()
 
 for (country in countries) {
   # setup result table
-  results[[country]] <- matrix(NA, 25, 6)
+  results[[country]] <- matrix(NA, 29, 6)
   
   rownames(results[[country]]) <- c(
     "pi_bar_1", "pi_bar_1_CI_95", 
@@ -429,8 +446,9 @@ for (country in countries) {
     "gamma_2", "SE_gamma_2",
     "gamma_3", "SE_gamma_3",
     "p:gamma_1=gamma_2", "p:gamma_1=gamma_2=gamma_3",
-    "n_obs","n1_share","n2_share","n3_share",
     "individuals",
+    "n_obs","n1_share","n2_share","n3_share",
+    "T_obs", "T1_share", "T2_share", "T3_share",
     "BIC", "SSR",
     "best_model",
     "p:t=0"
@@ -448,9 +466,12 @@ for (country in countries) {
   
   n_total <- nrow(df_country)
   individuals <- length(unique(df_country$a0010))
+  T_total <- length(unique(df_country$a0030))
 
   results[[country]]["n_obs", ] <- n_total
   results[[country]]["individuals", ] <- individuals
+  results[[country]]["T_obs", ] <- T_total
+  
 
   
   cpi_country <- cpi_data %>%
@@ -473,6 +494,7 @@ for (country in countries) {
     )
   
   results[[country]]["n1_share", c("0t","0t_wrch")] <- 1
+  results[[country]]["T1_share", c("0t","0t_wrch")] <- 1
   
   #### 0t model ####
   m = lm(exp_infl_dm ~ 0 +
@@ -481,7 +503,7 @@ for (country in countries) {
   
   SSR0 = sum(df_country_extension$wgt * resid(m)^2)
   
-  results[[country]]["BIC", "0t"] = individuals * log(SSR0/sum(df_country_extension$wgt)) +  length(m$coefficients)*log(individuals)
+  results[[country]]["BIC", "0t"] = individuals * log(SSR0) +  length(m$coefficients)*log(individuals)
   results[[country]]["SSR", "0t"] = SSR0
   
   beta = m$coefficients
@@ -508,13 +530,13 @@ for (country in countries) {
   
   SSR0_wrch = sum(df_country_extension$wgt * resid(m)^2)
   
-  results[[country]]["BIC", "0t_wrch"] = individuals * log(SSR0_wrch/sum(df_country_extension$wgt)) +  length(m$coefficients)*log(individuals)
+  results[[country]]["BIC", "0t_wrch"] = individuals * log(SSR0_wrch) +  length(m$coefficients)*log(individuals)
   results[[country]]["SSR", "0t_wrch"] = SSR0_wrch
   
   beta = m$coefficients
   V = vcovCL(m, cluster = ~ a0010)
   
-  m_infl = mean(cpi_country$infl_t, na.rm = TRUE)
+  m_infl = mean(cpi_country$infl_tm1, na.rm = TRUE) # if Q takes mean qoq inflation, if Y mean yoy inflation
   
   # gamma 1
   vars = c(reg1_vars,interaction_vars)
@@ -565,6 +587,8 @@ for (country in countries) {
   
   results[[country]]["n1_share", "1t"] <- mean(df_country_extension$reg1, na.rm = TRUE)
   results[[country]]["n2_share", "1t"] <- mean(df_country_extension$reg2, na.rm = TRUE)
+  results[[country]]["T1_share", "1t"] <- mean(cpi_country$infl_tm1 < pi_bar_hat, na.rm = TRUE)
+  results[[country]]["T2_share", "1t"] <- mean(cpi_country$infl_tm1 >= pi_bar_hat, na.rm = TRUE)
   
   m <- lm(exp_infl_dm ~ 0 +
             reg1_lag_exp_infl_dm + reg1_FE_tm1_dm + 
@@ -573,7 +597,7 @@ for (country in countries) {
   
   SSR1 = sum(df_country_extension$wgt * resid(m)^2)
   
-  results[[country]]["BIC", "1t"] = individuals * log(SSR1/sum(df_country_extension$wgt)) +  length(m$coefficients)*log(individuals)
+  results[[country]]["BIC", "1t"] = individuals * log(SSR1) +  length(m$coefficients)*log(individuals)
   results[[country]]["SSR", "1t"] = SSR1
   
   beta = m$coefficients
@@ -646,23 +670,25 @@ for (country in countries) {
   
   results[[country]]["n1_share", "1t_wrch"] <- mean(df_country_extension$reg1, na.rm = TRUE)
   results[[country]]["n2_share", "1t_wrch"] <- mean(df_country_extension$reg2, na.rm = TRUE)
+  results[[country]]["T1_share", "1t_wrch"] <- mean(cpi_country$infl_tm1 < pi_bar_hat, na.rm = TRUE)
+  results[[country]]["T2_share", "1t_wrch"] <- mean(cpi_country$infl_tm1 >= pi_bar_hat, na.rm = TRUE)
   
   m <- lm(exp_infl_dm ~ 0 +
             reg1_lag_exp_infl_dm + reg1_FE_tm1_dm + 
             reg2_lag_exp_infl_dm + reg2_FE_tm1_dm +
-            infl_tm1_X_FE_tm1_dm + infl_tm1_X_lag_exp_infl_dm, 
+            infl_tm1_X_lag_exp_infl_dm + infl_tm1_X_FE_tm1_dm, 
           data = df_country_extension, weights = wgt)
   
   SSR1_wrch = sum(df_country_extension$wgt * resid(m)^2)
   
-  results[[country]]["BIC", "1t_wrch"] = individuals * log(SSR1_wrch/sum(df_country_extension$wgt)) +  length(m$coefficients)*log(individuals)
+  results[[country]]["BIC", "1t_wrch"] = individuals * log(SSR1_wrch) +  length(m$coefficients)*log(individuals)
   results[[country]]["SSR", "1t_wrch"] = SSR1_wrch
   
   beta = m$coefficients
   V = vcovCL(m, cluster = ~ a0010)
   
-  m_infl1_1t_wrch = mean(cpi_country$infl_t[cpi_country$infl_t < pi_bar_hat], na.rm = TRUE)
-  m_infl2_1t_wrch = mean(cpi_country$infl_t[cpi_country$infl_t >= pi_bar_hat], na.rm = TRUE)
+  m_infl1_1t_wrch = mean(cpi_country$infl_t[cpi_country$infl_tm1 < pi_bar_hat], na.rm = TRUE)
+  m_infl2_1t_wrch = mean(cpi_country$infl_t[cpi_country$infl_tm1 >= pi_bar_hat], na.rm = TRUE)
   
   # gamma 1
   vars = c(reg1_vars,interaction_vars)
@@ -754,6 +780,9 @@ for (country in countries) {
   results[[country]]["n1_share", "2t"] <- mean(df_country_extension$reg1, na.rm = TRUE)
   results[[country]]["n2_share", "2t"] <- mean(df_country_extension$reg2, na.rm = TRUE)
   results[[country]]["n3_share", "2t"] <- mean(df_country_extension$reg3, na.rm = TRUE)
+  results[[country]]["T1_share", "2t"] <- mean(cpi_country$infl_tm1 < pi_bar1_hat, na.rm = TRUE)
+  results[[country]]["T2_share", "2t"] <- mean(cpi_country$infl_tm1 >= pi_bar1_hat & cpi_country$infl_tm1 < pi_bar2_hat, na.rm = TRUE)
+  results[[country]]["T3_share", "2t"] <- mean(cpi_country$infl_tm1 >= pi_bar2_hat, na.rm = TRUE)
   
   
   m <- lm(exp_infl_dm ~ 0 +
@@ -764,7 +793,7 @@ for (country in countries) {
   
   SSR = sum(df_country_extension$wgt * resid(m)^2)
   
-  results[[country]]["BIC", "2t"] = individuals * log(SSR/sum(df_country_extension$wgt)) +  length(m$coefficients)*log(individuals)
+  results[[country]]["BIC", "2t"] = individuals * log(SSR) +  length(m$coefficients)*log(individuals)
   results[[country]]["SSR", "2t"] = SSR
   
   beta = m$coefficients
@@ -859,12 +888,15 @@ for (country in countries) {
   results[[country]]["n1_share", "2t_wrch"] <- mean(df_country_extension$reg1, na.rm = TRUE)
   results[[country]]["n2_share", "2t_wrch"] <- mean(df_country_extension$reg2, na.rm = TRUE)
   results[[country]]["n3_share", "2t_wrch"] <- mean(df_country_extension$reg3, na.rm = TRUE)
+  results[[country]]["T1_share", "2t_wrch"] <- mean(cpi_country$infl_tm1 < pi_bar1_hat, na.rm = TRUE)
+  results[[country]]["T2_share", "2t_wrch"] <- mean(cpi_country$infl_tm1 >= pi_bar1_hat & cpi_country$infl_tm1 < pi_bar2_hat, na.rm = TRUE)
+  results[[country]]["T3_share", "2t_wrch"] <- mean(cpi_country$infl_tm1 >= pi_bar2_hat, na.rm = TRUE)
   
   m <- lm(exp_infl_dm ~ 0 +
             reg1_lag_exp_infl_dm + reg1_FE_tm1_dm + 
             reg2_lag_exp_infl_dm + reg2_FE_tm1_dm +
             reg3_lag_exp_infl_dm + reg3_FE_tm1_dm +
-            infl_tm1_X_FE_tm1_dm + infl_tm1_X_lag_exp_infl_dm, 
+            infl_tm1_X_lag_exp_infl_dm + infl_tm1_X_FE_tm1_dm, 
           data = df_country_extension, weights = wgt)
   
   SSR = sum(df_country_extension$wgt * resid(m)^2)
@@ -875,9 +907,9 @@ for (country in countries) {
   beta = m$coefficients
   V = vcovCL(m, cluster = ~ a0010)
   
-  m_infl1_2t_wrch = mean(cpi_country$infl_t[cpi_country$infl_t < pi_bar1_hat], na.rm = TRUE)
-  m_infl2_2t_wrch = mean(cpi_country$infl_t[cpi_country$infl_t >= pi_bar1_hat & cpi_country$infl_t < pi_bar2_hat], na.rm = TRUE)
-  m_infl3_2t_wrch = mean(cpi_country$infl_t[cpi_country$infl_t >= pi_bar2_hat], na.rm = TRUE)
+  m_infl1_2t_wrch = mean(cpi_country$infl_t[cpi_country$infl_tm1 < pi_bar1_hat], na.rm = TRUE)
+  m_infl2_2t_wrch = mean(cpi_country$infl_t[cpi_country$infl_tm1 >= pi_bar1_hat & cpi_country$infl_t < pi_bar2_hat], na.rm = TRUE)
+  m_infl3_2t_wrch = mean(cpi_country$infl_t[cpi_country$infl_tm1 >= pi_bar2_hat], na.rm = TRUE)
   
   # gamma 1
   vars = c(reg1_vars,interaction_vars)

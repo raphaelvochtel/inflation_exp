@@ -48,10 +48,14 @@ cpi_data_y %>%
   theme_minimal()
 
 country = "IT"
-cpi_data_q %>%
+cpi_data %>%
   filter(a0020 == country) %>%
-  ggplot(aes(x = a0030, y = infl_t)) +
+  filter(a0030 >= 7) %>%
+  filter((a0030-4)%%3 == 0) %>%
+  ggplot(aes(x = a0030, y = infl_tm1)) +
   geom_line() +
+  # geom_hline(yintercept = 0.83, color = "red") +
+  # geom_hline(yintercept = 1.34, color = "blue") +
   labs(
     title = paste("qoq Inflation ", country),
     x = "survey wave (1 = Jan 2020)",
