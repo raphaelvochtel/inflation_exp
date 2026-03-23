@@ -34,7 +34,7 @@ find_1t <- function(current_data, mode, bootstrap) {
       m <- lm(exp_infl_dm ~ 0 +
                 reg1_lag_exp_infl_dm + reg1_FE_tm1_dm + 
                 reg2_lag_exp_infl_dm + reg2_FE_tm1_dm +
-                infl_tm1_X_lag_exp_infl_dm + infl_tm1_X_FE_tm1_dm, 
+                infl_tm1_X_FE_tm1_dm, 
               data = current_data_extension, weights = wgt)
       
       SSRs_1t_wrch[i] = sum(current_data_extension$wgt * resid(m)^2)
@@ -100,7 +100,7 @@ find_2t <- function(current_data, mode) {
                   reg1_lag_exp_infl_dm + reg1_FE_tm1_dm + 
                   reg2_lag_exp_infl_dm + reg2_FE_tm1_dm + 
                   reg3_lag_exp_infl_dm + reg3_FE_tm1_dm +
-                  infl_tm1_X_lag_exp_infl_dm + infl_tm1_X_FE_tm1_dm, 
+                  infl_tm1_X_FE_tm1_dm, 
                 data = current_data_extension, weights = wgt)
         
         SSRs_2t_wrch[i,j] = sum(current_data_extension$wgt * resid(m)^2)

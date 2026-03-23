@@ -10,6 +10,8 @@ path_result_table = file.path(output_path, paste0("results_table.xlsx"))
 
 countries = slct_sample
 
+cpi_data = cpi_data_q
+
 ##########################################
 #### find feasible thresholds (combs) ####
 ##########################################
@@ -385,18 +387,18 @@ for (country in countries) {
       reg1_FE_tm1_dm = FE_tm1_dm * reg1
     )
   
-  
+
   m0 = lm(exp_infl_dm ~ 0 +
-            reg1_lag_exp_infl_dm + reg1_FE_tm1_dm, 
+            reg1_lag_exp_infl_dm + reg1_FE_tm1_dm,
           data = df_country_extension, weights = wgt)
-  
+
   res0 = resid(m0)
   beta0 = coef(m0)
   
   
   m0_wrch = lm(exp_infl_dm ~ 0 + 
                  reg1_lag_exp_infl_dm + reg1_FE_tm1_dm +
-                 infl_tm1_X_lag_exp_infl_dm + infl_tm1_X_FE_tm1_dm,
+                 infl_tm1_X_FE_tm1_dm,
                data = df_country_extension, weights = wgt)
   
   res0_wrch = resid(m0_wrch)
@@ -431,37 +433,48 @@ for (country in countries) {
     df_country_bootst$res_wrch_star = v_vec * res0_wrch[boot_rows]
     
     rownames(df_country_bootst) = NULL
+
+    nr_of_waves <- length(unique(df_country_extension$a0030))
     
     df_country_bootst <- df_country_bootst %>%
       mutate(
         y_hat0 = 0 +
           beta0["reg1_lag_exp_infl_dm"] * reg1_lag_exp_infl_dm +
           beta0["reg1_FE_tm1_dm"] * reg1_FE_tm1_dm,
-        
+
         exp_infl_dm = y_hat0 + res_star
-      )
+      ) %>%
+      group_by(a0030, a0020) %>%
+      mutate(
+        wgt = wgt / (sum(wgt) * nr_of_waves)
+      ) %>%
+      ungroup()
     
     df_country_bootst_wrch <- df_country_bootst %>%
       mutate(
         y_hat0 = 0 +
           beta0_wrch["reg1_lag_exp_infl_dm"] * reg1_lag_exp_infl_dm +
           beta0_wrch["reg1_FE_tm1_dm"] * reg1_FE_tm1_dm +
-          beta0_wrch["infl_tm1_X_lag_exp_infl_dm"] * infl_tm1_X_lag_exp_infl_dm +
           beta0_wrch["infl_tm1_X_FE_tm1_dm"] * infl_tm1_X_FE_tm1_dm,
         
         exp_infl_dm = y_hat0 + res_wrch_star
-      )
+      ) %>%
+      group_by(a0030, a0020) %>%
+      mutate(
+        wgt = wgt / (sum(wgt) * nr_of_waves)
+      ) %>%
+      ungroup()
     
     # compute SSR0 for bootstrapped sample
     m0_star = lm(exp_infl_dm ~ 0 +
-                   reg1_lag_exp_infl_dm + reg1_FE_tm1_dm, 
+                   reg1_lag_exp_infl_dm + reg1_FE_tm1_dm,
                  data = df_country_bootst, weights = wgt)
-    
+
     SSR0_star = sum(df_country_bootst$wgt * resid(m0_star)^2)
     
     m0_wrch_star = lm(exp_infl_dm ~ 0 +
                         reg1_lag_exp_infl_dm + reg1_FE_tm1_dm +
-                        infl_tm1_X_lag_exp_infl_dm + infl_tm1_X_FE_tm1_dm, 
+                        infl_tm1_X_FE_tm1_dm, 
                       data = df_country_bootst_wrch, weights = wgt)
     
     SSR0_wrch_star = sum(df_country_bootst_wrch$wgt * resid(m0_wrch_star)^2)
@@ -514,20 +527,21 @@ F_wrch_s
 reg1_vars = c("reg1_lag_exp_infl_dm", "reg1_FE_tm1_dm")
 reg2_vars = c("reg2_lag_exp_infl_dm", "reg2_FE_tm1_dm")
 reg3_vars = c("reg3_lag_exp_infl_dm", "reg3_FE_tm1_dm")
-interaction_vars = c("infl_tm1_X_lag_exp_infl_dm", "infl_tm1_X_FE_tm1_dm")
+interaction_vars = c("infl_tm1_X_FE_tm1_dm")
 
 
 results <- list()
 
 for (country in countries) {
   # setup result table
-  results[[country]] <- matrix(NA, 29, 6)
+  results[[country]] <- matrix(NA, 31, 6)
   
   rownames(results[[country]]) <- c(
     "pi_bar_1", "pi_bar_1_CI_95", 
     "pi_bar_2", "pi_bar_2_CI_95",
-    "beta_3", "SE_beta_3", 
-    "beta_4", "SE_beta_4",
+    "slope_1", "SE_slope_1", 
+    "slope_2", "SE_slope_2",
+    "slope_3", "SE_slope_3",
     "gamma_1", "SE_gamma_1",
     "gamma_2", "SE_gamma_2",
     "gamma_3", "SE_gamma_3",
@@ -564,6 +578,10 @@ for (country in countries) {
     filter(
       a0020 == country
     )
+  
+  # for plots
+  # min_infl = min(cpi_country$infl_tm1, na.rm = TRUE)
+  # max_infl = max(cpi_country$infl_tm1, na.rm = TRUE)
     
   
   ##########################
@@ -589,7 +607,7 @@ for (country in countries) {
   
   SSR0 = sum(df_country_extension$wgt * resid(m)^2)
   
-  results[[country]]["BIC", "0t"] = individuals * log(SSR0) +  length(m$coefficients)*log(individuals)
+  results[[country]]["BIC", "0t"] = n_total * log(SSR0/n_total) +  length(m$coefficients)*log(n_total)
   results[[country]]["SSR", "0t"] = SSR0
   
   beta = m$coefficients
@@ -611,37 +629,43 @@ for (country in countries) {
   #### 0t_wrch model ####
   m <- lm(exp_infl_dm ~ 0 +
             reg1_lag_exp_infl_dm + reg1_FE_tm1_dm +
-            infl_tm1_X_lag_exp_infl_dm + infl_tm1_X_FE_tm1_dm, 
+            infl_tm1_X_FE_tm1_dm, 
           data = df_country_extension, weights = wgt)
   
   SSR0_wrch = sum(df_country_extension$wgt * resid(m)^2)
   
-  results[[country]]["BIC", "0t_wrch"] = individuals * log(SSR0_wrch) +  length(m$coefficients)*log(individuals)
+  results[[country]]["BIC", "0t_wrch"] = n_total * log(SSR0_wrch/n_total) +  length(m$coefficients)*log(n_total)
   results[[country]]["SSR", "0t_wrch"] = SSR0_wrch
   
   beta = m$coefficients
   V = vcovCL(m, cluster = ~ a0010)
   
-  m_infl = mean(cpi_country$infl_tm1, na.rm = TRUE) # if Q takes mean qoq inflation, if Y mean yoy inflation
+  m_infl = mean(cpi_country$infl_tm1, na.rm = TRUE)
   
   # gamma 1
   vars = c(reg1_vars,interaction_vars)
   beta_sub = beta[vars]
   V_sub = V[vars, vars]
   
-  gamma_1 = (beta_sub[2]+beta_sub[4]*m_infl)/(beta_sub[1]+beta_sub[3]*m_infl)
-  se_gamma_1 = deltamethod(~ (x2+x4*m_infl)/(x1+x3*m_infl), beta_sub, V_sub)
+  gamma_1 = (beta_sub[2]+beta_sub[3]*m_infl)/(beta_sub[1])
+  se_gamma_1 = deltamethod(~ (x2+x3*m_infl)/x1, beta_sub, V_sub)
+  
+  # curve(
+  #   (beta_sub[2] + beta_sub[4]*x) / (beta_sub[1] + beta_sub[3]*x),
+  #   from = min_infl,
+  #   to   = max_infl,
+  #   xlab = "infl",
+  #   ylab = "gamma_1"
+  # )
   
   results[[country]]["gamma_1", "0t_wrch"] = gamma_1
   results[[country]]["SE_gamma_1", "0t_wrch"] = se_gamma_1
   
-  # beta 3&4
-  results[[country]]["beta_3", "0t_wrch"] = beta_sub[3]
-  results[[country]]["SE_beta_3", "0t_wrch"] = sqrt(V_sub[3,3])
+  slope = beta_sub[3]/beta_sub[1]
+  se_slope = deltamethod(~ x3/x1, beta_sub, V_sub)
   
-  results[[country]]["beta_4", "0t_wrch"] = beta_sub[4]
-  results[[country]]["SE_beta_4", "0t_wrch"] = sqrt(V_sub[4,4])
-  
+  results[[country]]["slope_1", "0t_wrch"] = slope
+  results[[country]]["SE_slope_1", "0t_wrch"] = se_slope
   
   
   
@@ -654,8 +678,8 @@ for (country in countries) {
   results[[country]]["pi_bar_1", "1t"] = pi_bar_hat
   pi_bar_hat = bring_to_qoq(pi_bar_hat)
 
-  CI_lower = pi_bar_hats[country, "pi_bar_hat_lower_1t"]
-  CI_upper = pi_bar_hats[country, "pi_bar_hat_upper_1t"]
+  CI_lower = round(pi_bar_hats[country, "pi_bar_hat_lower_1t"],1)
+  CI_upper = round(pi_bar_hats[country, "pi_bar_hat_upper_1t"],1)
   results[[country]]["pi_bar_1_CI_95", "1t"] = paste("(", CI_lower, ",", CI_upper, ")")
   
   
@@ -683,7 +707,7 @@ for (country in countries) {
   
   SSR1 = sum(df_country_extension$wgt * resid(m)^2)
   
-  results[[country]]["BIC", "1t"] = individuals * log(SSR1) +  length(m$coefficients)*log(individuals)
+  results[[country]]["BIC", "1t"] = n_total * log(SSR1/n_total) +  length(m$coefficients)*log(n_total)
   results[[country]]["SSR", "1t"] = SSR1
   
   beta = m$coefficients
@@ -717,7 +741,7 @@ for (country in countries) {
   V_sub = V[vars, vars]
   
   H = gamma_2 - gamma_1
-  se_H = deltamethod(~ x4/x3 - x2/x1, beta_sub, V_sub)
+  se_H = deltamethod(~ (x4/x3) - (x2/x1), beta_sub, V_sub)
   
   t_stat = H / se_H
   p_value = 2 * (1 - pnorm(abs(t_stat)))
@@ -729,7 +753,7 @@ for (country in countries) {
   
   p_value = mean(F_obs <= F_s[country, ])
   
-  results[[country]]["p:t=0", "1t"] = F_obs
+  results[[country]]["p:t=0", "1t"] = p_value
   
   
   
@@ -738,8 +762,8 @@ for (country in countries) {
   results[[country]]["pi_bar_1", "1t_wrch"] = pi_bar_hat
   pi_bar_hat = bring_to_qoq(pi_bar_hat)
   
-  CI_lower = pi_bar_hats[country, "pi_bar_hat_lower_1t_wrch"]
-  CI_upper = pi_bar_hats[country, "pi_bar_hat_upper_1t_wrch"]
+  CI_lower = round(pi_bar_hats[country, "pi_bar_hat_lower_1t_wrch"],1)
+  CI_upper = round(pi_bar_hats[country, "pi_bar_hat_upper_1t_wrch"],1)
   results[[country]]["pi_bar_1_CI_95", "1t_wrch"] = paste("(", CI_lower, ",", CI_upper, ")")
   
   df_country_extension <- df_country %>%
@@ -762,12 +786,12 @@ for (country in countries) {
   m <- lm(exp_infl_dm ~ 0 +
             reg1_lag_exp_infl_dm + reg1_FE_tm1_dm + 
             reg2_lag_exp_infl_dm + reg2_FE_tm1_dm +
-            infl_tm1_X_lag_exp_infl_dm + infl_tm1_X_FE_tm1_dm, 
+            infl_tm1_X_FE_tm1_dm, 
           data = df_country_extension, weights = wgt)
   
   SSR1_wrch = sum(df_country_extension$wgt * resid(m)^2)
   
-  results[[country]]["BIC", "1t_wrch"] = individuals * log(SSR1_wrch) +  length(m$coefficients)*log(individuals)
+  results[[country]]["BIC", "1t_wrch"] = n_total * log(SSR1_wrch/n_total) +  length(m$coefficients)*log(n_total)
   results[[country]]["SSR", "1t_wrch"] = SSR1_wrch
   
   beta = m$coefficients
@@ -781,29 +805,34 @@ for (country in countries) {
   beta_sub = beta[vars]
   V_sub = V[vars, vars]
   
-  gamma_1 = (beta_sub[2]+beta_sub[4]*m_infl1_1t_wrch)/(beta_sub[1]+beta_sub[3]*m_infl1_1t_wrch)
-  se_gamma_1 = deltamethod(~ (x2+x4*m_infl1_1t_wrch)/(x1+x3*m_infl1_1t_wrch), beta_sub, V_sub)
+  gamma_1 = (beta_sub[2]+beta_sub[3]*m_infl1_1t_wrch)/beta_sub[1]
+  se_gamma_1 = deltamethod(~ (x2+x3*m_infl1_1t_wrch)/x1, beta_sub, V_sub)
   
   results[[country]]["gamma_1", "1t_wrch"] = gamma_1
   results[[country]]["SE_gamma_1", "1t_wrch"] = se_gamma_1
+  
+  slope = beta_sub[3]/beta_sub[1]
+  se_slope = deltamethod(~ x3/x1, beta_sub, V_sub)
+  
+  results[[country]]["slope_1", "1t_wrch"] = slope
+  results[[country]]["SE_slope_1", "1t_wrch"] = se_slope
   
   # gamma 2
   vars = c(reg2_vars,interaction_vars)
   beta_sub = beta[vars]
   V_sub = V[vars, vars]
   
-  gamma_2= (beta_sub[2]+beta_sub[4]*m_infl2_1t_wrch)/(beta_sub[1]+beta_sub[3]*m_infl2_1t_wrch)
-  se_gamma_2 = deltamethod(~ (x2+x4*m_infl2_1t_wrch)/(x1+x3*m_infl2_1t_wrch), beta_sub, V_sub)
+  gamma_1 = (beta_sub[2]+beta_sub[3]*m_infl2_1t_wrch)/beta_sub[1]
+  se_gamma_1 = deltamethod(~ (x2+x3*m_infl2_1t_wrch)/x1, beta_sub, V_sub)
   
   results[[country]]["gamma_2", "1t_wrch"] = gamma_2
   results[[country]]["SE_gamma_2", "1t_wrch"] = se_gamma_2
   
-  # beta 3&4
-  results[[country]]["beta_3", "1t_wrch"] = beta_sub[3]
-  results[[country]]["SE_beta_3", "1t_wrch"] = sqrt(V_sub[3,3])
+  slope = beta_sub[3]/beta_sub[1]
+  se_slope = deltamethod(~ x3/x1, beta_sub, V_sub)
   
-  results[[country]]["beta_4", "1t_wrch"] = beta_sub[4]
-  results[[country]]["SE_beta_4", "1t_wrch"] = sqrt(V_sub[4,4])
+  results[[country]]["slope_2", "1t_wrch"] = slope
+  results[[country]]["SE_slope_2", "1t_wrch"] = se_slope
   
   # H_0: gamma 1 = gamma 2
   vars = c(reg1_vars, reg2_vars, interaction_vars)
@@ -811,19 +840,32 @@ for (country in countries) {
   V_sub = V[vars, vars]
   
   H = gamma_2 - gamma_1
-  se_H = deltamethod(~ (x4+x6*m_infl2_1t_wrch)/(x3+x5*m_infl2_1t_wrch) - (x2+x6*m_infl1_1t_wrch)/(x1+x5*m_infl1_1t_wrch), beta_sub, V_sub)
+  se_H = deltamethod(~ ((x4+x5*m_infl2_1t_wrch)/x3) - ((x2+x5*m_infl1_1t_wrch)/x1), beta_sub, V_sub)
   
   t_stat = H / se_H
   p_value = 2 * (1 - pnorm(abs(t_stat)))
   
   results[[country]]["p:gamma_1=gamma_2", "1t_wrch"] = p_value
   
+  # curve(
+  #   ifelse(
+  #     x >= pi_bar_hat,
+  #     (beta_sub[4] + beta_sub[6]*x) / (beta_sub[3] + beta_sub[5]*x),
+  #     (beta_sub[2] + beta_sub[6]*x) / (beta_sub[1] + beta_sub[5]*x)
+  #   ),
+  #   from = min_infl,
+  #   to   = max_infl,
+  #   # ylim = c(-1, 1),
+  #   xlab = "infl",
+  #   ylab = "gamma_1"
+  # )
+  
   # H_0: t=0
   F_wrch_obs = dim(df_country_extension)[1]*(SSR0_wrch - SSR1_wrch)/SSR1_wrch
   
   p_value = mean(F_wrch_obs <= F_wrch_s[country, ])
   
-  results[[country]]["p:t=0", "1t_wrch"] = F_wrch_obs
+  results[[country]]["p:t=0", "1t_wrch"] = p_value
   
   
   
@@ -840,12 +882,12 @@ for (country in countries) {
   pi_bar1_hat = bring_to_qoq(pi_bar1_hat)
   pi_bar2_hat = bring_to_qoq(pi_bar2_hat)
   
-  CI_lower = pi_bar_hats[country, "pi_bar1_hat_lower_2t"]
-  CI_upper = pi_bar_hats[country, "pi_bar1_hat_upper_2t"]
+  CI_lower = round(pi_bar_hats[country, "pi_bar1_hat_lower_2t"],1)
+  CI_upper = round(pi_bar_hats[country, "pi_bar1_hat_upper_2t"],1)
   results[[country]]["pi_bar_1_CI_95", "2t"] = paste("(", CI_lower, ",", CI_upper, ")")
   
-  CI_lower = pi_bar_hats[country, "pi_bar2_hat_lower_2t"]
-  CI_upper = pi_bar_hats[country, "pi_bar2_hat_upper_2t"]
+  CI_lower = round(pi_bar_hats[country, "pi_bar2_hat_lower_2t"],1)
+  CI_upper = round(pi_bar_hats[country, "pi_bar2_hat_upper_2t"],1)
   results[[country]]["pi_bar_2_CI_95", "2t"] = paste("(", CI_lower, ",", CI_upper, ")")
   
   df_country_extension <- df_country %>% 
@@ -879,7 +921,7 @@ for (country in countries) {
   
   SSR = sum(df_country_extension$wgt * resid(m)^2)
   
-  results[[country]]["BIC", "2t"] = individuals * log(SSR) +  length(m$coefficients)*log(individuals)
+  results[[country]]["BIC", "2t"] = n_total * log(SSR/n_total) +  length(m$coefficients)*log(n_total)
   results[[country]]["SSR", "2t"] = SSR
   
   beta = m$coefficients
@@ -926,8 +968,8 @@ for (country in countries) {
   H = c(gamma_2 - gamma_1, gamma_3 - gamma_2)
   V_H <- deltamethod(
     list(
-      ~ x4/x3 - x2/x1,
-      ~ x6/x5 - x4/x3
+      ~ (x4/x3) - (x2/x1),
+      ~ (x6/x5) - (x4/x3)
     ),
     beta_sub,
     V_sub,
@@ -948,12 +990,12 @@ for (country in countries) {
   pi_bar1_hat = bring_to_qoq(pi_bar1_hat)
   pi_bar2_hat = bring_to_qoq(pi_bar2_hat)
   
-  CI_lower = pi_bar_hats[country, "pi_bar1_hat_lower_2t_wrch"]
-  CI_upper = pi_bar_hats[country, "pi_bar1_hat_upper_2t_wrch"]
+  CI_lower = round(pi_bar_hats[country, "pi_bar1_hat_lower_2t_wrch"],1)
+  CI_upper = round(pi_bar_hats[country, "pi_bar1_hat_upper_2t_wrch"],1)
   results[[country]]["pi_bar_1_CI_95", "2t_wrch"] = paste("(", CI_lower, ",", CI_upper, ")")
   
-  CI_lower = pi_bar_hats[country, "pi_bar2_hat_lower_2t_wrch"]
-  CI_upper = pi_bar_hats[country, "pi_bar2_hat_upper_2t_wrch"]
+  CI_lower = round(pi_bar_hats[country, "pi_bar2_hat_lower_2t_wrch"],1)
+  CI_upper = round(pi_bar_hats[country, "pi_bar2_hat_upper_2t_wrch"],1)
   results[[country]]["pi_bar_2_CI_95", "2t_wrch"] = paste("(", CI_lower, ",", CI_upper, ")")
   
   df_country_extension <- df_country %>% 
@@ -982,12 +1024,12 @@ for (country in countries) {
             reg1_lag_exp_infl_dm + reg1_FE_tm1_dm + 
             reg2_lag_exp_infl_dm + reg2_FE_tm1_dm +
             reg3_lag_exp_infl_dm + reg3_FE_tm1_dm +
-            infl_tm1_X_lag_exp_infl_dm + infl_tm1_X_FE_tm1_dm, 
+            infl_tm1_X_FE_tm1_dm, 
           data = df_country_extension, weights = wgt)
   
   SSR = sum(df_country_extension$wgt * resid(m)^2)
   
-  results[[country]]["BIC", "2t_wrch"] = individuals * log(SSR/sum(df_country_extension$wgt)) +  length(m$coefficients)*log(individuals)
+  results[[country]]["BIC", "2t_wrch"] = n_total * log(SSR/n_total) +  length(m$coefficients)*log(n_total)
   results[[country]]["SSR", "2t_wrch"] = SSR
   
   beta = m$coefficients
@@ -1002,40 +1044,51 @@ for (country in countries) {
   beta_sub = beta[vars]
   V_sub = V[vars, vars]
   
-  gamma_1 = (beta_sub[2]+beta_sub[4]*m_infl1_2t_wrch)/(beta_sub[1]+beta_sub[3]*m_infl1_2t_wrch)
-  se_gamma_1 = deltamethod(~ (x2+x4*m_infl1_2t_wrch)/(x1+x3*m_infl1_2t_wrch), beta_sub, V_sub)
+  gamma_1 = (beta_sub[2]+beta_sub[3]*m_infl1_2t_wrch)/beta_sub[1]
+  se_gamma_1 = deltamethod(~ (x2+x3*m_infl1_2t_wrch)/x1, beta_sub, V_sub)
   
   results[[country]]["gamma_1", "2t_wrch"] = gamma_1
   results[[country]]["SE_gamma_1", "2t_wrch"] = se_gamma_1
+  
+  slope = beta_sub[3]/beta_sub[1]
+  se_slope = deltamethod(~ x3/x1, beta_sub, V_sub)
+  
+  results[[country]]["slope_1", "2t_wrch"] = slope
+  results[[country]]["SE_slope_1", "2t_wrch"] = se_slope
   
   # gamma 2
   vars = c(reg2_vars,interaction_vars)
   beta_sub = beta[vars]
   V_sub = V[vars, vars]
   
-  gamma_2 = (beta_sub[2]+beta_sub[4]*m_infl2_2t_wrch)/(beta_sub[1]+beta_sub[3]*m_infl2_2t_wrch)
-  se_gamma_2 = deltamethod(~ (x2+x4*m_infl2_2t_wrch)/(x1+x3*m_infl2_2t_wrch), beta_sub, V_sub)
+  gamma_2 = (beta_sub[2]+beta_sub[3]*m_infl2_2t_wrch)/beta_sub[1]
+  se_gamma_2 = deltamethod(~ (x2+x3*m_infl2_2t_wrch)/x1, beta_sub, V_sub)
   
   results[[country]]["gamma_2", "2t_wrch"] = gamma_2
   results[[country]]["SE_gamma_2", "2t_wrch"] = se_gamma_2
+  
+  slope = beta_sub[3]/beta_sub[1]
+  se_slope = deltamethod(~ x3/x1, beta_sub, V_sub)
+  
+  results[[country]]["slope_2", "2t_wrch"] = slope
+  results[[country]]["SE_slope_2", "2t_wrch"] = se_slope
   
   # gamma 3
   vars = c(reg3_vars,interaction_vars)
   beta_sub = beta[vars]
   V_sub = V[vars, vars]
   
-  gamma_3 = (beta_sub[2]+beta_sub[4]*m_infl3_2t_wrch)/(beta_sub[1]+beta_sub[3]*m_infl3_2t_wrch)
-  se_gamma_3 = deltamethod(~ (x2+x4*m_infl3_2t_wrch)/(x1+x3*m_infl3_2t_wrch), beta_sub, V_sub)
+  gamma_3 = (beta_sub[2]+beta_sub[3]*m_infl3_2t_wrch)/beta_sub[1]
+  se_gamma_3 = deltamethod(~ (x2+x3*m_infl3_2t_wrch)/x1, beta_sub, V_sub)
   
   results[[country]]["gamma_3", "2t_wrch"] = gamma_3
   results[[country]]["SE_gamma_3", "2t_wrch"] = se_gamma_3
   
-  # beta 3&4
-  results[[country]]["beta_3", "2t_wrch"] = beta_sub[3]
-  results[[country]]["SE_beta_3", "2t_wrch"] = sqrt(V_sub[3,3])
+  slope = beta_sub[3]/beta_sub[1]
+  se_slope = deltamethod(~ x3/x1, beta_sub, V_sub)
   
-  results[[country]]["beta_4", "2t_wrch"] = beta_sub[4]
-  results[[country]]["SE_beta_4", "2t_wrch"] = sqrt(V_sub[4,4])
+  results[[country]]["slope_3", "2t_wrch"] = slope
+  results[[country]]["SE_slope_3", "2t_wrch"] = se_slope
   
   # H_0: gamma 1 = gamma 2 = gamma 3
   vars = c(reg1_vars, reg2_vars, reg3_vars, interaction_vars)
@@ -1045,8 +1098,8 @@ for (country in countries) {
   H = c(gamma_2 - gamma_1, gamma_3 - gamma_2)
   V_H <- deltamethod(
     list(
-      ~ (x4+x8*m_infl2_2t_wrch)/(x3+x7*m_infl2_2t_wrch) - (x2+x8*m_infl1_2t_wrch)/(x1+x7*m_infl1_2t_wrch),
-      ~ (x6+x8*m_infl3_2t_wrch)/(x5+x7*m_infl3_2t_wrch) - (x4+x8*m_infl2_2t_wrch)/(x3+x7*m_infl2_2t_wrch)
+      ~ ((x4+x7*m_infl2_2t_wrch)/x3) - ((x2+x7*m_infl1_2t_wrch)/x1),
+      ~ ((x6+x7*m_infl3_2t_wrch)/x5) - ((x4+x7*m_infl2_2t_wrch)/x3)
     ),
     beta_sub,
     V_sub,
@@ -1056,6 +1109,25 @@ for (country in countries) {
   p_value = 1 - pchisq(W, df = 2)
   
   results[[country]]["p:gamma_1=gamma_2=gamma_3", "2t_wrch"] = p_value
+  
+  # curve(
+  #   ifelse(
+  #     x < pi_bar1_hat,
+  #     (beta_sub[2] + beta_sub[8]*x) / (beta_sub[1] + beta_sub[7]*x),
+  #     ifelse(
+  #       x < pi_bar2_hat,
+  #       (beta_sub[4] + beta_sub[8]*x) / (beta_sub[3] + beta_sub[7]*x),
+  #       (beta_sub[6] + beta_sub[8]*x) / (beta_sub[5] + beta_sub[7]*x)
+  #     )
+  #   ),
+  #   from = min_infl,
+  #   to   = max_infl,
+  #   # ylim = c(-1, 1),
+  #   xlab = "infl",
+  #   ylab = "gamma"
+  # )
+  
+  
   
   
   # determine best model based on BIC

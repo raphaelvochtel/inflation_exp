@@ -47,11 +47,11 @@ cpi_data_y %>%
   ) +
   theme_minimal()
 
-country = "IT"
-cpi_data %>%
+country = "DE"
+cpi_data_q %>%
   filter(a0020 == country) %>%
   filter(a0030 >= 7) %>%
-  filter((a0030-4)%%3 == 0) %>%
+  # filter((a0030-4)%%3 == 0) %>%
   ggplot(aes(x = a0030, y = infl_tm1)) +
   geom_line() +
   # geom_hline(yintercept = 0.83, color = "red") +
@@ -415,3 +415,48 @@ obs_per_wave_using <- df_using %>%
 
 obs_per_wave_using_filtered <- obs_per_wave_using %>% filter(a0020 == country)
 plot(obs_per_wave_using_filtered$a0030, obs_per_wave_using_filtered$n_obs, type = "l")
+
+
+
+
+
+
+
+
+
+
+cpi_data <- read.csv(file.path(CES_data_filepath, "infl_flash_estimate.csv"))
+
+cpi_data_y <- cpi_data %>%
+  filter(unit == "RCH_A") %>%
+  rename(a0020 := "geo",
+         a0030 := "TIME_PERIOD",
+         infl_t := "OBS_VALUE") %>%
+  group_by(a0020) %>%
+  arrange(a0030) %>%
+  mutate(
+    infl_t = ifelse(a0030 == "2023-01" & a0020 == "DE", 8.7, infl_t),
+    infl_tm1 = ifelse(a0020 == dplyr::lag(a0020, 1L), dplyr::lag(infl_t, 1L), NA_real_),
+    a0030 = row_number() - 12,
+  ) %>%
+  ungroup() %>%
+  filter(a0030 >= 7) %>%
+  select(a0020, a0030, infl_t, infl_tm1) %>%
+  arrange(a0020, a0030)
+
+country = "DE"
+cpi_data_y %>%
+  filter(a0020 == country) %>%
+  # filter(a0030 >= 7) %>%
+  # filter((a0030-4)%%3 == 0) %>%
+  ggplot(aes(x = a0030, y = infl_tm1)) +
+  geom_line() +
+  # geom_hline(yintercept = 0.83, color = "red") +
+  # geom_hline(yintercept = 1.34, color = "blue") +
+  labs(
+    title = paste("Inflation ", country),
+    x = "survey wave (1 = Jan 2020)",
+    y = "Inflation (%)"
+  ) +
+  theme_minimal()
+

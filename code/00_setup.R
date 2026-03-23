@@ -147,7 +147,7 @@ rec_backg <- rec_backg %>%
 # cpi data
 cpi_data <- read.csv(file.path(CES_data_filepath, "infl_flash_estimate.csv"))
 
-cpi_data <- cpi_data %>%
+cpi_data_q <- cpi_data %>%
   filter(unit == "RCH_M") %>%
   rename(a0020 := "geo",
          a0030 := "TIME_PERIOD",
@@ -167,10 +167,27 @@ cpi_data <- cpi_data %>%
   select(a0020, a0030, infl_t, infl_tm1) %>%
   arrange(a0020, a0030)
 
+cpi_data_y <- cpi_data %>%
+  filter(unit == "RCH_A") %>%
+  rename(a0020 := "geo",
+         a0030 := "TIME_PERIOD",
+         infl_t := "OBS_VALUE") %>%
+  group_by(a0020) %>%
+  arrange(a0030) %>%
+  mutate(
+    infl_t = ifelse(a0030 == "2023-01" & a0020 == "DE", 8.7, infl_t),
+    infl_tm1 = ifelse(a0020 == dplyr::lag(a0020, 1L), dplyr::lag(infl_t, 1L), NA_real_),
+    a0030 = row_number() - 12,
+  ) %>%
+  ungroup() %>%
+  filter(a0030 >= 7) %>%
+  select(a0020, a0030, infl_t, infl_tm1) %>%
+  arrange(a0020, a0030)
+
 # combine to one df
 df <- df_udf %>%
   left_join(rec_backg, by = c("a0010")) %>%
-  left_join(cpi_data, by = c("a0020", "a0030"))
+  left_join(cpi_data_q, by = c("a0020", "a0030"))
 
 rm(rec_backg, df_udf)
 
