@@ -9,7 +9,10 @@ base_output_path       <- paste0(my_dir,'/output')
 #### set parameters ####
 
 # countries to include
-slct_sample = c("DE", "ES", "FR", "IT")
+countries = c("DE", "ES", "FR", "IT")
+infl_measure = "true" # flash or true
+base_output_path       <- paste0(base_output_path,'/', infl_measure)
+
 
 # for threshold testing
 minimum_share_in_reg = 0.2
@@ -74,7 +77,6 @@ library(tidyverse)
 #### Load helper functions ####
 source(paste0(my_dir,'/code/hf_Weighted_Percentile.R') )
 source(paste0(my_dir,'/code/hf_Interpolated_Percentile.R') )
-source(paste0(my_dir,'/code/hf_Unify_Brackets.R') )
 
 source(paste0(my_dir,'/code/hf_find_thresholds.R') )
 source(paste0(my_dir,'/code/hf_bring_to_qoq.R') )
@@ -118,7 +120,7 @@ df_udf <- core %>%
     exp_macro_growth_1y, macro_unemp_now, exp_macro_unemp_1y
   ) %>%
   filter(
-    a0020 %in% slct_sample
+    a0020 %in% countries
   )
 
 
@@ -144,11 +146,18 @@ rec_backg <- rec_backg %>%
   select(a0010, quiz_score, gender_var, educ_var)
 
 
-# cpi data
-cpi_data <- read.csv(file.path(CES_data_filepath, "infl_flash_estimate.csv"))
+cpi_data <- read.csv(file.path(CES_data_filepath, "cpi_data.csv"))
 
-cpi_data_q <- cpi_data %>%
-  filter(unit == "RCH_M") %>%
+if (infl_measure == "flash") {
+  cpi_data <- cpi_data %>%
+    filter(release == "FLS")
+}
+if (infl_measure == "true") {
+  cpi_data <- cpi_data %>%
+    filter(release == "FIN")
+}
+
+cpi_data <- cpi_data %>%
   rename(a0020 := "geo",
          a0030 := "TIME_PERIOD",
          m_change := "OBS_VALUE") %>%
@@ -161,35 +170,32 @@ cpi_data_q <- cpi_data %>%
     infl_t = (cpi - dplyr::lag(cpi,3))/dplyr::lag(cpi,3) * 100, # qoq inflation
     infl_tm1 = ifelse(a0020 == dplyr::lag(a0020, 1L), dplyr::lag(infl_t, 1L), NA_real_),
     a0030 = row_number() - 12
-    ) %>%
-  ungroup() %>%
-  filter(a0030 >= 7) %>%
-  select(a0020, a0030, infl_t, infl_tm1) %>%
-  arrange(a0020, a0030)
-
-cpi_data_y <- cpi_data %>%
-  filter(unit == "RCH_A") %>%
-  rename(a0020 := "geo",
-         a0030 := "TIME_PERIOD",
-         infl_t := "OBS_VALUE") %>%
-  group_by(a0020) %>%
-  arrange(a0030) %>%
-  mutate(
-    infl_t = ifelse(a0030 == "2023-01" & a0020 == "DE", 8.7, infl_t),
-    infl_tm1 = ifelse(a0020 == dplyr::lag(a0020, 1L), dplyr::lag(infl_t, 1L), NA_real_),
-    a0030 = row_number() - 12,
   ) %>%
   ungroup() %>%
   filter(a0030 >= 7) %>%
   select(a0020, a0030, infl_t, infl_tm1) %>%
   arrange(a0020, a0030)
 
+
+weights = data.frame(
+  a0020 = c("DE","ES","FR","IT"),
+  w   = c(0.32, 0.18, 0.28, 0.22)
+)
+cpi_EA4 <- cpi_data %>%
+  left_join(weights, by = c("a0020")) %>%
+  group_by(a0030) %>%
+  summarise(
+    infl_t = sum(infl_t * w, na.rm = TRUE),
+    infl_tm1 = sum(infl_tm1 * w, na.rm = TRUE),
+  ) %>%
+  arrange(a0030)
+
 # combine to one df
 df <- df_udf %>%
   left_join(rec_backg, by = c("a0010")) %>%
-  left_join(cpi_data_q, by = c("a0020", "a0030"))
+  left_join(cpi_data, by = c("a0020", "a0030"))
 
-rm(rec_backg, df_udf)
+rm(rec_backg, df_udf, weights)
 
 
 # Winsorize quant variables
@@ -278,51 +284,5 @@ rm(non_NA, nr_of_waves)
 
 ################################################################################
 
+
 # source(paste0(my_dir,'/code/01_analysis_country.R') )
-
-
-# negative attention by theoretical derivation not possible but maybe if infl is higher 
-# than expected you expect more policies that reduce inflation or mean reversion (so lower)
-
-# infl_tp2lt -> exp_infl
-# infl_tm1ltm3 -> lag_exp_infl
-# infl_tm1_X_infl_tm1ltm3 -> infl_tm1_X_lag_exp_infl
-
-#### selection of minimum in threshold testing
-# if unique min -> selected
-# if two mins -> the first selected
-# if any uneven number of mins -> median min selected
-# if any even number of mins -> the min below the "true" median is selected
-
-# #######
-# cpi_data <- read.csv(file.path(CES_data_filepath, "infl_m_2017-2026.csv"))
-# 
-# cpi_data <- cpi_data %>%
-#   select(geo, TIME_PERIOD, OBS_VALUE) %>%
-#   rename(a0020 := "geo",
-#          a0030 := "TIME_PERIOD",
-#          cpi := "OBS_VALUE") %>%
-#   group_by(a0020) %>%
-#   arrange(a0030) %>%
-#   mutate(
-#     infl_3y = (cpi - lag(cpi,36))/lag(cpi,36) * 100,
-#     infl_2y = (cpi - lag(cpi,24))/lag(cpi,24) * 100,
-#     a0030 = row_number() - 36
-#   ) %>%
-#   ungroup() %>%
-#   filter(a0030 >= 1) %>%
-#   select(a0020, a0030, infl_2y, infl_3y) %>%
-#   arrange(a0020, a0030)
-# 
-# country = "FR"
-# cpi_data %>%
-#   filter(a0020 == country) %>%
-#   ggplot(aes(x = a0030, y = infl_3y)) +
-#   geom_line() +
-#   labs(
-#     title = paste("Inflation ", country),
-#     x = "survey wave (1 = Jan 2020)",
-#     y = "(%)"
-#   ) +
-#   theme_minimal()
-

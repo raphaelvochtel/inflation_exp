@@ -33,7 +33,7 @@ such that we can derive $\hat\gamma=\hat\beta_2/\hat\beta_1$. Evidently, this im
     &=\beta_i+\beta_1 \pi_{i,t|t-1}+(\beta_2+\beta_3\pi_t)(\pi_t-\pi_{i,t|t-1}) + u_{i,t}
 \end{split}
 \end{equation}
-Now, attention $\gamma$ is given by $\hat\gamma(\pi_t)=\frac{\hat\beta_2}{\hat\beta_1}+\frac{\hat\beta_3}{\hat\beta_1}\pi_t$. Generally it is of course possible to introduce interactions for both, the forecast error and the lagged forecast, this would yield a highly non-linear dependency of $\gamma$ from $\pi_t$.  
+Now, attention $\gamma$ is given by $\hat\gamma(\pi_t)=\frac{\hat\beta_2}{\hat\beta_1}+\frac{\hat\beta_3}{\hat\beta_1}\pi_t$. Generally, it is of course possible to introduce interactions for both, the forecast error and the lagged forecast. However, this would yield a highly non-linear dependency of $\gamma$ from $\pi_t$ whereas with the chosen specification we always have (piece-wise) linear dependencies. 
 
 \textbf{Threshold model} \quad While the previous specification allowed attention to change smoothly with inflation it could also be that attention is discontinuous meaning that once inflation crosses a threshold, attention jumps. To be able to capture such discontinuities, we deviate from the baseline (\ref{eq:baseline_model}) by allowing for two (or more) regimes that are separated by inflation attention threshold(s), $\bar\pi$. The model can be described as:
 \begin{equation} \label{eq:2regimes}
@@ -91,7 +91,7 @@ You can provide a number up to one decimal place.
 \textit{(If the answer to the first question was ``be exactly the same'', the second answer is automatically filled with 0\%.)}
 
 }
-Participants how no possibility to skip the question or to answer "don't know". Outliers in the answer to the quantitative question below 2\% and above 98\% of the wave-country specific distribution are dropped.
+Participants have no possibility to skip the question or to answer "don't know". Outliers in the answer to the quantitative question below 2\% and above 98\% of the wave-country specific distribution are dropped.
 
 While the model-setup in section \ref{sec:model} was left unspecified with respect to frequency, in practice we estimate a quarterly model with monthly observations. To avoid confusion, we once again have to talk about notation. We denote the quarter-on-quarter inflation rate by $\pi_t=\frac{P_t-P_{t-3}}{P_{t-3}}\cdot 100$ where $P_t$ is the \emph{end-of-month} price level. The survey period for month $t$ opens around the 5th and closes around the 3rd of the following month. Because the inflatoin rate reported at the start of month $t$ is the one for the previous month $t-1$, it is plausible that most respondents' "price-level-reference point" for future price changes is $P_{t-1}$ (so end of last month's price level). Consequently, we translate the answer to the "12-month ahead expected inflation"-question to $E_{i,t}\frac{P_{t+11}-P_{t-1}}{P_{t-1}}\cdot 100:=\pi^{yoy}_{i,t+11|t}$. We can then transform $\pi^{yoy}_{i,t+11|t}$ to the expected quarter-ahead inflation by $E_{i,t}\frac{P_{t+2}-P_{t-1}}{P_{t-1}}\cdot 100:=\pi_{i,t+2|t}\approx\left[\left(1+\frac{\pi^{yoy}_{i,t+11|t}}{100}\right)^{1/4}-1\right]\cdot 100$ such that it is the expected price change over the three months ahead including the survey month. 
 

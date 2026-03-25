@@ -1,9 +1,9 @@
-find_1t <- function(current_data, mode, bootstrap) {
+find_1t <- function(current_data, split, mode, bootstrap, country_FE) {
   
   SSRs_1t = rep(Inf, length(pi_bars))
   SSRs_1t_wrch = rep(Inf, length(pi_bars))
   
-  for (i in feasible_t[country, "lowest_index"]:feasible_t[country, "highest_index"]) {
+  for (i in feasible_t[split, "lowest_index"]:feasible_t[split, "highest_index"]) {
     pi_bar_0 = pi_bars[i]
     pi_bar_0 = bring_to_qoq(pi_bar_0)
 
@@ -21,27 +21,43 @@ find_1t <- function(current_data, mode, bootstrap) {
     
     # 1t
     if (mode == "1t" | mode == "both") {
-      m <- lm(exp_infl_dm ~ 0 +
-                reg1_lag_exp_infl_dm + reg1_FE_tm1_dm + 
-                reg2_lag_exp_infl_dm + reg2_FE_tm1_dm, 
-              data = current_data_extension, weights = wgt)
+      if (country_FE == FALSE) {
+        m <- lm(exp_infl_dm ~ 0 +
+                  reg1_lag_exp_infl_dm + reg1_FE_tm1_dm + 
+                  reg2_lag_exp_infl_dm + reg2_FE_tm1_dm, 
+                data = current_data_extension, weights = wgt)
+      } else {
+        m <- lm(exp_infl_dm ~ 0 +
+                  reg1_lag_exp_infl_dm + reg1_FE_tm1_dm + 
+                  reg2_lag_exp_infl_dm + reg2_FE_tm1_dm +
+                  factor(a0020), 
+                data = current_data_extension, weights = wgt)
+      }
       
       SSRs_1t[i] = sum(current_data_extension$wgt * resid(m)^2)
     }
     
     # 1t_wrch
     if (mode == "1t_wrch" | mode == "both") {
-      m <- lm(exp_infl_dm ~ 0 +
-                reg1_lag_exp_infl_dm + reg1_FE_tm1_dm + 
-                reg2_lag_exp_infl_dm + reg2_FE_tm1_dm +
-                infl_tm1_X_FE_tm1_dm, 
-              data = current_data_extension, weights = wgt)
+      if (country_FE == FALSE) {
+        m <- lm(exp_infl_dm ~ 0 +
+                  reg1_lag_exp_infl_dm + reg1_FE_tm1_dm + 
+                  reg2_lag_exp_infl_dm + reg2_FE_tm1_dm +
+                  infl_tm1_X_FE_tm1_dm, 
+                data = current_data_extension, weights = wgt)
+      } else {
+        m <- lm(exp_infl_dm ~ 0 +
+                  reg1_lag_exp_infl_dm + reg1_FE_tm1_dm + 
+                  reg2_lag_exp_infl_dm + reg2_FE_tm1_dm +
+                  infl_tm1_X_FE_tm1_dm + factor(a0020), 
+                data = current_data_extension, weights = wgt)
+      }
       
       SSRs_1t_wrch[i] = sum(current_data_extension$wgt * resid(m)^2)
     }
     
     if (bootstrap == FALSE) {
-      print(paste(pi_bars[i], " completed, country ", country))
+      print(paste(pi_bars[i], " completed, ", split))
     }
   }
   
@@ -49,14 +65,14 @@ find_1t <- function(current_data, mode, bootstrap) {
 }
 
 
-find_2t <- function(current_data, mode) {
+find_2t <- function(current_data, split, mode, bootstrap, country_FE) {
   
   SSRs_2t = matrix(Inf, length(pi_bars), length(pi_bars))
   SSRs_2t_wrch = matrix(Inf, length(pi_bars), length(pi_bars))
   
-  for (i in feasible_t[country, "lowest_index"]:feasible_t[country, "next_highest_index"]) {
-    for (j in (i+1):feasible_t[country, "highest_index"]) {
-      if (j < feasible_t[country, "next_lowest_index"] ) {next}
+  for (i in feasible_t[split, "lowest_index"]:feasible_t[split, "next_highest_index"]) {
+    for (j in (i+1):feasible_t[split, "highest_index"]) {
+      if (j < feasible_t[split, "next_lowest_index"] ) {next}
       
       pi_bar1_0 = pi_bars[i]
       pi_bar2_0 = pi_bars[j]
@@ -81,32 +97,50 @@ find_2t <- function(current_data, mode) {
       
       p2 <- mean(current_data_extension$reg2, na.rm = TRUE)
       
-      if (p2 < minimum_share_in_reg) next
+      if (p2 < minimum_share_in_reg) {next}
       
       # 2t
       if (mode == "2t" | mode == "both") {
-        m <- lm(exp_infl_dm ~ 0 +
-                  reg1_lag_exp_infl_dm + reg1_FE_tm1_dm + 
-                  reg2_lag_exp_infl_dm + reg2_FE_tm1_dm + 
-                  reg3_lag_exp_infl_dm + reg3_FE_tm1_dm, 
-                data = current_data_extension, weights = wgt)
+        if (country_FE == FALSE) {
+          m <- lm(exp_infl_dm ~ 0 +
+                    reg1_lag_exp_infl_dm + reg1_FE_tm1_dm + 
+                    reg2_lag_exp_infl_dm + reg2_FE_tm1_dm + 
+                    reg3_lag_exp_infl_dm + reg3_FE_tm1_dm, 
+                  data = current_data_extension, weights = wgt)
+        } else {
+          m <- lm(exp_infl_dm ~ 0 +
+                    reg1_lag_exp_infl_dm + reg1_FE_tm1_dm + 
+                    reg2_lag_exp_infl_dm + reg2_FE_tm1_dm + 
+                    reg3_lag_exp_infl_dm + reg3_FE_tm1_dm +
+                    factor(a0020), 
+                  data = current_data_extension, weights = wgt)
+        }
         
         SSRs_2t[i,j] = sum(current_data_extension$wgt * resid(m)^2)
       }
       
       # 2t_wrch
       if (mode == "2t_wrch" | mode == "both") {
-        m <- lm(exp_infl_dm ~ 0 +
-                  reg1_lag_exp_infl_dm + reg1_FE_tm1_dm + 
-                  reg2_lag_exp_infl_dm + reg2_FE_tm1_dm + 
-                  reg3_lag_exp_infl_dm + reg3_FE_tm1_dm +
-                  infl_tm1_X_FE_tm1_dm, 
-                data = current_data_extension, weights = wgt)
+        if (country_FE == FALSE) {
+          m <- lm(exp_infl_dm ~ 0 +
+                    reg1_lag_exp_infl_dm + reg1_FE_tm1_dm + 
+                    reg2_lag_exp_infl_dm + reg2_FE_tm1_dm + 
+                    reg3_lag_exp_infl_dm + reg3_FE_tm1_dm +
+                    infl_tm1_X_FE_tm1_dm, 
+                  data = current_data_extension, weights = wgt)
+        } else {
+          m <- lm(exp_infl_dm ~ 0 +
+                    reg1_lag_exp_infl_dm + reg1_FE_tm1_dm + 
+                    reg2_lag_exp_infl_dm + reg2_FE_tm1_dm + 
+                    reg3_lag_exp_infl_dm + reg3_FE_tm1_dm +
+                    infl_tm1_X_FE_tm1_dm + factor(a0020), 
+                  data = current_data_extension, weights = wgt)
+        }
         
         SSRs_2t_wrch[i,j] = sum(current_data_extension$wgt * resid(m)^2)
       }
       
-      print(paste(pi_bars[i], pi_bars[j], " completed, country ", country))
+      print(paste(pi_bars[i], pi_bars[j], " completed ", split))
     }
   }
   

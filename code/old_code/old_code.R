@@ -460,3 +460,50 @@ cpi_data_y %>%
   ) +
   theme_minimal()
 
+overview = matrix(NA, max(df$a0030), 4)
+rownames(overview) = 1:max(df$a0030)
+inds = c("exp_infl_1q_pf", "lag_exp_infl_1q_pf", "FE_past_q_pf", "infl_qoq")
+colnames(overview) = inds
+
+for (t in 7:72) {
+  df_country_extension <- df_country %>%
+    filter(
+      a0030 == t
+    )
+  
+  attach(df_country_extension)
+  
+  overview[t, ] = c(mean(exp_infl_1q_pf), mean(lag_exp_infl_1q_pf), mean(FE_past_q_pf), mean(infl_qoq))
+  
+  detach(df_country_extension)
+  
+}
+
+for (ind in inds){
+  plot_df = data.frame(
+    date = as.Date("2020-01-01") + months(1:max(df$a0030) - 1),
+    variable = overview[, ind]
+  )
+  
+  p <- ggplot(plot_df,
+              aes(x = date, y = variable)) +
+    geom_line() +
+    labs(
+      title = paste(ind, " Time Series ", country),
+      x = "Month",
+      y = paste(ind)
+    ) +
+    scale_x_date(
+      date_breaks = "6 months",
+      date_labels = "%Y-%m"
+    ) +
+    theme_minimal()
+  
+  ggsave(
+    filename = file.path(output_path, paste0("time_series/", country, "_", ind, ".png")),,
+    plot = p,
+    width = 8,
+    height = 5,
+    dpi = 300
+  )
+}
