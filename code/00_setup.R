@@ -10,8 +10,6 @@ base_output_path       <- paste0(my_dir,'/output')
 
 # countries to include
 countries = c("DE", "ES", "FR", "IT")
-infl_measure = "true" # flash or true
-base_output_path       <- paste0(base_output_path,'/', infl_measure)
 
 
 # for threshold testing
@@ -72,6 +70,11 @@ if ("tidyverse" %in% rownames(installed.packages()) == FALSE) {
   install.packages("tidyverse")
 }
 library(tidyverse)
+
+if ("seasonal" %in% rownames(installed.packages()) == FALSE) {
+  install.packages("seasonal")
+}
+library(seasonal)
 
 
 #### Load helper functions ####
@@ -148,28 +151,31 @@ rec_backg <- rec_backg %>%
 
 cpi_data <- read.csv(file.path(CES_data_filepath, "cpi_data.csv"))
 
-if (infl_measure == "flash") {
-  cpi_data <- cpi_data %>%
-    filter(release == "FLS")
-}
-if (infl_measure == "true") {
-  cpi_data <- cpi_data %>%
-    filter(release == "FIN")
-}
-
 cpi_data <- cpi_data %>%
   rename(a0020 := "geo",
-         a0030 := "TIME_PERIOD",
-         m_change := "OBS_VALUE") %>%
+         cpi := "OBS_VALUE") %>%
   group_by(a0020) %>%
-  arrange(a0030) %>%
+  mutate(date = ym(TIME_PERIOD)) %>%
+  arrange(date) %>%
+  group_modify(~{
+    
+    df = .x
+    
+    ts_obj = ts(
+      df$cpi,
+      frequency = 12,
+      start = c(year(min(df$date)), month(min(df$date)))
+    )
+    
+    df$cpi_sa = as.numeric(final(seas(ts_obj)))
+    
+    df
+  }) %>%
   mutate(
-    m_change = ifelse(a0030 == "2023-01" & a0020 == "DE", 1, m_change),
-    cpi = 100 * cumprod(1 + m_change / 100),
-    cpi = cpi / cpi[a0030 == "2020-01"] * 100,
-    infl_t = (cpi - dplyr::lag(cpi,3))/dplyr::lag(cpi,3) * 100, # qoq inflation
-    infl_tm1 = ifelse(a0020 == dplyr::lag(a0020, 1L), dplyr::lag(infl_t, 1L), NA_real_),
-    a0030 = row_number() - 12
+    a0030 = interval(lubridate::ym("2020-01"), date) %/% months(1) + 1,
+    # infl_t = (cpi - dplyr::lag(cpi,3))/dplyr::lag(cpi,3) * 100, # qoq inflation non seasonal adjusted
+    infl_t = (cpi_sa - dplyr::lag(cpi_sa,3))/dplyr::lag(cpi_sa,3) * 100, # qoq inflation
+    infl_tm1 = ifelse(a0020 == dplyr::lag(a0020, 1L), dplyr::lag(infl_t, 1L), NA_real_)
   ) %>%
   ungroup() %>%
   filter(a0030 >= 7) %>%
@@ -191,7 +197,7 @@ cpi_EA4 <- cpi_data %>%
   arrange(a0030)
 
 # combine to one df
-df <- df_udf %>%
+df_origin <- df_udf %>%
   left_join(rec_backg, by = c("a0010")) %>%
   left_join(cpi_data, by = c("a0020", "a0030"))
 
@@ -202,7 +208,7 @@ rm(rec_backg, df_udf, weights)
 quan_variables <- c("exp_infl_1y_pf") # can add "infl_past_pf", "exp_macro_growth_1y", "macro_unemp_now", "exp_macro_unemp_1y", "exp_infl_3y_pf", "exp_infl_5y_pf"
 
 for (quanvar in quan_variables) {
-  helper_df <- df %>%
+  helper_df <- df_origin %>%
     select(a0010, a0020, a0030, wgt, all_of(quanvar)) %>%
     rename(answer = all_of(quanvar)) %>%
     filter(answer != -999)
@@ -223,7 +229,7 @@ for (quanvar in quan_variables) {
     ungroup() %>%
     select(a0010, a0030, answer)
   
-  df <- df %>%
+  df_origin <- df_origin %>%
     left_join(winsorized_helper_df, by = c("a0030", "a0010")) %>%
     select(-all_of(quanvar)) %>%
     rename(!!quanvar := answer)
@@ -233,7 +239,7 @@ rm(helper_df, winsorized_helper_df, quanvar, quan_variables)
 
 
 # variables are always quarter based BUT regime defining infl_tm1 can either be QOQ or YOY
-df <- df %>%
+df_origin <- df_origin %>%
   group_by(a0010) %>%
   arrange(a0030) %>%
   mutate(
@@ -250,13 +256,13 @@ df <- df %>%
   ungroup()
 
 non_NA <- complete.cases(
-  df$exp_infl,
-  df$lag_exp_infl
+  df_origin$exp_infl,
+  df_origin$lag_exp_infl
 )
 
-df <- df[non_NA,]
+df_origin <- df_origin[non_NA,]
 
-df <- df %>%
+df_origin <- df_origin %>%
   group_by(a0010) %>%
   filter(n() >= 3) %>%
   mutate(
@@ -268,21 +274,9 @@ df <- df %>%
   ) %>%
   ungroup()
 
-nr_of_waves <- length(unique(df$a0030))
-
-# scale wave in each country-wave s.t. sum = 1 over all waves (so each wave has the same weight)
-df <- df %>%
-  group_by(a0030, a0020) %>%
-  mutate(
-    wgt = wgt / (sum(wgt) * nr_of_waves)
-  ) %>%
-  ungroup()
-
-
-rm(non_NA, nr_of_waves)
+nr_of_waves <- length(unique(df_origin$a0030))
 
 
 ################################################################################
-
 
 # source(paste0(my_dir,'/code/01_analysis_country.R') )

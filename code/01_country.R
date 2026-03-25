@@ -8,6 +8,14 @@ path_F = file.path(output_path, paste0("bootstrap_F.csv"))
 path_F_wrch = file.path(output_path, paste0("bootstrap_F_wrch.csv"))
 path_result_table = file.path(output_path, paste0("results_table.xlsx"))
 
+# scale wave in each country-wave s.t. sum = 1 over all waves (so each wave has the same weight)
+df <- df_origin %>%
+  group_by(a0030, a0020) %>%
+  mutate(
+    wgt = wgt / (sum(wgt) * nr_of_waves)
+  ) %>%
+  ungroup()
+
 ##########################################
 #### find feasible thresholds (combs) ####
 ##########################################
@@ -124,7 +132,7 @@ for (country in countries) {
   range = lowest_index:highest_index
   
   # apply grid search
-  results <- find_1t(df_country, split = country, mode = "both", bootstrap = FALSE, country_FE = FALSE)
+  results <- find_1t(df_country, split = country, mode = "both", bootstrap = FALSE)
   SSRs_1t <- results[[1]]
   SSRs_1t_wrch <- results[[2]]
   
@@ -225,6 +233,11 @@ for (country in countries) {
       a0020 == country
     )
   
+  cpi_country <- cpi_data %>%
+    filter(
+      a0020 == country
+    )
+  
   # for graphs
   lowest_index = feasible_t[country, "lowest_index"]
   next_lowest_index = feasible_t[country, "next_lowest_index"]
@@ -235,7 +248,7 @@ for (country in countries) {
   range2 = next_lowest_index:highest_index
   
   # apply grid search
-  results <- find_2t(df_country, split = country, mode = "both", bootstrap = FALSE, country_FE = FALSE)
+  results <- find_2t(df_country, split = country, mode = "both", bootstrap = FALSE)
   SSRs_2t <- results[[1]]
   SSRs_2t_wrch <- results[[2]]
   
@@ -342,7 +355,7 @@ for (country in countries) {
       fill = "LR"
     )
   
-  ggsave(filename = file.path(graphics_path, paste0("LRs_2t_wrch", country, ".png")),
+  ggsave(filename = file.path(graphics_path, paste0("LRs_2t_wrch_", country, ".png")),
          plot = p,
          width = 8,
          height = 5,
@@ -476,12 +489,12 @@ for (country in countries) {
     SSR0_wrch_star = sum(df_country_bootst_wrch$wgt * resid(m0_wrch_star)^2)
     
     # apply grid search to bootstrapped sample and get minimized SSR1
-    results = find_1t(df_country_bootst, split = country, mode = "1t", bootstrap = TRUE, country_FE = FALSE)
+    results = find_1t(df_country_bootst, split = country, mode = "1t", bootstrap = TRUE)
     SSR1_star = min(results[[1]])
     F_s[country, b] = dim(df_country_bootst)[1]*(SSR0_star - SSR1_star)/SSR1_star
     
     
-    results = find_1t(df_country_bootst_wrch, split = country, mode = "1t_wrch", bootstrap = TRUE, country_FE = FALSE)
+    results = find_1t(df_country_bootst_wrch, split = country, mode = "1t_wrch", bootstrap = TRUE)
     SSR1_wrch_star = min(results[[2]])
     F_wrch_s[country, b] = dim(df_country_bootst_wrch)[1]*(SSR0_wrch_star - SSR1_wrch_star)/SSR1_wrch_star
     

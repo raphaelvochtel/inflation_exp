@@ -47,21 +47,105 @@ cpi_data_y %>%
   ) +
   theme_minimal()
 
-country = "DE"
-cpi_data_q %>%
+
+
+
+
+country = "IT"
+cpi_data %>%
   filter(a0020 == country) %>%
-  filter(a0030 >= 7) %>%
-  # filter((a0030-4)%%3 == 0) %>%
-  ggplot(aes(x = a0030, y = infl_tm1)) +
+  #filter(a0030 >= 7) %>%
+  ggplot(aes(x = a0030, y = infl_t_sa)) +
   geom_line() +
-  # geom_hline(yintercept = 0.83, color = "red") +
-  # geom_hline(yintercept = 1.34, color = "blue") +
   labs(
     title = paste("qoq Inflation ", country),
     x = "survey wave (1 = Jan 2020)",
     y = "Inflation qoq (%)"
   ) +
   theme_minimal()
+
+
+country = "ES"
+cpi_data %>%
+  filter(a0020 == country) %>%
+  pivot_longer(
+    cols = c(infl_t, infl_t_sa),
+    names_to = "series",
+    values_to = "infl"
+  ) %>%
+  ggplot(aes(x = a0030, y = infl, color = series)) +
+  geom_line(size = 1) +
+  labs(
+    title = paste("qoq Inflation ", country),
+    x = "survey wave (1 = Jan 2020)",
+    y = "Inflation qoq (%)",
+    color = "Series"
+  ) +
+  theme_minimal()
+
+
+country = "IT"
+lower = bring_to_qoq(1.9)
+upper = bring_to_qoq(4)
+
+df_plot =
+  cpi_data %>%
+  filter(a0020 == country) %>%
+  filter(a0030 >= 7) %>%
+  mutate(
+    regime = case_when(
+      infl_tm1 < lower ~ "low",
+      infl_tm1 < upper ~ "mid",
+      TRUE ~ "high"
+    )
+  ) %>%
+  mutate(
+    block = cumsum(regime != lag(regime, default = first(regime)))
+  )
+shade_df =
+  df_plot %>%
+  group_by(regime, block) %>%
+  summarise(
+    xmin = min(a0030) - 0.5,
+    xmax = max(a0030) + 0.5,
+    .groups = "drop"
+  )
+
+ggplot(df_plot, aes(x = a0030, y = infl_tm1)) +
+  
+  geom_rect(
+    data = shade_df,
+    aes(
+      xmin = xmin,
+      xmax = xmax,
+      ymin = -Inf,
+      ymax = Inf,
+      fill = regime
+    ),
+    alpha = 0.6,
+    inherit.aes = FALSE
+  ) +
+  
+  geom_line(size = 1) +
+  
+  scale_fill_manual(
+    values = c(
+      low = "chartreuse3",
+      mid = "cornflowerblue",
+      high = "#E64B35"
+    )
+  ) +
+  
+  labs(
+    title = paste("qoq Inflation ", country),
+    x = "survey wave (1 = Jan 2020)",
+    y = "Inflation qoq (%)",
+    fill = "Regime"
+  ) +
+  
+  theme_minimal()
+
+
 
 
 
@@ -506,4 +590,11 @@ for (ind in inds){
     height = 5,
     dpi = 300
   )
+
 }
+
+
+
+m_change = ifelse(a0030 == "2023-01" & a0020 == "DE", 1, m_change),
+cpi = 100 * cumprod(1 + m_change / 100),
+cpi = cpi / cpi[a0030 == "2020-01"] * 100,

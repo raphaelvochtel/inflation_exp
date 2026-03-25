@@ -11,6 +11,13 @@ path_result_table = file.path(output_path, paste0("results_table.xlsx"))
 quints = c(1, 2, 3, 4, 5)
 quint_labels = c("0-20", "20-40", "40-60", "60-80", "80-100")
 
+df <- df_origin %>%
+  group_by(a0030, quint_var) %>%
+  mutate(
+    wgt = wgt / (sum(wgt) * nr_of_waves)
+  ) %>%
+  ungroup()
+
 ##########################################
 #### find feasible thresholds (combs) ####
 ##########################################
@@ -123,7 +130,7 @@ for (quint in quints) {
   range = lowest_index:highest_index
   
   # apply grid search
-  results <- find_1t(df_quint, split = quint, mode = "both", bootstrap = FALSE, country_FE = TRUE)
+  results <- find_1t(df_quint, split = quint, mode = "both", bootstrap = FALSE)
   SSRs_1t <- results[[1]]
   SSRs_1t_wrch <- results[[2]]
   
@@ -235,7 +242,7 @@ for (quint in quints) {
   range2 = next_lowest_index:highest_index
   
   # apply grid search
-  results <- find_2t(df_quint, split = quint, mode = "both", bootstrap = FALSE, country_FE = TRUE)
+  results <- find_2t(df_quint, split = quint, mode = "both", bootstrap = FALSE)
   SSRs_2t <- results[[1]]
   SSRs_2t_wrch <- results[[2]]
   
@@ -361,7 +368,7 @@ rm(df_heat)
 #### Hansen bootstrapped threshold test ####
 ############################################
 
-# in yhat muss country factor eingebaut werden
+# has to be updated
 
 F_s = matrix(0, length(quints), B)
 rownames(F_s) = quints
@@ -388,8 +395,7 @@ for (quint in quints) {
   
   
   m0 = lm(exp_infl_dm ~ 0 +
-            reg1_lag_exp_infl_dm + reg1_FE_tm1_dm +
-            factor(a0020),
+            reg1_lag_exp_infl_dm + reg1_FE_tm1_dm,
           data = df_quint_extension, weights = wgt)
   
   res0 = resid(m0)
@@ -398,7 +404,7 @@ for (quint in quints) {
   
   m0_wrch = lm(exp_infl_dm ~ 0 + 
                  reg1_lag_exp_infl_dm + reg1_FE_tm1_dm +
-                 factor(a0020) + infl_tm1_X_FE_tm1_dm,
+                 infl_tm1_X_FE_tm1_dm,
                data = df_quint_extension, weights = wgt)
   
   res0_wrch = resid(m0_wrch)
@@ -444,7 +450,7 @@ for (quint in quints) {
         
         exp_infl_dm = y_hat0 + res_star
       ) %>%
-      group_by(a0030, a0020) %>%
+      group_by(a0030, quint_var) %>%
       mutate(
         wgt = wgt / (sum(wgt) * nr_of_waves)
       ) %>%
@@ -459,7 +465,7 @@ for (quint in quints) {
         
         exp_infl_dm = y_hat0 + res_wrch_star
       ) %>%
-      group_by(a0030, a0020) %>%
+      group_by(a0030, quint_var) %>%
       mutate(
         wgt = wgt / (sum(wgt) * nr_of_waves)
       ) %>%
@@ -597,8 +603,7 @@ for (quint in quints) {
   
   #### 0t model ####
   m = lm(exp_infl_dm ~ 0 +
-           reg1_lag_exp_infl_dm + reg1_FE_tm1_dm +
-           factor(a0020), 
+           reg1_lag_exp_infl_dm + reg1_FE_tm1_dm, 
          data = df_quint_extension, weights = wgt)
   
   SSR0 = sum(df_quint_extension$wgt * resid(m)^2)
@@ -625,7 +630,7 @@ for (quint in quints) {
   #### 0t_wrch model ####
   m <- lm(exp_infl_dm ~ 0 +
             reg1_lag_exp_infl_dm + reg1_FE_tm1_dm +
-            factor(a0020) + infl_tm1_X_FE_tm1_dm, 
+            infl_tm1_X_FE_tm1_dm, 
           data = df_quint_extension, weights = wgt)
   
   SSR0_wrch = sum(df_quint_extension$wgt * resid(m)^2)
@@ -698,8 +703,7 @@ for (quint in quints) {
   
   m <- lm(exp_infl_dm ~ 0 +
             reg1_lag_exp_infl_dm + reg1_FE_tm1_dm + 
-            reg2_lag_exp_infl_dm + reg2_FE_tm1_dm +
-            factor(a0020), 
+            reg2_lag_exp_infl_dm + reg2_FE_tm1_dm, 
           data = df_quint_extension, weights = wgt)
   
   SSR1 = sum(df_quint_extension$wgt * resid(m)^2)
@@ -748,7 +752,7 @@ for (quint in quints) {
   # H_0: t=0
   F_obs = dim(df_quint_extension)[1]*(SSR0 - SSR1)/SSR1
   
-  # p_value = mean(F_obs <= F_s[quint, ])
+  p_value = mean(F_obs <= F_s[quint, ])
   
   results[[quint]]["p:t=0", "1t"] = F_obs
   
@@ -783,7 +787,7 @@ for (quint in quints) {
   m <- lm(exp_infl_dm ~ 0 +
             reg1_lag_exp_infl_dm + reg1_FE_tm1_dm + 
             reg2_lag_exp_infl_dm + reg2_FE_tm1_dm +
-            factor(a0020) + infl_tm1_X_FE_tm1_dm, 
+            infl_tm1_X_FE_tm1_dm, 
           data = df_quint_extension, weights = wgt)
   
   SSR1_wrch = sum(df_quint_extension$wgt * resid(m)^2)
@@ -860,7 +864,7 @@ for (quint in quints) {
   # H_0: t=0
   F_wrch_obs = dim(df_quint_extension)[1]*(SSR0_wrch - SSR1_wrch)/SSR1_wrch
   
-  # p_value = mean(F_wrch_obs <= F_wrch_s[quint, ])
+  p_value = mean(F_wrch_obs <= F_wrch_s[quint, ])
   
   results[[quint]]["p:t=0", "1t_wrch"] = F_wrch_obs
   
@@ -913,8 +917,7 @@ for (quint in quints) {
   m <- lm(exp_infl_dm ~ 0 +
             reg1_lag_exp_infl_dm + reg1_FE_tm1_dm + 
             reg2_lag_exp_infl_dm + reg2_FE_tm1_dm + 
-            reg3_lag_exp_infl_dm + reg3_FE_tm1_dm +
-            factor(a0020), 
+            reg3_lag_exp_infl_dm + reg3_FE_tm1_dm, 
           data = df_quint_extension, weights = wgt)
   
   SSR = sum(df_quint_extension$wgt * resid(m)^2)
@@ -1022,7 +1025,7 @@ for (quint in quints) {
             reg1_lag_exp_infl_dm + reg1_FE_tm1_dm + 
             reg2_lag_exp_infl_dm + reg2_FE_tm1_dm +
             reg3_lag_exp_infl_dm + reg3_FE_tm1_dm +
-            factor(a0020) + infl_tm1_X_FE_tm1_dm, 
+            infl_tm1_X_FE_tm1_dm, 
           data = df_quint_extension, weights = wgt)
   
   SSR = sum(df_quint_extension$wgt * resid(m)^2)
