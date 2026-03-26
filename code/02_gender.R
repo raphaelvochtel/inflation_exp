@@ -368,8 +368,6 @@ rm(df_heat)
 #### Hansen bootstrapped threshold test ####
 ############################################
 
-# has to be updated
-
 F_s = matrix(0, length(genders), B)
 rownames(F_s) = genders
 
@@ -754,7 +752,7 @@ for (gender in genders) {
   
   p_value = mean(F_obs <= F_s[gender, ])
   
-  results[[gender]]["p:t=0", "1t"] = F_obs
+  results[[gender]]["p:t=0", "1t"] = p_value
   
   
   
@@ -866,7 +864,7 @@ for (gender in genders) {
   
   p_value = mean(F_wrch_obs <= F_wrch_s[gender, ])
   
-  results[[gender]]["p:t=0", "1t_wrch"] = F_wrch_obs
+  results[[gender]]["p:t=0", "1t_wrch"] = p_value
   
   
   

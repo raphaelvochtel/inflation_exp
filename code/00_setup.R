@@ -20,7 +20,7 @@ pi_bars = seq(from = -15, to = 15, by = 0.1) # range of thresholds to test
 crit_LR_95 = 7.35
 
 # bootstrap size
-B = 5
+B = NA
 
 # set seed for reproducible bootstrap
 set.seed(1)
@@ -175,11 +175,14 @@ cpi_data <- cpi_data %>%
     a0030 = interval(lubridate::ym("2020-01"), date) %/% months(1) + 1,
     # infl_t = (cpi - dplyr::lag(cpi,3))/dplyr::lag(cpi,3) * 100, # qoq inflation non seasonal adjusted
     infl_t = (cpi_sa - dplyr::lag(cpi_sa,3))/dplyr::lag(cpi_sa,3) * 100, # qoq inflation
-    infl_tm1 = ifelse(a0020 == dplyr::lag(a0020, 1L), dplyr::lag(infl_t, 1L), NA_real_)
+    infl_tm1 = ifelse(a0020 == dplyr::lag(a0020, 1L), dplyr::lag(infl_t, 1L), NA_real_),
+    infl_tm2 = ifelse(a0020 == dplyr::lag(a0020, 2L), dplyr::lag(infl_t, 2L), NA_real_),
+    infl_tm3 = ifelse(a0020 == dplyr::lag(a0020, 3L), dplyr::lag(infl_t, 3L), NA_real_),
+    se_infl_tm1 = sqrt(apply(cbind(infl_tm1, infl_tm2, infl_tm3), 1, var))
   ) %>%
   ungroup() %>%
   filter(a0030 >= 7) %>%
-  select(a0020, a0030, infl_t, infl_tm1) %>%
+  select(a0020, a0030, infl_t, infl_tm1, se_infl_tm1) %>%
   arrange(a0020, a0030)
 
 
@@ -251,7 +254,9 @@ df_origin <- df_origin %>%
 
     infl_tm1_X_lag_exp_infl = infl_tm1 * lag_exp_infl,
     
-    infl_tm1_X_FE_tm1 = infl_tm1 * FE_tm1
+    infl_tm1_X_FE_tm1 = infl_tm1 * FE_tm1,
+    
+    se_infl_tm1_X_FE_tm1 = se_infl_tm1 * FE_tm1,
     ) %>%
   ungroup()
 
@@ -270,7 +275,8 @@ df_origin <- df_origin %>%
     lag_exp_infl_dm = lag_exp_infl - mean(lag_exp_infl, na.rm=TRUE),
     FE_tm1_dm = FE_tm1 - mean(FE_tm1, na.rm=TRUE),
     infl_tm1_X_lag_exp_infl_dm = infl_tm1_X_lag_exp_infl - mean(infl_tm1_X_lag_exp_infl, na.rm=TRUE),
-    infl_tm1_X_FE_tm1_dm = infl_tm1_X_FE_tm1 - mean(infl_tm1_X_FE_tm1, na.rm=TRUE)
+    infl_tm1_X_FE_tm1_dm = infl_tm1_X_FE_tm1 - mean(infl_tm1_X_FE_tm1, na.rm=TRUE),
+    se_infl_tm1_X_FE_tm1_dm = infl_tm1_X_FE_tm1 - mean(infl_tm1_X_FE_tm1, na.rm=TRUE)
   ) %>%
   ungroup()
 

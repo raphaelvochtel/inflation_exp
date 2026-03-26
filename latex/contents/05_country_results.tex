@@ -1,0 +1,49 @@
+\section{Country Results}
+\subsection{Time Series}
+We start with a visual inspection of the (relatively short) time series of inflation attention for Germany, Spain, France and Italy. Each time series is derived by estimating model (\ref{eq:baseline_model_actual_estimation}) on a rolling 12-month window. The resulting time series are plotted in Figure \ref{fig:attention_time_series}.
+
+For Germany, we see that attention was declining prior to Russia's invasion of Ukraine and then sharply increased in the aftermath. Generally, at perceived "structural breaks" it makes sense that households first put less weight on past forecast errors (as they have less informative value for the future) and then react more to them (as new data incorporates the changed environment). Eventhough there is some decline in attention over 2022, attention stabilizes again at the elevated level. At the end of 2023 attention then drops close to 0 where it hovers for almost a year. At the start of 2025 we see again a steady increase in attention even exceeding the previous highs of 2022 and 2023.
+
+France shows a more stable pattern of attention. A small decline at the end of 2022 is followed by a steady increase in attention over 2023 and 2024. At the start of 2025 we then see very sharp drop that is associated with great uncertainty. A look in the underlying estimates of $\hat\beta_1$ and $\hat\beta_2$ (in Appendix XXXX) shows that there is no such severe drop visible but rather that $\hat\beta_2$ slightly dips into negative territory while $\hat\beta_1$ gets very close to 0.
+
+Spain combines in its attention time series features of both Germany and France. 
+Russia's invasion is acompanied by a drop in attention and followed by a recovery to the old higher attention level. After a short drop in 2023 attention steadily increases over 2024 to its highest level at 0.75. Just like France, it then drops sharply into the negative territory which is also, just like in France's case, caused by simultanous small drops of $\hat\beta_2$ into the negative and $\hat\beta_1$ close to 0 (see Appendix XXXX). 
+
+Lastly, Italy has compared to the others the lowest estimation uncertainty. Here, attention increased already prior to Rusia's invasion and stays very stable at that higher level of 0.75. Over 2023, it then smoothly declines to 0.4 before it again begins a steady increase over 2024 and 2025. Comparable to Germany, Italy exceeds at the end of 2025 prior highs.
+
+\begin{figure}[ht]
+\centering
+
+\begin{subfigure}{0.45\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{../output/countries/graphics/inflation_attention_ts_DE.png}
+    \caption{Germany}
+\end{subfigure}
+\hfill
+\begin{subfigure}{0.45\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{../output/countries/graphics/inflation_attention_ts_FR.png}
+    \caption{France}
+\end{subfigure}
+
+\vspace{2em}
+
+\begin{subfigure}{0.45\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{../output/countries/graphics/inflation_attention_ts_ES.png}
+    \caption{Spain}
+\end{subfigure}
+\hfill
+\begin{subfigure}{0.45\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{../output/countries/graphics/inflation_attention_ts_IT.png}
+    \caption{Italy}
+\end{subfigure}
+
+\caption{Time Series of Inflation Attention $\hat{\gamma}_t$}
+\label{fig:attention_time_series}
+
+\end{figure}
+
+
+\subsection{Thresholds}

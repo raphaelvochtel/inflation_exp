@@ -598,3 +598,12 @@ for (ind in inds){
 m_change = ifelse(a0030 == "2023-01" & a0020 == "DE", 1, m_change),
 cpi = 100 * cumprod(1 + m_change / 100),
 cpi = cpi / cpi[a0030 == "2020-01"] * 100,
+
+
+
+
+
+
+
+educs = c(1, 2, 3)
+educ_labels = c("lower secundary", "higher secondary", "higher education")

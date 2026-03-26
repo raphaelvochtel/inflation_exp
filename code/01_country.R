@@ -16,6 +16,36 @@ df <- df_origin %>%
   ) %>%
   ungroup()
 
+obs_per_wave_using <- df_origin %>%
+  group_by(a0030, a0020) %>%
+  summarise(n_obs = n(), .groups = "drop") %>%
+  arrange(a0020, a0030) %>%
+  mutate(
+    date = as.Date("2020-01-01") + months(as.numeric(results$t) - 1),
+  )
+
+p <- obs_per_wave_using %>%
+  ggplot(aes(x = date, y = n_obs, color = a0020)) +
+  geom_line(size = 0.7, lty="dotdash") +
+  labs(
+    x = "wave",
+    y = "number of observations",
+    color = "Country"
+  ) +
+  scale_x_date(
+    date_breaks = "6 months",
+    date_labels = "%Y-%m"
+  ) +
+  theme_minimal()
+
+ggsave(
+  filename = file.path(graphics_path, paste0("nr_of_observations_ts.png")),
+  plot = p,
+  width = 8,
+  height = 5,
+  dpi = 300
+)
+
 ##########################################
 #### find feasible thresholds (combs) ####
 ##########################################
@@ -422,11 +452,6 @@ for (country in countries) {
   
   
   for (b in 1:B) {
-    ### wild cluster bootstrap ###
-    # we create a panel that follows by construction a linear model (no threshold)
-    # but has the same serial correlated/ heteroskedastic error structure
-    # to see how big F gets just by chance
-    
     # create bootstrapped panel by drawing individuals and taking all available observations for them (cluster)
     boot_ids = sample(ids, size = n_ids, replace = TRUE)
     boot_rows = unlist(split_index[as.character(boot_ids)], use.names = FALSE)
@@ -435,7 +460,6 @@ for (country in countries) {
     # take errors of the models without thresholds and "mix them up"
     # mixing up means that individuals errors are all multiplied either by 1 or -1
     # this keep heteroskedasticity and serial correlation
-    # (if we sample from c(1,1) we get p-values of 50%)
     v_draw = sample(c(-1,1), size = n_ids, replace = TRUE)
     v_vec = rep(v_draw, times = lengths(split_index[as.character(boot_ids)]))
     df_country_bootst$res_star = v_vec * res0[boot_rows]
@@ -616,7 +640,7 @@ for (country in countries) {
   
   SSR0 = sum(df_country_extension$wgt * resid(m)^2)
   
-  results[[country]]["BIC", "0t"] = n_total * log(SSR0/n_total) +  length(m$coefficients)*log(n_total)
+  results[[country]]["BIC", "0t"] = individuals * log(SSR0) +  length(m$coefficients)*log(individuals)
   results[[country]]["SSR", "0t"] = SSR0
   
   beta = m$coefficients
@@ -643,7 +667,7 @@ for (country in countries) {
   
   SSR0_wrch = sum(df_country_extension$wgt * resid(m)^2)
   
-  results[[country]]["BIC", "0t_wrch"] = n_total * log(SSR0_wrch/n_total) +  length(m$coefficients)*log(n_total)
+  results[[country]]["BIC", "0t_wrch"] = individuals * log(SSR0_wrch) +  length(m$coefficients)*log(individuals)
   results[[country]]["SSR", "0t_wrch"] = SSR0_wrch
   
   beta = m$coefficients
@@ -716,7 +740,7 @@ for (country in countries) {
   
   SSR1 = sum(df_country_extension$wgt * resid(m)^2)
   
-  results[[country]]["BIC", "1t"] = n_total * log(SSR1/n_total) +  length(m$coefficients)*log(n_total)
+  results[[country]]["BIC", "1t"] = individuals * log(SSR1) +  length(m$coefficients)*log(individuals)
   results[[country]]["SSR", "1t"] = SSR1
   
   beta = m$coefficients
@@ -800,7 +824,7 @@ for (country in countries) {
   
   SSR1_wrch = sum(df_country_extension$wgt * resid(m)^2)
   
-  results[[country]]["BIC", "1t_wrch"] = n_total * log(SSR1_wrch/n_total) +  length(m$coefficients)*log(n_total)
+  results[[country]]["BIC", "1t_wrch"] = individuals * log(SSR1_wrch) +  length(m$coefficients)*log(individuals)
   results[[country]]["SSR", "1t_wrch"] = SSR1_wrch
   
   beta = m$coefficients
@@ -930,7 +954,7 @@ for (country in countries) {
   
   SSR = sum(df_country_extension$wgt * resid(m)^2)
   
-  results[[country]]["BIC", "2t"] = n_total * log(SSR/n_total) +  length(m$coefficients)*log(n_total)
+  results[[country]]["BIC", "2t"] = individuals * log(SSR) +  length(m$coefficients)*log(individuals)
   results[[country]]["SSR", "2t"] = SSR
   
   beta = m$coefficients
@@ -1038,7 +1062,7 @@ for (country in countries) {
   
   SSR = sum(df_country_extension$wgt * resid(m)^2)
   
-  results[[country]]["BIC", "2t_wrch"] = n_total * log(SSR/n_total) +  length(m$coefficients)*log(n_total)
+  results[[country]]["BIC", "2t_wrch"] = individuals * log(SSR) +  length(m$coefficients)*log(individuals)
   results[[country]]["SSR", "2t_wrch"] = SSR
   
   beta = m$coefficients
