@@ -6,6 +6,6 @@ Furthermore, there is evidence for non-linear and in some cases discontinuous at
 
 # To-dos
 - create the folder `input_data`
-- go to https://www.ecb.europa.eu/stats/ecb_surveys/consumer_exp_survey/html/data_methodological.en.html, scroll down and download the monthly and background data
-- go to https://ec.europa.eu/eurostat/databrowser/bookmark/fd775ee3-d38f-4ce2-b8a9-604db6abd455?lang=de&createdAt=2026-03-29T10:34:50Z and download the data
-- open `00_master.do` and change the base_path
+- go to https://www.ecb.europa.eu/stats/ecb_surveys/consumer_exp_survey/html/data_methodological.en.html, scroll down, download the monthly and background data and put it into `input_data`
+- go to https://ec.europa.eu/eurostat/databrowser/bookmark/fd775ee3-d38f-4ce2-b8a9-604db6abd455?lang=de&createdAt=2026-03-29T10:34:50Z , download the data in csv 2.0 format and put it into `input_data`
+- open `00_setup.R` and change the base_path
