@@ -6,7 +6,7 @@ find_1t <- function(current_data, split, mode, bootstrap) {
   for (i in feasible_t[split, "lowest_index"]:feasible_t[split, "highest_index"]) {
     pi_bar_0 = pi_bars[i]
     pi_bar_0 = bring_to_qoq(pi_bar_0)
-
+    
     current_data_extension <- current_data %>% 
       mutate( 
         reg2 = ifelse(infl_tm1 >= pi_bar_0, 1, 0), 
@@ -16,7 +16,10 @@ find_1t <- function(current_data, split, mode, bootstrap) {
         reg1_lag_exp_infl_dm = lag_exp_infl_dm * reg1, 
         
         reg2_FE_tm1_dm = FE_tm1_dm * reg2,
-        reg1_FE_tm1_dm = FE_tm1_dm * reg1
+        reg1_FE_tm1_dm = FE_tm1_dm * reg1,
+        
+        reg2_infl_tm1_X_FE_tm1_dm = infl_tm1_X_FE_tm1_dm * reg2,
+        reg1_infl_tm1_X_FE_tm1_dm = infl_tm1_X_FE_tm1_dm * reg1
       )
     
     # 1t
@@ -24,20 +27,19 @@ find_1t <- function(current_data, split, mode, bootstrap) {
       m <- lm(exp_infl_dm ~ 0 +
                 reg1_lag_exp_infl_dm + reg1_FE_tm1_dm + 
                 reg2_lag_exp_infl_dm + reg2_FE_tm1_dm, 
-              data = current_data_extension, weights = wgt)
+              data = current_data_extension)
       
-      SSRs_1t[i] = sum(current_data_extension$wgt * resid(m)^2)
+      SSRs_1t[i] = sum(resid(m)^2)
     }
     
     # 1t_wrch
     if (mode == "1t_wrch" | mode == "both") {
       m <- lm(exp_infl_dm ~ 0 +
-                reg1_lag_exp_infl_dm + reg1_FE_tm1_dm + 
-                reg2_lag_exp_infl_dm + reg2_FE_tm1_dm +
-                infl_tm1_X_FE_tm1_dm, 
-              data = current_data_extension, weights = wgt)
+                reg1_lag_exp_infl_dm + reg1_FE_tm1_dm + reg1_infl_tm1_X_FE_tm1_dm +
+                reg2_lag_exp_infl_dm + reg2_FE_tm1_dm + reg2_infl_tm1_X_FE_tm1_dm, 
+              data = current_data_extension)
       
-      SSRs_1t_wrch[i] = sum(current_data_extension$wgt * resid(m)^2)
+      SSRs_1t_wrch[i] = sum(resid(m)^2)
     }
     
     if (bootstrap == FALSE) {
@@ -60,7 +62,7 @@ find_2t <- function(current_data, split, mode, bootstrap) {
       
       pi_bar1_0 = pi_bars[i]
       pi_bar2_0 = pi_bars[j]
-
+      
       pi_bar1_0 = bring_to_qoq(pi_bar1_0)
       pi_bar2_0 = bring_to_qoq(pi_bar2_0)
       
@@ -76,7 +78,11 @@ find_2t <- function(current_data, split, mode, bootstrap) {
           
           reg3_FE_tm1_dm = FE_tm1_dm * reg3,
           reg2_FE_tm1_dm = FE_tm1_dm * reg2, 
-          reg1_FE_tm1_dm = FE_tm1_dm * reg1
+          reg1_FE_tm1_dm = FE_tm1_dm * reg1,
+          
+          reg3_infl_tm1_X_FE_tm1_dm = infl_tm1_X_FE_tm1_dm * reg3,
+          reg2_infl_tm1_X_FE_tm1_dm = infl_tm1_X_FE_tm1_dm * reg2,
+          reg1_infl_tm1_X_FE_tm1_dm = infl_tm1_X_FE_tm1_dm * reg1
         )
       
       
@@ -97,21 +103,20 @@ find_2t <- function(current_data, split, mode, bootstrap) {
                   reg1_lag_exp_infl_dm + reg1_FE_tm1_dm + 
                   reg2_lag_exp_infl_dm + reg2_FE_tm1_dm + 
                   reg3_lag_exp_infl_dm + reg3_FE_tm1_dm, 
-                data = current_data_extension, weights = wgt)
+                data = current_data_extension)
         
-        SSRs_2t[i,j] = sum(current_data_extension$wgt * resid(m)^2)
+        SSRs_2t[i,j] = sum(resid(m)^2)
       }
       
       # 2t_wrch
       if (mode == "2t_wrch" | mode == "both") {
         m <- lm(exp_infl_dm ~ 0 +
-                  reg1_lag_exp_infl_dm + reg1_FE_tm1_dm + 
-                  reg2_lag_exp_infl_dm + reg2_FE_tm1_dm + 
-                  reg3_lag_exp_infl_dm + reg3_FE_tm1_dm +
-                  infl_tm1_X_FE_tm1_dm, 
-                data = current_data_extension, weights = wgt)
+                  reg1_lag_exp_infl_dm + reg1_FE_tm1_dm + reg1_infl_tm1_X_FE_tm1_dm +
+                  reg2_lag_exp_infl_dm + reg2_FE_tm1_dm + reg2_infl_tm1_X_FE_tm1_dm +
+                  reg3_lag_exp_infl_dm + reg3_FE_tm1_dm + reg3_infl_tm1_X_FE_tm1_dm, 
+                data = current_data_extension)
         
-        SSRs_2t_wrch[i,j] = sum(current_data_extension$wgt * resid(m)^2)
+        SSRs_2t_wrch[i,j] = sum(resid(m)^2)
       }
       
       print(paste(pi_bars[i], pi_bars[j], " completed ", split))

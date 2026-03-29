@@ -76,6 +76,11 @@ if ("seasonal" %in% rownames(installed.packages()) == FALSE) {
 }
 library(seasonal)
 
+if ("kableExtra" %in% rownames(installed.packages()) == FALSE) {
+  install.packages("kableExtra")
+}
+library(kableExtra)
+
 
 #### Load helper functions ####
 source(paste0(my_dir,'/code/hf_Weighted_Percentile.R') )
@@ -83,6 +88,7 @@ source(paste0(my_dir,'/code/hf_Interpolated_Percentile.R') )
 
 source(paste0(my_dir,'/code/hf_find_thresholds.R') )
 source(paste0(my_dir,'/code/hf_bring_to_qoq.R') )
+source(paste0(my_dir,'/code/hf_make_tex_table.R') )
 
 
 #### Load Data ####
@@ -178,29 +184,23 @@ cpi_data <- cpi_data %>%
     infl_tm1 = ifelse(a0020 == dplyr::lag(a0020, 1L), dplyr::lag(infl_t, 1L), NA_real_),
     infl_tm2 = ifelse(a0020 == dplyr::lag(a0020, 2L), dplyr::lag(infl_t, 2L), NA_real_),
     infl_tm3 = ifelse(a0020 == dplyr::lag(a0020, 3L), dplyr::lag(infl_t, 3L), NA_real_),
-    se_infl_tm1 = sqrt(apply(cbind(infl_tm1, infl_tm2, infl_tm3), 1, var))
+    sd_infl_tm1 = sqrt(apply(cbind(infl_tm1, infl_tm2, infl_tm3), 1, var))
   ) %>%
   ungroup() %>%
   filter(a0030 >= 7) %>%
-  select(a0020, a0030, infl_t, infl_tm1, se_infl_tm1) %>%
+  select(a0020, a0030, infl_t, infl_tm1, sd_infl_tm1) %>%
   arrange(a0020, a0030)
 
-
-weights = data.frame(
-  a0020 = c("DE","ES","FR","IT"),
-  w   = c(0.32, 0.18, 0.28, 0.22)
-)
 cpi_EA4 <- cpi_data %>%
-  left_join(weights, by = c("a0020")) %>%
   group_by(a0030) %>%
   summarise(
-    infl_t = sum(infl_t * w, na.rm = TRUE),
-    infl_tm1 = sum(infl_tm1 * w, na.rm = TRUE),
+    infl_t = mean(infl_t, na.rm = TRUE),
+    infl_tm1 = mean(infl_tm1, na.rm = TRUE),
   ) %>%
   arrange(a0030)
 
 # combine to one df
-df_origin <- df_udf %>%
+df <- df_udf %>%
   left_join(rec_backg, by = c("a0010")) %>%
   left_join(cpi_data, by = c("a0020", "a0030"))
 
@@ -211,7 +211,7 @@ rm(rec_backg, df_udf, weights)
 quan_variables <- c("exp_infl_1y_pf") # can add "infl_past_pf", "exp_macro_growth_1y", "macro_unemp_now", "exp_macro_unemp_1y", "exp_infl_3y_pf", "exp_infl_5y_pf"
 
 for (quanvar in quan_variables) {
-  helper_df <- df_origin %>%
+  helper_df <- df %>%
     select(a0010, a0020, a0030, wgt, all_of(quanvar)) %>%
     rename(answer = all_of(quanvar)) %>%
     filter(answer != -999)
@@ -232,7 +232,7 @@ for (quanvar in quan_variables) {
     ungroup() %>%
     select(a0010, a0030, answer)
   
-  df_origin <- df_origin %>%
+  df <- df %>%
     left_join(winsorized_helper_df, by = c("a0030", "a0010")) %>%
     select(-all_of(quanvar)) %>%
     rename(!!quanvar := answer)
@@ -242,7 +242,7 @@ rm(helper_df, winsorized_helper_df, quanvar, quan_variables)
 
 
 # variables are always quarter based BUT regime defining infl_tm1 can either be QOQ or YOY
-df_origin <- df_origin %>%
+df <- df %>%
   group_by(a0010) %>%
   arrange(a0030) %>%
   mutate(
@@ -256,18 +256,18 @@ df_origin <- df_origin %>%
     
     infl_tm1_X_FE_tm1 = infl_tm1 * FE_tm1,
     
-    se_infl_tm1_X_FE_tm1 = se_infl_tm1 * FE_tm1,
+    sd_infl_tm1_X_FE_tm1 = sd_infl_tm1 * FE_tm1,
     ) %>%
   ungroup()
 
 non_NA <- complete.cases(
-  df_origin$exp_infl,
-  df_origin$lag_exp_infl
+  df$exp_infl,
+  df$lag_exp_infl
 )
 
-df_origin <- df_origin[non_NA,]
+df <- df[non_NA,]
 
-df_origin <- df_origin %>%
+df <- df %>%
   group_by(a0010) %>%
   filter(n() >= 3) %>%
   mutate(
@@ -276,13 +276,17 @@ df_origin <- df_origin %>%
     FE_tm1_dm = FE_tm1 - mean(FE_tm1, na.rm=TRUE),
     infl_tm1_X_lag_exp_infl_dm = infl_tm1_X_lag_exp_infl - mean(infl_tm1_X_lag_exp_infl, na.rm=TRUE),
     infl_tm1_X_FE_tm1_dm = infl_tm1_X_FE_tm1 - mean(infl_tm1_X_FE_tm1, na.rm=TRUE),
-    se_infl_tm1_X_FE_tm1_dm = infl_tm1_X_FE_tm1 - mean(infl_tm1_X_FE_tm1, na.rm=TRUE)
+    sd_infl_tm1_X_FE_tm1_dm = sd_infl_tm1_X_FE_tm1 - mean(sd_infl_tm1_X_FE_tm1, na.rm=TRUE)
   ) %>%
   ungroup()
 
-nr_of_waves <- length(unique(df_origin$a0030))
+nr_of_waves <- length(unique(df$a0030))
 
 
 ################################################################################
 
-# source(paste0(my_dir,'/code/01_analysis_country.R') )
+# source(paste0(my_dir,'/code/01_country.R') )
+# source(paste0(my_dir,'/code/02_gender.R') )
+# source(paste0(my_dir,'/code/03_age.R') )
+# source(paste0(my_dir,'/code/04_quint.R') )
+# source(paste0(my_dir,'/code/05_educ.R') )
