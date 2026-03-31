@@ -1,0 +1,28 @@
+\begin{table}[!h]
+\centering
+\caption{Gender}
+\centering
+\begin{tabular}[t]{llccccc}
+\toprule
+ & Baseline & 3y Intercept & Ind. FE & Baseline (wrch) & 3y Intercept (wrch) & Ind. FE (wrch)\\
+\midrule
+$\gamma_\text{male}$ & \makecell{0.137*** \\ (0.003)} & \makecell{0.252*** \\ (0.003)} & \makecell{0.446*** \\ (0.008)} & \makecell{0.143*** \\ (0.004)} & \makecell{0.260*** \\ (0.003)} & \makecell{0.469*** \\ (0.008)}\\
+$\gamma_\text{female}$ & \makecell{0.159*** \\ (0.004)} & \makecell{0.298*** \\ (0.003)} & \makecell{0.509*** \\ (0.008)} & \makecell{0.166*** \\ (0.004)} & \makecell{0.303*** \\ (0.004)} & \makecell{0.529*** \\ (0.009)}\\
+\addlinespace
+p: all $\gamma$ equal & $<$0.001 & $<$0.001 & $<$0.001 & $<$0.001 & $<$0.001 & $<$0.001\\
+\addlinespace\addlinespace
+$\text{slope}_\text{male}$ &  &  &  & \makecell{-0.005*** \\ (0.002)} & \makecell{-0.008*** \\ (0.002)} & \makecell{-0.027*** \\ (0.004)}\\
+$\text{slope}_\text{female}$ &  &  &  & \makecell{-0.007*** \\ (0.002)} & \makecell{-0.005*** \\ (0.002)} & \makecell{-0.028*** \\ (0.004)}\\
+\addlinespace
+p: all slopes equal &  &  &  & 0.397 & 0.260 & 0.753\\
+\addlinespace\addlinespace\\
+$n_\text{male}$ & 392,865 & 391,029 & 386,969 & 392,865 & 391,029 & 386,969\\
+$n_\text{female}$ & 355,588 & 353,747 & 348,699 & 355,588 & 353,747 & 348,699\\
+\addlinespace
+$\text{individuals}_\text{male}$ & 28,913 & 28,911 & 24,761 & 28,913 & 28,911 & 24,761\\
+$\text{individuals}_\text{female}$ & 27,914 & 27,906 & 23,010 & 27,914 & 27,906 & 23,010\\
+\addlinespace
+$SSR$ & 902,943 & 725,834 & 559,647 & 902,850 & 725,736 & 559,403\\
+\bottomrule
+\end{tabular}
+\end{table}

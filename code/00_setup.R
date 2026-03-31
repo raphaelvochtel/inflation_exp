@@ -72,8 +72,10 @@ library(numDeriv)
 source(paste0(my_dir,'/code/hf_Weighted_Percentile.R') )
 source(paste0(my_dir,'/code/hf_Interpolated_Percentile.R') )
 
-source(paste0(my_dir,'/code/hf_bring_to_qoq.R') )
-source(paste0(my_dir,'/code/hf_make_tex_table.R') )
+source(paste0(my_dir,'/code/hf_Bring_to_QoQ.R') )
+source(paste0(my_dir,'/code/hf_Conduct_Analysis.R'))
+source(paste0(my_dir,'/code/hf_Make_Tex_Table.R'))
+
 
 
 #### Load Data ####
@@ -263,6 +265,16 @@ df_ind_FE <- df %>%
 
 rm(non_NA, non_NA_3y)
 
-####
+#### ANALYSIS ####
 
-source(paste0(my_dir,'/code/01_gender.R') )
+splits = c("gender", "age", "quint", "educ")
+
+for (split in splits){
+  if (split == "gender") { split_labels = c("male", "female") }
+  if (split == "age") { split_labels = c("18-34", "35-49", "50-70", "71plus") }
+  if (split == "quint") { split_labels = c("0-20", "20-40", "40-60", "60-80", "80-100") }
+  if (split == "educ") { split_labels = c("lower secundary", "higher secondary", "higher education") }
+  
+  conduct_analysis(split, split_labels)
+}
+

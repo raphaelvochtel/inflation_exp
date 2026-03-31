@@ -12,9 +12,18 @@
 
 ## What this project is
 
-An academic economics paper studying **household inflation attention** using the ECB Consumer Expectations Survey (CES). The core question: does households' attention to inflation (how much they update expectations in response to new inflation data) change depending on the level of inflation — and does it do so discontinuously (threshold effect)?
+An academic economics paper studying **heterogeneity in household inflation attention** across sociodemographic groups (gender, age, income quintile, education) using the ECB Consumer Expectations Survey (CES).
 
-The paper builds heavily on Pfäuti (2023/2025) and follows Hansen (1996) for the threshold regression methodology.
+The core question: does attention to inflation — how strongly households update their expectations in response to new inflation data — differ systematically across demographic groups?
+
+**The gap this fills:** Existing approaches to estimating inflation attention either (a) use aggregate time series to estimate the Kalman gain (e.g. Pfäuti 2023/2025), or (b) approximate attention via Google search volume. Neither allows disaggregation by sociodemographic group. The CES panel structure does, because many respondents remain in the survey for extended periods, enabling individual-level forecast error regressions.
+
+The paper estimates attention (γ, the Kalman gain) for each group using a steady-state Kalman filter framework and, where data permit, tests for threshold effects (Hansen 1996) within groups.
+
+**Remaining work:**
+1. Investigate whether the Bracha & Tang methodology can be applied to the CES data.
+2. Check whether attention estimates are consistent with self-reported inflation salience in the CES.
+3. Write up the full paper in LaTeX.
 
 **Purpose:** Masters thesis writing sample for PhD program applications (targeting ~autumn 2025). Secondary goal: low-tier journal publication if results are strong enough.
 
@@ -117,6 +126,7 @@ Preliminary results already exist in `output/` — check these before assuming s
 All output written to `output/`, organized by split:
 - `output/countries/` — country-level results
 - `output/gender/`, `output/age/`, etc. — heterogeneity results
+- `output/group_diffs/` — preliminary group-difference result tables (attention estimates compared across demographic groups)
 
 Each folder contains: graphics (`.pdf`/`.png`), result tables (`.xlsx`), threshold estimates (`pi_bar_hats_1t.csv`, `pi_bar_hats_2t.csv`), bootstrap F-statistics.
 

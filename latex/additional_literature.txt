@@ -20,6 +20,15 @@
   - D'Acunto, Malmendier, Ospina & Weber (2021) — Exposure to Grocery Prices and Inflation Expectations, JPE. Households form expectations based on their personal shopping basket, creating demographic heterogeneity.
   - Cavallo, Cruces & Perez-Truglia (2017) — Inflation Expectations, Learning, and Supermarket Prices, AEJ:Macro. Shows attention to inflation is higher in high-inflation environments (Argentina vs. US).
 
+  Sociodemographic Heterogeneity in Attention / Expectation Updating
+  - Malmendier & Nagel (2016) — Learning from Inflation Experiences, QJE 131(1), pp. 53–87. Age-dependent Kalman updating: individuals weight their entire lifetime inflation history, so younger people update expectations more strongly in response to recent inflation surprises. Most direct precedent for age differences in the Kalman gain.
+  - D'Acunto, Malmendier & Weber — Gender Roles and the Gender Expectations Gap, NBER WP 26801. Explains the gender expectations gap via differential exposure to price signals: women do more grocery shopping, encounter more salient price changes, and form higher expectations. Mechanism is differential information exposure by sociodemographic role.
+  - Weber, D'Acunto, Gorodnichenko & Coibion (2022) — The Subjective Inflation Expectations of Households and Firms: Measurement, Determinants, and Implications, JEP 36(3), pp. 157–184 / NBER WP 30046. Comprehensive review covering information frictions and differential responsiveness to inflation across education, income, and gender. Useful survey paper for framing the heterogeneity literature.
+  - Bryan & Venkatu (2001) — The Curiously Different Inflation Perspectives of Men and Women, Cleveland Fed Economic Commentary (Nov. 2001); companion: The Demographics of Inflation Opinion Surveys (Oct. 2001). Early empirical documentation that women, lower-income, and less-educated respondents have systematically higher inflation expectations; attributes gaps partly to differences in perceived current inflation (differential salience).
+  - Bruine de Bruin, van der Klaauw, Downs, Fischhoff, Topa & Armantier (2010) — Expectations of Inflation: The Role of Demographic Variables, Expectation Formation, and Financial Literacy, Journal of Consumer Affairs 44(2). Shows that gender, income, and education predict inflation expectations via financial literacy and selective attention to salient prices (gas, food).
+
+  NOTE — closest competitor already in bib: European Commission / DG ECFIN (2025) studies self-reported and revealed inattention across gender, income, education, and age using the EC Business and Consumer Survey. Differentiator of this paper: ECB CES data, structural Kalman gain estimation (γ), threshold effects within groups, direct link to Pfäuti/Coibion-Gorodnichenko framework.
+
   Attention to the Macroeconomy
   - Link, Peichl, Pfäuti, Roth & Wohlfart (2025) — Attention to the Macroeconomy, ECONtribute WP / R&R QJE. Uses German household panel to show inflation being "top of mind" predicts stronger information acquisition and higher expectations.
 

@@ -1,213 +1,140 @@
-make_tex_table <- function(M,
-                           split,
-                           digits_coef = 3,
-                           digits_share = 2,
-                           file = NULL){
+make_tex_table <- function(results, digits_coef = 3, file = NULL) {
   
-  tab <- as.data.frame(M, stringsAsFactors = FALSE)
-  tab$stat <- rownames(M)
-  model_names <- colnames(M)
-  
+  N  <- length(split_labels)
+  cn <- colnames(results)
+
+  tab      <- as.data.frame(results, stringsAsFactors = FALSE)
+  tab$stat <- rownames(results)
+
   ########################################################
-  # helper
+  # helper: combine estimate + SE into \makecell
   ########################################################
-  
-  make_coef <- function(beta, se){
-    
-    if (is.na(beta) | is.na(se)) return("")
-    
-    tval <- abs(beta/se)
-    
-    stars <- ifelse(tval > 2.58,"***",
-                    ifelse(tval > 1.96,"**",
-                           ifelse(tval > 1.64,"*","")))
-    
+
+  make_coef <- function(beta, se) {
+    if (is.na(beta) || is.na(se)) return("")
+    tval  <- abs(beta / se)
+    stars <- ifelse(tval > 2.58, "***",
+               ifelse(tval > 1.96, "**",
+                 ifelse(tval > 1.64, "*", "")))
     paste0(
       "\\makecell{",
-      sprintf(paste0("%.",digits_coef,"f"), beta),
-      stars,
+      sprintf(paste0("%.", digits_coef, "f"), beta), stars,
       " \\\\ (",
-      sprintf(paste0("%.",digits_coef,"f"), se),
+      sprintf(paste0("%.", digits_coef, "f"), se),
       ")}"
     )
   }
-  
-  ########################################################
-  # combine coef + se
-  ########################################################
-  
-  combine_pair <- function(coef, se){
-    
-    if(!(coef %in% tab$stat)) return(NULL)
-    
-    beta <- as.numeric(tab[tab$stat==coef, model_names])
-    se_v <- as.numeric(tab[tab$stat==se, model_names])
-    
-    new <- mapply(make_coef, beta, se_v)
-    
-    tab[tab$stat==coef, model_names] <<- new
-    tab <<- tab[tab$stat!=se, ]
+
+  combine_pair <- function(coef_row, se_row) {
+    if (!(coef_row %in% tab$stat) || !(se_row %in% tab$stat)) return()
+    beta <- as.numeric(tab[tab$stat == coef_row, cn])
+    se_v <- as.numeric(tab[tab$stat == se_row,   cn])
+    new  <- mapply(make_coef, beta, se_v)
+    tab[tab$stat == coef_row, cn] <<- new
+    tab <<- tab[tab$stat != se_row, ]
+  }
+
+  for (lbl in split_labels) {
+    combine_pair(paste0("$\\gamma_\\text{", lbl, "}$"), paste0("se_$\\gamma_\\text{", lbl, "}$"))
+    combine_pair(paste0("$\\text{slope}_\\text{", lbl, "}$"), paste0("se_$\\text{slope}_\\text{", lbl, "}$"))
   }
   
-  pairs <- list(
-    c("slope_1","SE_slope_1"),
-    c("slope_2","SE_slope_2"),
-    c("slope_3","SE_slope_3"),
-    c("gamma_1","SE_gamma_1"),
-    c("gamma_2","SE_gamma_2"),
-    c("gamma_3","SE_gamma_3")
-  )
-  
-  for(p in pairs) combine_pair(p[1],p[2])
-  
+
   ########################################################
-  # shares formatting
+  # p-value formatting
   ########################################################
-  
-  share_rows <- grep("share$", tab$stat)
-  
-  for(i in share_rows){
-    
-    vals <- as.numeric(tab[i, model_names])
-    
-    tab[i, model_names] <-
-      ifelse(is.na(vals),
-             "",
-             sprintf(paste0("%.",digits_share,"f"), vals))
-  }
-  
-  ########################################################
-  # p-values
-  ########################################################
-  
+
   p_rows <- grep("^p:", tab$stat)
-  
-  for(i in p_rows){
-    
-    vals <- as.numeric(tab[i, model_names])
-    
-    tab[i, model_names] <-
-      ifelse(is.na(vals),
-             "",
-             ifelse(vals < .001,
-                    "$<$0.001",
-                    sprintf("%.3f", vals)))
+
+  for (i in p_rows) {
+    vals <- as.numeric(tab[i, cn])
+    tab[i, cn] <-
+      ifelse(is.na(vals), "",
+        ifelse(vals < 0.001, "$<$0.001", sprintf("%.3f", vals)))
   }
-  
+
   ########################################################
-  # best model bold
+  # integer formatting (n, ind, SSR)
   ########################################################
   
-  if("best_model" %in% tab$stat){
-    
-    i <- which(tab$stat=="best_model")
-    
-    tab[i, model_names] <-
-      ifelse(tab[i, model_names]=="X",
-             "\\textbf{X}",
-             "")
+  int_rows <- c(paste0("$n_\\text{", split_labels, "}$"),
+                paste0("$\\text{individuals}_\\text{", split_labels, "}$"),
+                "$SSR$")
+
+  for (r in int_rows) {
+    if (!(r %in% tab$stat)) next
+    vals <- as.numeric(tab[tab$stat == r, cn])
+    tab[tab$stat == r, cn] <-
+      ifelse(is.na(vals), "",
+             formatC(vals, format = "f", big.mark = ",", digits = 0))
   }
-  
-  ########################################################
-  # format big numbers
-  ########################################################
-  
-  format_big <- function(x){
-    ifelse(is.na(x), "",
-           formatC(as.numeric(x),
-                   format = "f",
-                   big.mark = ",",
-                   digits = 0))
-  }
-  
-  big_rows <- c("individuals", "n obs", "T obs", "SSR", "BIC")
-  
-  idx <- which(tab$stat %in% big_rows)
-  
-  for(i in idx){
-    tab[i, model_names] <- format_big(tab[i, model_names])
-  }
-  
-  ########################################################
-  # labels
-  ########################################################
-  
-  label_map <- function(x){
-    
-    out <- switch(x,
-                  
-                  "pi_bar_1"="$\\bar\\pi_1$",
-                  "pi_bar_1_CI_95"="$CI_{0.95}(\\bar\\pi_1)$",
-                  "pi_bar_2"="$\\bar\\pi_2$",
-                  "pi_bar_2_CI_95"="$CI_{0.95}(\\bar\\pi_2)$",
-                  
-                  "gamma_1"="$\\gamma_1$",
-                  "gamma_2"="$\\gamma_2$",
-                  "gamma_3"="$\\gamma_3$",
-                  
-                  "slope_1"="Slope 1",
-                  "slope_2"="Slope 2",
-                  "slope_3"="Slope 3",
-                  
-                  "p:slope const"="p: all slopes equal",
-                  
-                  "p:gamma const"="p: all $\\gamma$ equal",
-                  
-                  "individuals"="Individuals",
-                  "n_obs"="Observations",
-                  "n_1 share"="$n_1$ share",
-                  "n_2 share"="$n_2$ share",
-                  "n_3 share"="$n_3$ share",
-                  "T_1 share"="$T_1$ share",
-                  "T_2 share"="$T_2$ share",
-                  "T_3 share"="$T_3$ share",
-                  "BIC"="BIC",
-                  "SSR"="SSR",
-                  "best_model"="Best model",
-                  
-                  NULL
-    )
-    
-    if(!is.null(out)) return(out)
-    
-    if(grepl("_", x)){
-      return(x)
-    } else {
-      return(gsub("_","\\\\_",x))
-    }
-  }
-  
-  rownames(tab) <- sapply(tab$stat,label_map)
-  tab$stat <- NULL
-  
+
   ########################################################
   # NA cleanup
   ########################################################
-  
-  tab[model_names] <- lapply(tab[model_names],
-                             function(x) ifelse(is.na(x),"",x))
-  
+
+  tab[cn] <- lapply(tab[cn], function(x) ifelse(is.na(x), "", x))
+
   ########################################################
-  # latex
+  # row names + drop stat column
   ########################################################
-  
+
+  rownames(tab) <- tab$stat
+  tab$stat      <- NULL
+
+  ########################################################
+  # hline row indices (computed from actual row names)
+  ########################################################
+
+  final_rns         <- rownames(tab)
+  hline_before_pval <- which(final_rns %in% c("p: all $\\gamma$ equal", "p: all slopes equal")) - 1
+  hline_after_gamma <- which(final_rns == "p: all $\\gamma$ equal")
+  hline_after_slope <- which(final_rns == "p: all slopes equal")
+  hline_after_n     <- which(final_rns == paste0("$n_\\text{",   last(split_labels), "}$"))
+  hine_after_ind    <- which(final_rns == paste0("$\\text{individuals}_\\text{", last(split_labels), "}$"))
+
+  ########################################################
+  # kable
+  ########################################################
+
+  caption_map <- c(gender = "Gender", age = "Age",
+                   quint  = "Income Quintile", educ = "Education")
+  cap <- if (split %in% names(caption_map)) caption_map[[split]] else split
+
   k <- kableExtra::kbl(
     tab,
-    format="latex",
-    booktabs=TRUE,
+    format    = "latex",
+    booktabs  = TRUE,
+    escape    = FALSE,
+    caption   = cap,
     linesep=c("", "", "", "", ""),
-    escape=FALSE,
-    caption=paste0(split_labels[split]),
-    col.names=c("", "0t", "0t wrch", "1t", "1t wrch", "2t", "2t wrch"),
-    align=rep("c",length(model_names))
+    col.names = c("", "Baseline", "3y Intercept", "Ind. FE",
+                  "Baseline (wrch)", "3y Intercept (wrch)", "Ind. FE (wrch)"),
+    align     = c("l", rep("c", length(cn)))
   ) |>
-    kableExtra::kable_styling(latex_options="hold_position") |>
-    row_spec(c(4,8,12,21), extra_latex_after = "\\addlinespace") |>
-    row_spec(c(4,8,12,21), extra_latex_after = "\\hline") |>
-    row_spec(c(4,8,12,21), extra_latex_after = "\\addlinespace")
+    kableExtra::kable_styling(latex_options = "hold_position")
   
+  if (length(hline_before_pval) > 0)
+    k <- k |> kableExtra::row_spec(hline_before_pval,
+                                   extra_latex_after = "\\addlinespace")
+
+  if (length(hline_after_gamma) > 0)
+    k <- k |> kableExtra::row_spec(hline_after_gamma,
+                                   extra_latex_after = "\\addlinespace\\addlinespace") # can add \\hline in between
+
+  if (length(hline_after_slope) > 0)
+    k <- k |> kableExtra::row_spec(hline_after_slope,
+                                   extra_latex_after = "\\addlinespace\\addlinespace") # can add \\hline in between
   
-  if(!is.null(file)) cat(k,file=file)
+  if (length(hline_after_n) > 0)
+    k <- k |> kableExtra::row_spec(hline_after_n,
+                                   extra_latex_after = "\\addlinespace")
   
-  return(k)
+  if (length(hine_after_ind) > 0)
+    k <- k |> kableExtra::row_spec(hine_after_ind,
+                                   extra_latex_after = "\\addlinespace")
+
+  if (!is.null(file)) cat(k, file = file)
+
+  invisible(k)
 }
