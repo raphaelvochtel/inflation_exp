@@ -1,5 +1,77 @@
 \section*{Appendix}
 
+\subsection{Theoretical derivations}
+\subsection{Kalman Filter Updating of Inflation Expectations}
+
+We assume that households perceive inflation to follow an AR(1) process,
+\begin{equation}
+    \pi_t = (1-\rho_\pi)\bar{\pi} + \rho_\pi \pi_{t-1} + \nu_t,
+\end{equation}
+where $\bar{\pi}$ denotes long-run mean inflation, $\rho_\pi \in (0,1)$ captures persistence, and $\nu_t \sim \mathcal{N}(0,\sigma_\nu^2)$ is an i.i.d. innovation.
+
+Households do not observe inflation perfectly but instead receive noisy signals of the form
+\begin{equation}
+    s_{i,t} = \pi_t + \varepsilon_{i,t},
+\end{equation}
+where $\varepsilon_{i,t} \sim \mathcal{N}(0,\sigma_\varepsilon^2)$ is an idiosyncratic measurement error, independent of $\nu_t$.
+
+This setup defines a linear Gaussian state-space model, implying that optimal expectations are formed using the Kalman filter.
+
+\paragraph{Prediction step.}
+Given information at time $t-1$, household $i$ forms a prior belief about inflation at time $t$:
+\begin{equation}
+    \pi_{i,t|t-1} = \mathbb{E}_i[\pi_t \mid \mathcal{I}_{t-1}]
+    = (1-\rho_\pi)\bar{\pi} + \rho_\pi \pi_{i,t-1|t-2}.
+\end{equation}
+
+\paragraph{Updating step.}
+After observing the signal $s_{i,t}$, the posterior belief is given by
+\begin{equation}
+    \pi_{i,t|t}
+    = \pi_{i,t|t-1} + \gamma \bigl(s_{i,t} - \pi_{i,t|t-1}\bigr),
+\end{equation}
+where $\gamma \in (0,1)$ denotes the steady-state Kalman gain. Substituting the signal equation yields
+\begin{equation}
+    \pi_{i,t|t}
+    = \pi_{i,t|t-1}
+    + \gamma (\pi_t - \pi_{i,t|t-1})
+    + \gamma \varepsilon_{i,t}.
+\end{equation}
+
+\paragraph{Forecasting step.}
+Households then form expectations about next period's inflation using the perceived law of motion:
+\begin{equation}
+    \pi_{i,t+1|t}
+    = \mathbb{E}_i[\pi_{t+1} \mid \mathcal{I}_t]
+    = (1-\rho_\pi)\bar{\pi} + \rho_\pi \pi_{i,t|t}.
+\end{equation}
+
+Substituting the posterior belief into this expression gives
+\begin{align}
+    \pi_{i,t+1|t}
+    &= (1-\rho_\pi)\bar{\pi}
+    + \rho_\pi \left[
+        \pi_{i,t|t-1}
+        + \gamma (\pi_t - \pi_{i,t|t-1})
+        + \gamma \varepsilon_{i,t}
+    \right] \\
+    &= (1-\rho_\pi)\bar{\pi}
+    + \rho_\pi \pi_{i,t|t-1}
+    + \rho_\pi \gamma (\pi_t - \pi_{i,t|t-1})
+    + \rho_\pi \gamma \varepsilon_{i,t}.
+\end{align}
+
+Defining the composite error term $u_{i,t} \equiv \rho_\pi \gamma \varepsilon_{i,t}$, we obtain the updating equation
+\begin{equation}
+    \pi_{i,t+1|t}
+    = (1-\rho_\pi)\bar{\pi}
+    + \rho_\pi \pi_{i,t|t-1}
+    + \rho_\pi \gamma (\pi_t - \pi_{i,t|t-1})
+    + u_{i,t}.
+\end{equation}
+
+This expression shows that expectations evolve as a combination of (i) mean reversion, (ii) persistence in prior beliefs, and (iii) a response to forecast errors scaled by the Kalman gain.
+
 % observations plot
 
 % beta 1 und beta 2 timeseries plots

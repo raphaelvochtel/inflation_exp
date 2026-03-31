@@ -5,4 +5,5 @@ input_data/*.csv
 input_data/*.xlsx
 *.rtf
 *.Rhistory
+*.RData
 latex/output/*

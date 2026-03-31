@@ -1,12 +1,12 @@
 # Fdb version 4
-["biber latex_output/main"] 1774694708.17987 "latex_output/main.bcf" "latex_output/main.bbl" "latex_output/main" 1774779945.45958 2
-  "latex_output/main.bcf" 1774779945.27811 108199 e584018fa0af2f97200711e49b0c5444 "pdflatex"
-  "literature.bib" 1774539877.38338 34113 334a9c7b70c0e5781e8b87c074dfc318 ""
+["biber latex_output/main"] 1774694708.17987 "latex_output/main.bcf" "latex_output/main.bbl" "latex_output/main" 1774886561.29089 2
+  "latex_output/main.bcf" 1774886561.1374 108199 e584018fa0af2f97200711e49b0c5444 "pdflatex"
+  "literature.bib" 1774886542.63941 34113 334a9c7b70c0e5781e8b87c074dfc318 ""
   (generated)
   "latex_output/main.bbl"
   "latex_output/main.blg"
   (rewritten before read)
-["pdflatex"] 1774779941.56143 "/Users/raphaelvochtel/Documents/inflation_exp/latex/main.tex" "latex_output/main.pdf" "main" 1774779945.4607 0
+["pdflatex"] 1774886557.76606 "/Users/raphaelvochtel/Documents/inflation_exp/latex/main.tex" "latex_output/main.pdf" "main" 1774886561.29133 0
   "../output/ages/results_table_18-34.tex" 1774777714.10852 2064 2e72ce160ee8d012638b08c409c10866 ""
   "../output/ages/results_table_35-49.tex" 1774777718.89807 2085 2fc74020d1855066bc080d7a78ad1a93 ""
   "../output/ages/results_table_50-70.tex" 1774777721.69702 2089 4a0d92507338134d32b198ab03c8e014 ""
@@ -195,7 +195,7 @@
   "/usr/local/texlive/2026basic/texmf-var/fonts/map/pdftex/updmap/pdftex.map" 1773845664 134042 6c4118c49ae5fe6c347ad02fcd7f07cf ""
   "/usr/local/texlive/2026basic/texmf-var/web2c/pdftex/pdflatex.fmt" 1773843881 2966189 8b7f973caf4142e08d87553097aada73 ""
   "/usr/local/texlive/2026basic/texmf.cnf" 1772405582 628 bbc09d6d38872d53c11bb48dc9b14e88 ""
-  "contents/01_introduction.tex" 1773843137.89778 0 d41d8cd98f00b204e9800998ecf8427e ""
+  "contents/01_introduction.tex" 1774886542.74741 136 5c249a8289d7ca17643403c895415490 ""
   "contents/02_model.tex" 1774694673.89799 5190 50597cab462c4ed29193ea28350d90e8 ""
   "contents/03_data_and_estimation.tex" 1774694673.898 12079 83b407465ba3202b56c45e1c76b10344 ""
   "contents/04_country_results.tex" 1774779923.7143 4353 5eee5783677021566a3b28e34f35b03d ""
@@ -203,11 +203,11 @@
   "contents/06_discussion.tex" 1773843211.93412 0 d41d8cd98f00b204e9800998ecf8427e ""
   "contents/07_conclusion.tex" 1773843222.48487 0 d41d8cd98f00b204e9800998ecf8427e ""
   "contents/08_references.tex" 1774261940.28222 55 dc7420f0723ef42c8d1735d1b504a946 ""
-  "contents/09_appendix.tex" 1774548440.4556 78 928527876e958b78997087485b01bfc0 ""
-  "latex_output/main.aux" 1774779945.27039 5785 abb2930e3a055b42eba56aabe5e52687 "pdflatex"
+  "contents/09_appendix.tex" 1774886542.7506 2840 aea3260ebb65502e26e62fd7889590f4 ""
+  "latex_output/main.aux" 1774886561.13337 6497 7d0bafc93ff90525a384b683cbe74726 "pdflatex"
   "latex_output/main.bbl" 0 -1 0 "biber latex_output/main"
-  "latex_output/main.out" 1774779945.27651 1244 70a8312b3c452c5f5b816d2634862f4b "pdflatex"
-  "latex_output/main.run.xml" 1774779945.27918 2311 2122ae36b523cb15ae5093f295a78965 "pdflatex"
+  "latex_output/main.out" 1774886561.136 1837 0cc7f10f0c81de961969fad062e1b3a6 "pdflatex"
+  "latex_output/main.run.xml" 1774886561.13838 2311 2122ae36b523cb15ae5093f295a78965 "pdflatex"
   "main.tex" 1774779922.92768 1140 1d1159e24bebdc2e17686c8772846cd4 ""
   "settings.tex" 1773847487.89801 1178 670ccec94d85511242d8a4e167f09b4e ""
   (generated)

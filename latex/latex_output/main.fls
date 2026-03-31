@@ -290,13 +290,13 @@ INPUT ./contents/01_introduction.tex
 INPUT ./contents/01_introduction.tex
 INPUT ./contents/01_introduction.tex
 INPUT contents/01_introduction.tex
+INPUT /usr/local/texlive/2026basic/texmf-dist/fonts/tfm/public/lm/ec-lmr17.tfm
+INPUT /usr/local/texlive/2026basic/texmf-dist/fonts/tfm/public/lm/ec-lmbx12.tfm
 INPUT ./contents/02_model.tex
 INPUT ./contents/02_model.tex
 INPUT ./contents/02_model.tex
 INPUT ./contents/02_model.tex
 INPUT contents/02_model.tex
-INPUT /usr/local/texlive/2026basic/texmf-dist/fonts/tfm/public/lm/ec-lmr17.tfm
-INPUT /usr/local/texlive/2026basic/texmf-dist/fonts/tfm/public/lm/ec-lmbx12.tfm
 INPUT /usr/local/texlive/2026basic/texmf-dist/fonts/tfm/public/lm/rm-lmr12.tfm
 INPUT /usr/local/texlive/2026basic/texmf-dist/fonts/tfm/public/lm/rm-lmr8.tfm
 INPUT /usr/local/texlive/2026basic/texmf-dist/fonts/tfm/public/lm/rm-lmr6.tfm

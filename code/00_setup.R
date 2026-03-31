@@ -3,27 +3,8 @@ rm(list=ls()[!(ls() %in% c("core"))])
 setwd('/Users/raphaelvochtel/Documents/inflation_exp')
 my_dir                 <- getwd()
 
-CES_data_filepath      <- paste0(my_dir,'/input_data')
-base_output_path       <- paste0(my_dir,'/output')
-
-#### set parameters ####
-
-# countries to include
-countries = c("DE", "ES", "FR", "IT")
-
-
-# for threshold testing
-minimum_share_in_reg = 0.2
-pi_bars = seq(from = -15, to = 15, by = 0.1) # range of thresholds to test
-
-# critical value for threshold CIs
-crit_LR_95 = 7.35
-
-# bootstrap size
-B = NA
-
-# set seed for reproducible bootstrap
-set.seed(1)
+input_data_path        <- paste0(my_dir,'/input_data')
+base_output_path       <- paste0(my_dir,'/output/group_diffs')
 
 
 if ("ggplot2" %in% rownames(installed.packages()) == FALSE) {
@@ -81,12 +62,16 @@ if ("kableExtra" %in% rownames(installed.packages()) == FALSE) {
 }
 library(kableExtra)
 
+if ("numDeriv" %in% rownames(installed.packages()) == FALSE) {
+  install.packages("numDeriv")
+}
+library(numDeriv)
+
 
 #### Load helper functions ####
 source(paste0(my_dir,'/code/hf_Weighted_Percentile.R') )
 source(paste0(my_dir,'/code/hf_Interpolated_Percentile.R') )
 
-source(paste0(my_dir,'/code/hf_find_thresholds.R') )
 source(paste0(my_dir,'/code/hf_bring_to_qoq.R') )
 source(paste0(my_dir,'/code/hf_make_tex_table.R') )
 
@@ -98,7 +83,7 @@ if (exists("core") == FALSE) {
   
   core_list <- list()
   for (y in years) {
-    file_path <- file.path(CES_data_filepath, paste0("ecb.CES_data_", y, "_monthly.en.csv"))
+    file_path <- file.path(input_data_path, paste0("ecb.CES_data_", y, "_monthly.en.csv"))
     
     core_list[[as.character(y)]] <- read.csv(file_path)
   }
@@ -127,14 +112,11 @@ df_udf <- core %>%
     a0010, a0020, a0030, wgt, age_var, emp_stat, quint_var, round_to_5_score,
     exp_infl_1y_pf, exp_infl_3y_pf, exp_infl_5y_pf, infl_past_pf, 
     exp_macro_growth_1y, macro_unemp_now, exp_macro_unemp_1y
-  ) %>%
-  filter(
-    a0020 %in% countries
   )
 
 
 # background module
-rec_backg <- read.csv(file.path(CES_data_filepath, "ecb.CES_data_background.en.csv"))
+rec_backg <- read.csv(file.path(input_data_path, "ecb.CES_data_background.en.csv"))
 
 rec_backg <- rec_backg %>%
   mutate(
@@ -155,7 +137,7 @@ rec_backg <- rec_backg %>%
   select(a0010, quiz_score, gender_var, educ_var)
 
 
-cpi_data <- read.csv(file.path(CES_data_filepath, "cpi_data.csv"))
+cpi_data <- read.csv(file.path(input_data_path, "cpi_data.csv"))
 
 cpi_data <- cpi_data %>%
   rename(a0020 := "geo",
@@ -187,24 +169,16 @@ cpi_data <- cpi_data %>%
     sd_infl_tm1 = sqrt(apply(cbind(infl_tm1, infl_tm2, infl_tm3), 1, var))
   ) %>%
   ungroup() %>%
-  filter(a0030 >= 7) %>%
+  filter(a0030 >= 1) %>%
   select(a0020, a0030, infl_t, infl_tm1, sd_infl_tm1) %>%
   arrange(a0020, a0030)
-
-cpi_EA4 <- cpi_data %>%
-  group_by(a0030) %>%
-  summarise(
-    infl_t = mean(infl_t, na.rm = TRUE),
-    infl_tm1 = mean(infl_tm1, na.rm = TRUE),
-  ) %>%
-  arrange(a0030)
 
 # combine to one df
 df <- df_udf %>%
   left_join(rec_backg, by = c("a0010")) %>%
   left_join(cpi_data, by = c("a0020", "a0030"))
 
-rm(rec_backg, df_udf, weights)
+rm(rec_backg, df_udf)
 
 
 # Winsorize quant variables
@@ -241,23 +215,22 @@ for (quanvar in quan_variables) {
 rm(helper_df, winsorized_helper_df, quanvar, quan_variables)
 
 
-# variables are always quarter based BUT regime defining infl_tm1 can either be QOQ or YOY
 df <- df %>%
   group_by(a0010) %>%
   arrange(a0030) %>%
   mutate(
     exp_infl = bring_to_qoq(exp_infl_1y_pf),
-
+    
     lag_exp_infl = ifelse(a0030 - dplyr::lag(a0030, 3) == 3, dplyr::lag(exp_infl, 3L), NA_real_),
-
+    
     FE_tm1 = infl_tm1 - lag_exp_infl,
-
+    
     infl_tm1_X_lag_exp_infl = infl_tm1 * lag_exp_infl,
     
     infl_tm1_X_FE_tm1 = infl_tm1 * FE_tm1,
     
     sd_infl_tm1_X_FE_tm1 = sd_infl_tm1 * FE_tm1,
-    ) %>%
+  ) %>%
   ungroup()
 
 non_NA <- complete.cases(
@@ -267,7 +240,15 @@ non_NA <- complete.cases(
 
 df <- df[non_NA,]
 
-df <- df %>%
+
+non_NA_3y <- complete.cases(
+  df$exp_infl_3y_pf
+)
+
+df_3y_exp <- df[non_NA_3y,]
+
+
+df_ind_FE <- df %>%
   group_by(a0010) %>%
   filter(n() >= 3) %>%
   mutate(
@@ -280,13 +261,8 @@ df <- df %>%
   ) %>%
   ungroup()
 
-nr_of_waves <- length(unique(df$a0030))
+rm(non_NA, non_NA_3y)
 
+####
 
-################################################################################
-
-# source(paste0(my_dir,'/code/01_country.R') )
-# source(paste0(my_dir,'/code/02_gender.R') )
-# source(paste0(my_dir,'/code/03_age.R') )
-# source(paste0(my_dir,'/code/04_quint.R') )
-# source(paste0(my_dir,'/code/05_educ.R') )
+source(paste0(my_dir,'/code/01_gender.R') )

@@ -48,7 +48,15 @@ cpi_data_y %>%
   theme_minimal()
 
 
-
+cpi_data %>%
+  ggplot(aes(x = a0030, y = infl_t)) +
+  geom_line() +
+  labs(
+    title = paste("qoq Inflation"),
+    x = "survey wave (1 = Jun 2015)",
+    y = "Inflation qoq (%)"
+  ) +
+  theme_minimal()
 
 
 country = "ES"

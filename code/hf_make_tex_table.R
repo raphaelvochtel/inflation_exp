@@ -1,8 +1,8 @@
-make_threshold_table <- function(M,
-                                 split,
-                                 digits_coef = 3,
-                                 digits_share = 2,
-                                 file = NULL){
+make_tex_table <- function(M,
+                           split,
+                           digits_coef = 3,
+                           digits_share = 2,
+                           file = NULL){
   
   tab <- as.data.frame(M, stringsAsFactors = FALSE)
   tab$stat <- rownames(M)
@@ -205,7 +205,7 @@ make_threshold_table <- function(M,
     row_spec(c(4,8,12,21), extra_latex_after = "\\addlinespace") |>
     row_spec(c(4,8,12,21), extra_latex_after = "\\hline") |>
     row_spec(c(4,8,12,21), extra_latex_after = "\\addlinespace")
-    
+  
   
   if(!is.null(file)) cat(k,file=file)
   

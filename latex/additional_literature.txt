@@ -1,0 +1,28 @@
+⏺ Rational Inattention / Sticky Information
+  - Sims (2003) — Implications of Rational Inattention, JME. Agents have finite information-processing capacity and optimally choose what to attend to.
+  - Mankiw & Reis (2002) — Sticky Information versus Sticky Prices, QJE. Only a fraction of agents update their information each period.
+  - Carroll (2003) — Macroeconomic Expectations of Households and Professional Forecasters, QJE. Households slowly absorb professional forecasts via media coverage.
+  - Woodford (2003) — Imperfect Common Knowledge and the Effects of Monetary Policy, NBER WP. Higher-order beliefs and imperfect common knowledge in price-setting.
+
+  Inflation Attention & Thresholds (core literature)
+  - Pfäuti (2023) — The Inflation Attention Threshold and Inflation Surges, WP. Attention jumps discontinuously at ~4% inflation; models how this amplifies inflation surges.
+  - Pfäuti (2025) — Inflation — Who Cares? Monetary Policy in Times of Low Attention, JMCB. Quantifies attention empirically; low-attention environments create "inflation-attention traps."
+  - Bracha & Tang (2019) — Inflation Thresholds and Inattention, Boston Fed WP. US evidence that expectations are insensitive to inflation below ~2–4%.
+  - Bracha & Tang (2022) — Inflation Levels and (In)Attention, Boston Fed WP. Higher inflation raises media coverage of inflation, endogenously increasing consumer attention.
+  - Korenok, Munro & Chen (2023) — Inflation and Attention Thresholds, ReStat. Uses Google searches and Twitter across 37 countries to document attention thresholds of 2–4%.
+
+  Information Rigidity & Expectations Formation
+  - Coibion & Gorodnichenko (2015) — Information Rigidity and the Expectations Formation Process, AER. Develops a unified test for information rigidities in household and professional forecaster data.
+  - Andrade & Le Bihan (2013) — Inattentive Professional Forecasters, JME. Documents that ~25% of euro area professional forecasters do not update their forecasts each quarter.
+
+  Household Surveys & ECB CES
+  - D'Acunto et al. (2024) — Household Inflation Expectations: An Overview, NBER WP 32488. Comprehensive review of what household surveys (incl. ECB CES) reveal for monetary policy.
+  - D'Acunto, Malmendier, Ospina & Weber (2021) — Exposure to Grocery Prices and Inflation Expectations, JPE. Households form expectations based on their personal shopping basket, creating demographic heterogeneity.
+  - Cavallo, Cruces & Perez-Truglia (2017) — Inflation Expectations, Learning, and Supermarket Prices, AEJ:Macro. Shows attention to inflation is higher in high-inflation environments (Argentina vs. US).
+
+  Attention to the Macroeconomy
+  - Link, Peichl, Pfäuti, Roth & Wohlfart (2025) — Attention to the Macroeconomy, ECONtribute WP / R&R QJE. Uses German household panel to show inflation being "top of mind" predicts stronger information acquisition and higher expectations.
+
+  Kalman Filter / Signal Extraction
+  - Stock & Watson (2007) — Why Has U.S. Inflation Become Harder to Forecast?, JMCB. Decomposes inflation into trend and noise via Kalman filtering; signal-to-noise ratio fell after the Great Moderation.
+  - Erceg & Levin (2003) — Imperfect Credibility and Inflation Persistence, JME. Early Kalman filter model of inflation expectations with imperfect observability of the central bank's target.
