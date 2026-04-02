@@ -1,10 +1,8 @@
 *.DS_Store
-input_data/*.csv
 *.docx
-*.pdf
-input_data/*.xlsx
 *.rtf
 *.Rhistory
 *.RData
-latex/output/*
+latex/latex_output/*
 input_data/*
+documentation/Metadata/*
