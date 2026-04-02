@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Measurement Error Bias in γ — Step-by-Step</title>
+  <script>
+    MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']],
+        tags: 'none'
+      },
+      options: { skipHtmlTags: ['script','noscript','style','textarea','pre'] }
+    };
+  </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-chtml.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Georgia', serif;
+      background: #fafaf8;
+      color: #1a1a1a;
+      line-height: 1.75;
+      padding: 2rem 1rem;
+    }
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+    h1 {
+      font-size: 1.6rem;
+      font-weight: bold;
+      margin-bottom: 0.4rem;
+      color: #111;
+    }
+    .subtitle {
+      color: #555;
+      font-size: 0.95rem;
+      margin-bottom: 2.5rem;
+      font-style: italic;
+    }
+    .step {
+      background: #fff;
+      border: 1px solid #e0ddd8;
+      border-left: 4px solid #4a7c59;
+      border-radius: 6px;
+      padding: 1.4rem 1.6rem;
+      margin-bottom: 1.8rem;
+    }
+    .step-label {
+      font-size: 0.72rem;
+      font-weight: bold;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #4a7c59;
+      margin-bottom: 0.3rem;
+    }
+    .step h2 {
+      font-size: 1.1rem;
+      font-weight: bold;
+      margin-bottom: 0.8rem;
+      color: #111;
+    }
+    .step p {
+      margin-bottom: 0.8rem;
+      font-size: 0.97rem;
+    }
+    .step p:last-child { margin-bottom: 0; }
+    .math-block {
+      margin: 1rem 0;
+      overflow-x: auto;
+    }
+    .box {
+      background: #f0f5f2;
+      border: 1px solid #b8d4c0;
+      border-radius: 5px;
+      padding: 0.9rem 1.2rem;
+      margin: 1rem 0;
+    }
+    .box .label {
+      font-size: 0.75rem;
+      font-weight: bold;
+      color: #4a7c59;
+      margin-bottom: 0.4rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .intuition {
+      background: #fdf8ee;
+      border: 1px solid #e8d89c;
+      border-left: 4px solid #c8a030;
+      border-radius: 5px;
+      padding: 0.9rem 1.2rem;
+      margin: 1rem 0;
+      font-size: 0.93rem;
+    }
+    .intuition .label {
+      font-size: 0.72rem;
+      font-weight: bold;
+      color: #c8a030;
+      margin-bottom: 0.3rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .result {
+      background: #f5f0fa;
+      border: 1px solid #c4b0e0;
+      border-left: 4px solid #7c4ab0;
+      border-radius: 5px;
+      padding: 0.9rem 1.2rem;
+      margin: 1rem 0;
+    }
+    .result .label {
+      font-size: 0.72rem;
+      font-weight: bold;
+      color: #7c4ab0;
+      margin-bottom: 0.3rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      margin: 1rem 0;
+      font-size: 0.93rem;
+    }
+    th {
+      background: #f0f5f2;
+      border: 1px solid #c8d8cc;
+      padding: 0.5rem 0.8rem;
+      text-align: left;
+    }
+    td {
+      border: 1px solid #dde8e1;
+      padding: 0.45rem 0.8rem;
+    }
+    tr:nth-child(even) td { background: #f9fbfa; }
+    .arrow { color: #4a7c59; font-weight: bold; }
+    hr { border: none; border-top: 1px solid #e0ddd8; margin: 2rem 0; }
+    .toc {
+      background: #f4f4f2;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      padding: 1rem 1.4rem;
+      margin-bottom: 2.5rem;
+      font-size: 0.9rem;
+    }
+    .toc h3 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.1em; color: #666; margin-bottom: 0.6rem; }
+    .toc ol { padding-left: 1.2rem; }
+    .toc li { margin-bottom: 0.25rem; }
+    .toc a { color: #4a7c59; text-decoration: none; }
+    .toc a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <h1>Measurement Error Bias in $\hat{\gamma}$</h1>
+  <p class="subtitle">A step-by-step walkthrough of why OLS over- or under-estimates attention</p>
+
+  <div class="toc">
+    <h3>Contents</h3>
+    <ol>
+      <li><a href="#s1">What are we estimating, and why is measurement error a problem?</a></li>
+      <li><a href="#s2">Introducing the measurement error</a></li>
+      <li><a href="#s3">The crucial asymmetry: errors enter the two regressors with opposite signs</a></li>
+      <li><a href="#s4">Rewriting the regression in terms of observables</a></li>
+      <li><a href="#s5">Computing the bias using OLS algebra</a></li>
+      <li><a href="#s6">What does this mean for $\hat{\gamma}$?</a></li>
+      <li><a href="#s7">Direction of the bias</a></li>
+      <li><a href="#s8">Simplified case: $c = 0$</a></li>
+      <li><a href="#s9">Economic intuition</a></li>
+    </ol>
+    <h3 style="margin-top:0.9rem;">Extension: Fixed Effects Estimation</h3>
+    <ol start="10">
+      <li><a href="#s10">Within-demeaning and what it removes</a></li>
+      <li><a href="#s11">What happens to the measurement error after demeaning?</a></li>
+      <li><a href="#s12">The within-covariance $c_W$ and the $c = 0$ approximation</a></li>
+      <li><a href="#s13">Empirical counterparts and what to measure from the data</a></li>
+    </ol>
+    <h3 style="margin-top:0.9rem;">Extension: Cross-Group Differences</h3>
+    <ol start="14">
+      <li><a href="#s14">The group-interacted model</a></li>
+      <li><a href="#s15">The grouped regression is separable</a></li>
+      <li><a href="#s16">Bias in the estimated difference $\hat\gamma^M - \hat\gamma^F$</a></li>
+      <li><a href="#s17">Severity of the attenuation</a></li>
+      <li><a href="#s18">Economic intuition for the group comparison</a></li>
+    </ol>
+  </div>
+
+  <!-- STEP 1 -->
+  <div class="step" id="s1">
+    <div class="step-label">Step 1</div>
+    <h2>What are we estimating, and why is measurement error a problem?</h2>
+    <p>The baseline regression is:</p>
+    <div class="math-block">
+      $$\pi_{i,t+2|t} \;=\; \beta_i \;+\; \beta_1\,\underbrace{\pi_{i,t-1|t-3}}_{\text{lagged own forecast}} \;+\; \beta_2\underbrace{\bigl(\pi_{t-1} - \pi_{i,t-1|t-3}\bigr)}_{\text{lagged forecast error}} \;+\; u_{i,t}$$
+    </div>
+    <p>The coefficient of interest is the <strong>attention parameter</strong>:</p>
+    <div class="math-block">
+      $$\gamma \;=\; \frac{\beta_2}{\beta_1}$$
+    </div>
+    <p>$\gamma < 1$ means households under-react to new information (they don't fully update). $\gamma > 1$ means over-reaction.</p>
+    <p>The problem: the household's own forecast $\pi_{i,t-1|t-3}$ is <em>self-reported</em>. Survey responses are noisy — people round numbers, anchor on round figures, or are inconsistent. This is classical measurement error, and it infects <em>both</em> regressors simultaneously, in an unusual way.</p>
+  </div>
+
+  <!-- STEP 2 -->
+  <div class="step" id="s2">
+    <div class="step-label">Step 2</div>
+    <h2>Introducing the measurement error</h2>
+    <p>Let $\pi^*_{i,t-1|t-3}$ denote the household's <em>true</em> subjective forecast — what they actually believe, before any reporting noise. What we observe is:</p>
+    <div class="math-block">
+      $$\tilde{\pi}_{i,t-1|t-3} \;=\; \pi^*_{i,t-1|t-3} \;+\; \xi_{i,t-1}$$
+    </div>
+    <p>where $\xi_{i,t-1}$ is classical measurement error with the standard assumptions:</p>
+    <ul style="margin: 0.5rem 0 0.8rem 1.5rem; font-size:0.95rem;">
+      <li>Mean zero: $\mathbb{E}[\xi]=0$</li>
+      <li>Constant variance: $\text{Var}(\xi) = \sigma_\xi^2$</li>
+      <li>Independent of true forecasts and structural shocks $u_{i,t}$</li>
+    </ul>
+    <p>Similarly, the <em>future</em> forecast we put on the left-hand side is also measured with error:</p>
+    <div class="math-block">
+      $$\tilde{\pi}_{i,t+2|t} \;=\; \pi^*_{i,t+2|t} \;+\; \xi_{i,t}$$
+    </div>
+  </div>
+
+  <!-- STEP 3 -->
+  <div class="step" id="s3">
+    <div class="step-label">Step 3</div>
+    <h2>The crucial asymmetry: errors enter the two regressors with opposite signs</h2>
+    <p>This is the heart of the whole derivation. Our two observed regressors are:</p>
+
+    <table>
+      <tr>
+        <th>Regressor</th>
+        <th>True value</th>
+        <th>Observed value</th>
+        <th>Effect of $\xi$</th>
+      </tr>
+      <tr>
+        <td>Lagged forecast $\tilde{\pi}_{i,t-1|t-3}$</td>
+        <td>$\pi^*_{i,t-1|t-3}$</td>
+        <td>$\pi^*_{i,t-1|t-3} + \xi_{i,t-1}$</td>
+        <td class="arrow">$+\xi$</td>
+      </tr>
+      <tr>
+        <td>Forecast error $\pi_{t-1} - \tilde{\pi}_{i,t-1|t-3}$</td>
+        <td>$\pi_{t-1} - \pi^*_{i,t-1|t-3} \equiv FE^*_{i,t-1}$</td>
+        <td>$FE^*_{i,t-1} - \xi_{i,t-1}$</td>
+        <td class="arrow">$-\xi$</td>
+      </tr>
+    </table>
+
+    <div class="intuition">
+      <div class="label">Why does the sign flip?</div>
+      Because the forecast error is defined as <em>actual minus own forecast</em>. When you over-report your forecast by $\xi$, you mechanically under-report your forecast error by exactly $\xi$. The same noise cancels perfectly across the two regressors — this is what makes this error structure special.
+    </div>
+  </div>
+
+  <!-- STEP 4 -->
+  <div class="step" id="s4">
+    <div class="step-label">Step 4</div>
+    <h2>Rewriting the regression in terms of observables</h2>
+    <p>Start from the true structural model:</p>
+    <div class="math-block">
+      $$\pi^*_{i,t+2|t} = \alpha_i + \beta_1^*\,\pi^*_{i,t-1|t-3} + \beta_2^*\,FE^*_{i,t-1} + u_{i,t}$$
+    </div>
+    <p>where $FE^*_{i,t-1} = \pi_{t-1} - \pi^*_{i,t-1|t-3}$ is the true forecast error. Now substitute everything in terms of what we actually observe ($\tilde{\pi}_{i,t-1|t-3}$ and $\pi_{t-1} - \tilde{\pi}_{i,t-1|t-3}$):</p>
+    <div class="math-block">
+      $$\tilde{\pi}_{i,t+2|t} \;=\; \alpha_i + \beta_1^*\,\tilde{\pi}_{i,t-1|t-3} + \beta_2^*\!\left(\pi_{t-1} - \tilde{\pi}_{i,t-1|t-3}\right) \;+\; \underbrace{(\beta_2^* - \beta_1^*)\,\xi_{i,t-1} \;+\; u_{i,t} \;+\; \xi_{i,t}}_{\varepsilon_{i,t}}$$
+    </div>
+    <p>The composite error $\varepsilon_{i,t}$ has three parts:</p>
+    <ul style="margin: 0.5rem 0 0.8rem 1.5rem; font-size:0.95rem;">
+      <li>$(\beta_2^* - \beta_1^*)\,\xi_{i,t-1}$ — the error from mis-measuring the RHS regressors</li>
+      <li>$u_{i,t}$ — the structural shock (well-behaved)</li>
+      <li>$\xi_{i,t}$ — the error from mis-measuring the LHS variable (causes attenuation but not endogeneity in the OLS sense)</li>
+    </ul>
+    <div class="box">
+      <div class="label">Key finding</div>
+      The composite error is correlated with <em>both</em> regressors through the shared $\xi_{i,t-1}$ term. This means OLS is inconsistent.
+    </div>
+  </div>
+
+  <!-- STEP 5 -->
+  <div class="step" id="s5">
+    <div class="step-label">Step 5</div>
+    <h2>Computing the bias using OLS algebra</h2>
+    <p>OLS bias in a bivariate regression comes from: $\text{plim}(\hat{\beta}) - \beta^* = \Sigma_{XX}^{-1}\, Q_{X\varepsilon}$, where $\Sigma_{XX}$ is the covariance matrix of regressors and $Q_{X\varepsilon}$ is their covariance with the error.</p>
+
+    <p><strong>Step 5a — Covariance of regressors with the composite error:</strong></p>
+    <p>Since $\xi_{i,t-1}$ enters $\tilde{\pi}_{i,t-1|t-3}$ with $+1$ and enters $\varepsilon_{i,t}$ with $+(\beta_2^*-\beta_1^*)$:</p>
+    <div class="math-block">
+      $$\text{Cov}\!\left(\tilde{\pi}_{i,t-1|t-3},\,\varepsilon_{i,t}\right) = +(\beta_2^* - \beta_1^*)\,\sigma_\xi^2$$
+    </div>
+    <p>Since $\xi_{i,t-1}$ enters $\pi_{t-1} - \tilde{\pi}_{i,t-1|t-3}$ with $-1$:</p>
+    <div class="math-block">
+      $$\text{Cov}\!\left(\pi_{t-1} - \tilde{\pi}_{i,t-1|t-3},\,\varepsilon_{i,t}\right) = -(\beta_2^* - \beta_1^*)\,\sigma_\xi^2$$
+    </div>
+    <p>Stacking these into the vector $Q_{X\varepsilon}$ (one entry per regressor, in order): $Q_{X\varepsilon} = (\beta_2^* - \beta_1^*)\sigma_\xi^2 \cdot (1,\,-1)^\top$.</p>
+
+    <p><strong>Step 5b — Covariance matrix of the two regressors:</strong></p>
+    <p>Let $\sigma_\pi^2 = \text{Var}(\pi^*_{i,t-1|t-3})$, $\sigma_{FE}^2 = \text{Var}(FE^*_{i,t-1})$, and $c = \text{Cov}(\pi^*_{i,t-1|t-3},\,FE^*_{i,t-1})$. Then:</p>
+    <div class="math-block">
+      $$\Sigma_{XX} = \begin{pmatrix} \sigma_\pi^2 + \sigma_\xi^2 & c - \sigma_\xi^2 \\ c - \sigma_\xi^2 & \sigma_{FE}^2 + \sigma_\xi^2 \end{pmatrix}$$
+    </div>
+    <div class="intuition">
+      <div class="label">Where do the off-diagonal terms come from?</div>
+      $\text{Cov}\!\left(\tilde{\pi}_{i,t-1|t-3},\;\pi_{t-1} - \tilde{\pi}_{i,t-1|t-3}\right) = \text{Cov}\!\left(\pi^*_{i,t-1|t-3} + \xi,\; FE^*_{i,t-1} - \xi\right) = c - \sigma_\xi^2$. The noise reduces the (already likely small) covariance between the lagged forecast and the lagged forecast error.
+    </div>
+
+    <p><strong>Step 5c — Inverting $\Sigma_{XX}$:</strong></p>
+    <p>Let $\Delta \equiv \det(\Sigma_{XX}) = (\sigma_\pi^2 + \sigma_\xi^2)(\sigma_{FE}^2 + \sigma_\xi^2) - (c - \sigma_\xi^2)^2 > 0$. The inverse is:</p>
+    <div class="math-block">
+      $$\Sigma_{XX}^{-1} = \frac{1}{\Delta}\begin{pmatrix} \sigma_{FE}^2 + \sigma_\xi^2 & -(c-\sigma_\xi^2) \\ -(c-\sigma_\xi^2) & \sigma_\pi^2 + \sigma_\xi^2 \end{pmatrix}$$
+    </div>
+
+    <p><strong>Step 5d — Multiply to get the bias vector:</strong></p>
+    <p>Define $\lambda \equiv \frac{(\beta_2^* - \beta_1^*)\,\sigma_\xi^2}{\Delta}$. Then:</p>
+    <div class="box">
+      <div class="label">OLS probability limits</div>
+      $$\text{plim}(\hat{\beta}_1) = \beta_1^* \;+\; \lambda\,\bigl(\sigma_{FE}^2 + c\bigr)$$
+      $$\text{plim}(\hat{\beta}_2) = \beta_2^* \;-\; \lambda\,\bigl(\sigma_\pi^2 + c\bigr)$$
+    </div>
+  </div>
+
+  <!-- STEP 6 -->
+  <div class="step" id="s6">
+    <div class="step-label">Step 6</div>
+    <h2>What does this mean for $\hat{\gamma}$?</h2>
+    <p>Recall $\gamma = \beta_2 / \beta_1$. In the limit:</p>
+    <div class="math-block">
+      $$\text{plim}(\hat{\gamma}) \;=\; \frac{\text{plim}(\hat{\beta}_2)}{\text{plim}(\hat{\beta}_1)} \;=\; \frac{\beta_2^* - \lambda(\sigma_\pi^2 + c)}{\beta_1^* + \lambda(\sigma_{FE}^2 + c)}$$
+    </div>
+    <p>Compared to the true value $\gamma^* = \beta_2^*/\beta_1^*$, it's not immediately obvious whether this is bigger or smaller. We need to check the sign of $\text{plim}(\hat\gamma) - \gamma^*$.</p>
+  </div>
+
+  <!-- STEP 7 -->
+  <div class="step" id="s7">
+    <div class="step-label">Step 7</div>
+    <h2>Direction of the bias</h2>
+    <p>To determine when $\text{plim}(\hat{\gamma}) > \gamma^*$, cross-multiply both sides by the (positive) denominators and simplify. After algebra, the condition reduces to:</p>
+    <div class="math-block">
+      $$\text{plim}(\hat{\gamma}) > \gamma^* \;\iff\; -\lambda\,\bigl[\beta_1^*(\sigma_\pi^2 + c) + \beta_2^*(\sigma_{FE}^2 + c)\bigr] > 0$$
+    </div>
+    <p>The bracketed term $[\cdots]$ is positive as long as $c \geq -\sigma_\pi^2$ (which holds empirically). So the sign of the whole expression is $-\text{sign}(\lambda)$.</p>
+    <p>Now recall: $\lambda = \frac{(\beta_2^* - \beta_1^*)\sigma_\xi^2}{\Delta}$, and since $\Delta > 0$ and $\sigma_\xi^2 > 0$:</p>
+    <div class="math-block">
+      $$\text{sign}(\lambda) = \text{sign}(\beta_2^* - \beta_1^*) = \text{sign}(\gamma^* - 1)$$
+    </div>
+
+    <div class="result">
+      <div class="label">Main Result — bias always pushes $\hat{\gamma}$ toward 1</div>
+      <table style="margin:0.5rem 0 0 0;">
+        <tr>
+          <th>True attention $\gamma^*$</th>
+          <th>Sign of $\lambda$</th>
+          <th>Bias direction</th>
+          <th>Consistent with…</th>
+        </tr>
+        <tr>
+          <td>$\gamma^* < 1$ (under-reaction)</td>
+          <td>Negative</td>
+          <td>$\hat{\gamma}$ is too high (upward)</td>
+          <td>Euro Area results</td>
+        </tr>
+        <tr>
+          <td>$\gamma^* > 1$ (over-reaction)</td>
+          <td>Positive</td>
+          <td>$\hat{\gamma}$ is too low (downward)</td>
+          <td>US results</td>
+        </tr>
+      </table>
+    </div>
+    <div class="intuition">
+      <div class="label">Intuition for why the bias goes toward 1</div>
+      When $\gamma^* < 1$, it means $\beta_2 < \beta_1$. Noise pushes $\hat\beta_1$ up and $\hat\beta_2$ down (via $\lambda < 0$), compressing the ratio toward 1. The reverse applies when $\gamma^* > 1$. In both cases, classical measurement error makes households look <em>more</em> like full updaters (Bayesian rational) than they truly are.
+    </div>
+  </div>
+
+  <!-- STEP 8 -->
+  <div class="step" id="s8">
+    <div class="step-label">Step 8</div>
+    <h2>Simplified case: $c = 0$</h2>
+    <p>If the true lagged forecast and true lagged forecast error are uncorrelated after demeaning (plausible if demeaning by household removes persistent components), the formulas simplify significantly.</p>
+    <p>The determinant becomes:</p>
+    <div class="math-block">
+      $$\Delta_0 = (\sigma_\pi^2 + \sigma_\xi^2)(\sigma_{FE}^2 + \sigma_\xi^2) - \sigma_\xi^4$$
+    </div>
+    <p>And the probability limit of $\hat\gamma$ is:</p>
+    <div class="math-block">
+      $$\text{plim}(\hat{\gamma}) = \frac{\beta_2^* - \lambda_0\,\sigma_\pi^2}{\beta_1^* + \lambda_0\,\sigma_{FE}^2}, \qquad \lambda_0 = \frac{(\beta_2^* - \beta_1^*)\,\sigma_\xi^2}{\Delta_0}$$
+    </div>
+    <p>For the case $\gamma^* < 1$ (e.g., the Euro Area), $\lambda_0 < 0$:</p>
+    <ul style="margin: 0.5rem 0 0.8rem 1.5rem; font-size:0.95rem;">
+      <li>Numerator: $\beta_2^* - \lambda_0\,\sigma_\pi^2 = \beta_2^* + |\lambda_0|\sigma_\pi^2$ — increases above $\beta_2^*$ ✓</li>
+      <li>Denominator: $\beta_1^* + \lambda_0\,\sigma_{FE}^2 = \beta_1^* - |\lambda_0|\sigma_{FE}^2$ — decreases below $\beta_1^*$ ✓</li>
+    </ul>
+    <p>Both effects independently push the ratio $\hat\gamma$ upward. The bias is reinforcing, not cancelling.</p>
+  </div>
+
+  <!-- STEP 9 -->
+  <div class="step" id="s9">
+    <div class="step-label">Step 9</div>
+    <h2>Economic intuition</h2>
+    <div class="intuition">
+      <div class="label">What's really going on, in plain English</div>
+      <p style="margin-bottom:0.6rem;">Think of a household that rounds their forecast to the nearest whole number. If they truly expect 2.3% inflation and they report "2%", both regressors are affected:</p>
+      <ul style="margin: 0.3rem 0 0.6rem 1.5rem;">
+        <li>Their reported lagged forecast $\tilde{\pi}_{i,t-1|t-3}$ appears too low: $2$ instead of $2.3$</li>
+        <li>Their reported forecast error $\pi_{t-1} - \tilde{\pi}_{i,t-1|t-3}$ appears too high by the exact same amount</li>
+      </ul>
+      <p style="margin-bottom:0.6rem;">This mechanical cancellation means the errors in $\tilde{\pi}_{i,t-1|t-3}$ and $\pi_{t-1} - \tilde{\pi}_{i,t-1|t-3}$ are perfectly negatively correlated. OLS uses variation in both regressors to identify $\beta_1$ and $\beta_2$, but a lot of that variation is noise with opposite signs — making it hard for OLS to separately identify the two coefficients.</p>
+      <p>The net effect: OLS can't tell apart "household responds weakly to new information" from "household is a full updater with noisy reports." The bias always makes the data look more like full updating than they truly are.</p>
+    </div>
+  </div>
+
+  <hr/>
+
+  <!-- SECTION: FIXED EFFECTS -->
+  <h1 style="margin-bottom:0.4rem;">Extension: What Changes Under Fixed Effects Estimation?</h1>
+  <p class="subtitle">How within-demeaning reshapes the signal-to-noise ratio and the theoretical counterparts of $\sigma_\pi^2$, $\sigma_{FE}^2$, and $c$</p>
+
+  <!-- STEP 10 -->
+  <div class="step" id="s10">
+    <div class="step-label">Step 10</div>
+    <h2>Within-demeaning and what it removes</h2>
+    <p>The baseline regression includes individual fixed effects $\alpha_i$. In practice this means the within (FE) estimator is applied: every variable is demeaned by its individual-specific time mean before running OLS. The regressors become:</p>
+    <div class="math-block">
+      $$\tilde{\pi}_{i,t-1|t-3} - \bar{\tilde{\pi}}_{i,\cdot} \qquad \text{and} \qquad \left(\pi_{t-1} - \tilde{\pi}_{i,t-1|t-3}\right) - \overline{\left(\pi_{t-1} - \tilde{\pi}_{i,t-1|t-3}\right)}_{i,\cdot}$$
+    </div>
+    <p>The FE estimator is numerically identical to OLS run on these demeaned variables. Crucially, within-demeaning removes <em>all</em> between-individual variation — persistent differences across households in their average forecast level are absorbed by $\alpha_i$ and drop out entirely.</p>
+    <p>This has an immediate consequence for the bias formula: the relevant population quantities $\sigma_\pi^2$, $\sigma_{FE}^2$, and $c$ are no longer the <em>total</em> (pooled) variances and covariance, but their <strong>within-individual</strong> counterparts — the variation over time around each household's own mean:</p>
+    <div class="math-block">
+      $$\sigma_{\pi,W}^2 \;=\; \text{Var}_W\!\left(\pi^*_{i,t-1|t-3}\right), \qquad
+        \sigma_{FE,W}^2 \;=\; \text{Var}_W\!\left(FE^*_{i,t-1}\right), \qquad
+        c_W \;=\; \text{Cov}_W\!\left(\pi^*_{i,t-1|t-3},\, FE^*_{i,t-1}\right)$$
+    </div>
+    <p>where $\text{Var}_W$ and $\text{Cov}_W$ denote variances and covariances computed within individuals (i.e., after removing individual means).</p>
+  </div>
+
+  <!-- STEP 11 -->
+  <div class="step" id="s11">
+    <div class="step-label">Step 11</div>
+    <h2>What happens to the measurement error after demeaning?</h2>
+    <p>The measurement error $\xi_{i,t}$ is assumed i.i.d. across both individuals and time — it has <em>no persistent individual component</em> by construction. After demeaning:</p>
+    <div class="math-block">
+      $$\text{Var}_W(\xi_{i,t-1}) \;=\; \text{Var}(\xi_{i,t-1} - \bar{\xi}_{i,\cdot}) \;=\; \sigma_\xi^2\!\left(1 - \frac{1}{T_i}\right) \;\approx\; \sigma_\xi^2 \quad \text{for large } T_i$$
+    </div>
+    <p>The noise variance is essentially <strong>unchanged</strong> by demeaning. This is the key asymmetry: demeaning strips out signal (persistent between-individual differences in forecast levels) but removes almost no noise (which by assumption has no persistent component to remove).</p>
+    <div class="box">
+      <div class="label">The signal-to-noise ratio deteriorates under FE</div>
+      <p style="margin-top:0.3rem;">Since $\sigma_{\pi,W}^2 \leq \sigma_\pi^2$ and $\sigma_{FE,W}^2 \leq \sigma_{FE}^2$ (between variation is removed from the signal), but $\sigma_\xi^2$ is nearly unchanged, the noise-to-signal ratios $\sigma_\xi^2 / \sigma_{\pi,W}^2$ and $\sigma_\xi^2 / \sigma_{FE,W}^2$ are both larger after demeaning than in the pooled case. As a result $|\lambda_W| = |(\beta_2^* - \beta_1^*)|\,\sigma_\xi^2 / \Delta_W$ is larger, and the bias in $\hat\gamma$ is <strong>more severe under FE than under pooled OLS</strong>.</p>
+    </div>
+    <div class="intuition">
+      <div class="label">Why FE is still the right estimator</div>
+      This does not mean one should avoid FE. Without FE, persistent individual heterogeneity in forecast levels (e.g. some households are chronically pessimistic) would be confounded with $\beta_1$ and $\beta_2$, introducing a separate omitted-variable bias. FE removes that confound at the cost of a worse signal-to-noise ratio. The measurement error bias characterised here is the residual problem <em>after</em> correctly controlling for fixed effects.
+    </div>
+  </div>
+
+  <!-- STEP 12 -->
+  <div class="step" id="s12">
+    <div class="step-label">Step 12</div>
+    <h2>The within-covariance $c_W$ and the $c = 0$ approximation</h2>
+    <p>The covariance $c_W$ has a convenient decomposition. Since $FE^*_{i,t-1} = \pi_{t-1} - \pi^*_{i,t-1|t-3}$ and $\pi_{t-1}$ carries no individual subscript, the within deviation of the forecast error is:</p>
+    <div class="math-block">
+      $$FE^*_{i,t-1} - \overline{FE}^*_{i,\cdot} \;=\; \underbrace{\left(\pi_{t-1} - \bar{\pi}_{\cdot}\right)}_{\text{time variation in actual inflation}} \;-\; \underbrace{\left(\pi^*_{i,t-1|t-3} - \bar{\pi}^*_{i,\cdot}\right)}_{\text{within deviation of true forecast}}$$
+    </div>
+    <p>Therefore:</p>
+    <div class="math-block">
+      $$c_W \;=\; \text{Cov}_W\!\left(\pi^*_{i,t-1|t-3},\; \pi_{t-1}\right) \;-\; \sigma_{\pi,W}^2$$
+    </div>
+    <p>The first term is the within-covariance between a household's true forecast and actual inflation — positive, since forecasts track inflation to some degree, but typically smaller than the forecast variance $\sigma_{\pi,W}^2$. This means $c_W$ is likely <strong>negative or close to zero</strong>, providing a direct empirical justification for the $c = 0$ simplification in Step 8.</p>
+  </div>
+
+  <!-- STEP 13 -->
+  <div class="step" id="s13">
+    <div class="step-label">Step 13</div>
+    <h2>Empirical counterparts and what to measure from the data</h2>
+    <p>The bias formula involves the true signal variances $\sigma_{\pi,W}^2$ and $\sigma_{FE,W}^2$, which are unobserved. However, the <em>observed</em> within variances of the reported variables are:</p>
+    <div class="math-block">
+      $$\text{Var}_W\!\left(\tilde{\pi}_{i,t-1|t-3}\right) = \sigma_{\pi,W}^2 + \sigma_\xi^2, \qquad
+        \text{Var}_W\!\left(\pi_{t-1} - \tilde{\pi}_{i,t-1|t-3}\right) = \sigma_{FE,W}^2 + \sigma_\xi^2$$
+    </div>
+    <p>These are precisely the diagonal entries of $\Sigma_{XX}$ in the bias formula and can be estimated directly from the survey data. To then isolate $\sigma_{\pi,W}^2$ and $\sigma_{FE,W}^2$ — and thereby pin down $\lambda_W$ and the magnitude of the bias — one needs a separate estimate of $\sigma_\xi^2$. Natural sources include:</p>
+    <ul style="margin: 0.5rem 0 0.8rem 1.5rem; font-size: 0.95rem;">
+      <li><strong>Repeated elicitation:</strong> if the same individual is surveyed twice within the same reference period, the variance of the revision identifies $\sigma_\xi^2$ directly.</li>
+      <li><strong>Digit-heaping:</strong> the excess mass on round numbers (0, 5, 10, …) in the forecast distribution can be used to bound rounding-induced noise variance.</li>
+      <li><strong>External validation:</strong> comparing survey forecasts to administrative or high-frequency alternatives for the same individuals, where available.</li>
+    </ul>
+    <div class="result">
+      <div class="label">Summary: what FE changes in the bias analysis</div>
+      <table style="margin: 0.5rem 0 0 0;">
+        <tr>
+          <th>Object</th>
+          <th>Pooled OLS</th>
+          <th>FE (within) estimator</th>
+        </tr>
+        <tr>
+          <td>Relevant signal variances</td>
+          <td>Total $\sigma_\pi^2$, $\sigma_{FE}^2$</td>
+          <td>Within $\sigma_{\pi,W}^2 \leq \sigma_\pi^2$, $\sigma_{FE,W}^2 \leq \sigma_{FE}^2$</td>
+        </tr>
+        <tr>
+          <td>Relevant noise variance</td>
+          <td>$\sigma_\xi^2$</td>
+          <td>$\sigma_\xi^2(1-1/T) \approx \sigma_\xi^2$</td>
+        </tr>
+        <tr>
+          <td>Signal-to-noise ratio</td>
+          <td>Higher</td>
+          <td>Lower (between variation removed)</td>
+        </tr>
+        <tr>
+          <td>Bias magnitude $|\lambda|$</td>
+          <td>Smaller</td>
+          <td>Larger</td>
+        </tr>
+        <tr>
+          <td>Direction of bias in $\hat\gamma$</td>
+          <td colspan="2">Unchanged — always toward 1</td>
+        </tr>
+        <tr>
+          <td>Empirical $c$</td>
+          <td>$\text{Cov}(\pi^*, FE^*)$ (total)</td>
+          <td>$\text{Cov}_W(\pi^*, \pi_{t-1}) - \sigma_{\pi,W}^2$ (likely $\leq 0$)</td>
+        </tr>
+      </table>
+    </div>
+  </div>
+
+  <hr/>
+
+  <!-- SECTION: CROSS-GROUP DIFFERENCES -->
+  <h1 style="margin-bottom:0.4rem;">Extension: Cross-Group Differences in $\hat{\gamma}$</h1>
+  <p class="subtitle">How measurement error distorts estimated heterogeneity across groups (e.g. males vs. females)</p>
+
+  <!-- STEP 14 -->
+  <div class="step" id="s14">
+    <div class="step-label">Step 14</div>
+    <h2>The group-interacted model</h2>
+    <p>Suppose we want to allow attention to differ across two groups — males ($M$) and females ($F$). The regression becomes:</p>
+    <div class="math-block">
+      $$\tilde{\pi}_{i,t+2|t} = \alpha_i
+        + \mathbf{1}_M^i\!\left(\beta_1^M\,\tilde{\pi}_{i,t-1|t-3} + \beta_2^M\!\left(\pi_{t-1} - \tilde{\pi}_{i,t-1|t-3}\right)\right)
+        + \mathbf{1}_F^i\!\left(\beta_1^F\,\tilde{\pi}_{i,t-1|t-3} + \beta_2^F\!\left(\pi_{t-1} - \tilde{\pi}_{i,t-1|t-3}\right)\right)
+        + u_{i,t}$$
+    </div>
+    <p>where $\mathbf{1}_M^i$ and $\mathbf{1}_F^i$ are binary group indicators with $\mathbf{1}_M^i + \mathbf{1}_F^i = 1$. The objects of interest are the group-specific attention parameters:</p>
+    <div class="math-block">
+      $$\gamma^{*M} = \frac{\beta_2^{*M}}{\beta_1^{*M}}, \qquad \gamma^{*F} = \frac{\beta_2^{*F}}{\beta_1^{*F}}, \qquad \Delta\gamma^* \equiv \gamma^{*M} - \gamma^{*F}$$
+    </div>
+    <p>The last quantity, $\Delta\gamma^*$, is what we use to test whether men and women differ in their degree of attention to new information.</p>
+  </div>
+
+  <!-- STEP 15 -->
+  <div class="step" id="s15">
+    <div class="step-label">Step 15</div>
+    <h2>The grouped regression is separable</h2>
+    <p>Since $\mathbf{1}_M^i$ and $\mathbf{1}_F^i$ are mutually exclusive and exhaustive ($\mathbf{1}_M^i \cdot \mathbf{1}_F^i = 0$ for all $i$), the grouped regression is numerically equivalent to running the baseline regression <em>separately within each group</em>. There is no cross-group contamination in the OLS estimator.</p>
+    <div class="box">
+      <div class="label">Key structural observation</div>
+      The OLS estimators $(\hat\beta_1^M, \hat\beta_2^M)$ and $(\hat\beta_1^F, \hat\beta_2^F)$ are asymptotically independent and each solves the same normal equations as in the single-group case, restricted to observations from that group.
+    </div>
+    <p>This means the measurement error analysis from Steps 4–8 applies <em>within each group independently</em>, replacing $\beta_1^*, \beta_2^*$ and the true signal variances with their group-specific counterparts $\beta_1^{*g}, \beta_2^{*g}, \sigma_{\pi,g}^2, \sigma_{FE,g}^2, c_g$.</p>
+    <p>For group $g \in \{M, F\}$, define $\Delta_g \equiv \det(\Sigma_{XX}^g)$ and $\lambda^g \equiv \frac{(\beta_2^{*g} - \beta_1^{*g})\,\sigma_\xi^2}{\Delta_g}$. Then from Steps 5–6:</p>
+    <div class="math-block">
+      $$\text{plim}(\hat\gamma^g) \;=\; \frac{\beta_2^{*g} - \lambda^g(\sigma_{\pi,g}^2 + c_g)}{\beta_1^{*g} + \lambda^g(\sigma_{FE,g}^2 + c_g)}$$
+    </div>
+    <p>The within-group bias $B^g \equiv \text{plim}(\hat\gamma^g) - \gamma^{*g}$ still pushes $\hat\gamma^g$ toward 1 (Step 7), with $\text{sign}(B^g) = \text{sign}(1 - \gamma^{*g})$ and $|B^g|$ increasing in the distance $|\gamma^{*g} - 1|$. Note also that when FE estimation is used, all signal variances are the within-individual counterparts derived in Steps 10–13 above.</p>
+    <div class="intuition">
+      <div class="label">Assumption on $\sigma_\xi^2$</div>
+      The noise variance $\sigma_\xi^2$ may in principle differ by group (e.g. males and females may round differently). When it does, $\lambda^g$ carries a group-specific $\sigma_{\xi,g}^2$, and the group with higher measurement error variance suffers a larger within-group bias. The qualitative results below hold in either case.
+    </div>
+  </div>
+
+  <!-- STEP 16 -->
+  <div class="step" id="s16">
+    <div class="step-label">Step 16</div>
+    <h2>Bias in the estimated difference $\hat\gamma^M - \hat\gamma^F$</h2>
+    <p>The estimated gender gap in attention is $\widehat{\Delta\gamma} = \hat\gamma^M - \hat\gamma^F$. Its probability limit decomposes as:</p>
+    <div class="math-block">
+      $$\text{plim}(\widehat{\Delta\gamma}) - \Delta\gamma^* \;=\; B^M - B^F$$
+    </div>
+    <p>where $B^g = \text{plim}(\hat\gamma^g) - \gamma^{*g}$ is the within-group bias from Step 15. To determine the sign of $B^M - B^F$, suppose without loss of generality that $\gamma^{*M} > \gamma^{*F}$ (males have higher attention). Three cases arise depending on where the true values sit relative to 1:</p>
+
+    <table>
+      <tr>
+        <th>Case</th>
+        <th>$\gamma^{*M}$</th>
+        <th>$\gamma^{*F}$</th>
+        <th>$B^M$</th>
+        <th>$B^F$</th>
+        <th>$B^M - B^F$</th>
+        <th>Effect on gap</th>
+      </tr>
+      <tr>
+        <td>Both under-react</td>
+        <td>closer to 1 from below</td>
+        <td>further from 1 below</td>
+        <td>small $+$</td>
+        <td>large $+$</td>
+        <td class="arrow">$< 0$</td>
+        <td>Gap understated</td>
+      </tr>
+      <tr>
+        <td>Both over-react</td>
+        <td>further from 1 above</td>
+        <td>closer to 1 from above</td>
+        <td>large $-$</td>
+        <td>small $-$</td>
+        <td class="arrow">$< 0$</td>
+        <td>Gap understated</td>
+      </tr>
+      <tr>
+        <td>Males over-, females under-react</td>
+        <td>$> 1$</td>
+        <td>$< 1$</td>
+        <td>$-$</td>
+        <td>$+$</td>
+        <td class="arrow">$\ll 0$</td>
+        <td>Gap strongly understated</td>
+      </tr>
+    </table>
+
+    <div class="result">
+      <div class="label">Main result — the gender gap is always attenuated toward zero</div>
+      <p style="margin-top:0.3rem;">Whenever $\gamma^{*M} \neq \gamma^{*F}$, measurement error biases the estimated gap $\widehat{\Delta\gamma}$ toward zero. The direction of attenuation is unambiguous: both within-group biases push toward the same fixed point (1), so the group whose $\gamma^*$ is further from 1 suffers the larger bias, and the estimated gap is always compressed relative to the truth.</p>
+      <p style="margin-top:0.6rem;">Formally: $\left|\,\text{plim}(\widehat{\Delta\gamma})\,\right| \;<\; |\Delta\gamma^*|$, with equality only when $\sigma_\xi^2 = 0$.</p>
+    </div>
+  </div>
+
+  <!-- STEP 17 -->
+  <div class="step" id="s17">
+    <div class="step-label">Step 17</div>
+    <h2>Severity of the attenuation</h2>
+    <p>The magnitude of the bias in the gap, $|B^M - B^F|$, is governed by two forces:</p>
+    <p><strong>Distance from 1.</strong> Within-group bias is larger when $|\gamma^{*g} - 1|$ is larger — the group that is further from full updating is more severely mis-estimated. Cross-group comparisons therefore suffer most when the two groups straddle 1 (one over-reacts, the other under-reacts).</p>
+    <p><strong>Signal-to-noise ratio.</strong> Each within-group $\lambda^g = (\beta_2^{*g} - \beta_1^{*g})\sigma_\xi^2 / \Delta_g$ scales with $\sigma_\xi^2 / \Delta_g$. A group with high dispersion in true forecasts (large $\sigma_{\pi,g}^2$ or $\sigma_{FE,g}^2$) has a larger $\Delta_g$ and therefore a smaller $|\lambda^g|$ — more signal relative to noise, so less bias. If the two groups differ in forecast dispersion, the group with the noisier (low-variance) forecasts suffers a larger bias, further distorting the gap.</p>
+    <div class="intuition">
+      <div class="label">Empirical implication</div>
+      If the data show $\hat\gamma^M \approx \hat\gamma^F$ — i.e., little estimated difference in attention between males and females — this is consistent with either (a) a genuinely small true gap, or (b) a moderate-to-large true gap that has been fully attenuated by measurement error. The null of equal attention across groups is therefore conservative: failing to reject it does not rule out substantial true heterogeneity.
+    </div>
+  </div>
+
+  <!-- STEP 18 -->
+  <div class="step" id="s18">
+    <div class="step-label">Step 18</div>
+    <h2>Economic intuition for the group comparison</h2>
+    <div class="intuition">
+      <div class="label">Why do both groups get pulled to the same place?</div>
+      <p style="margin-bottom:0.6rem;">Measurement error makes every household look like a more attentive forecaster than they truly are (Step 9). This "gravity toward full updating" operates independently in each group. Think of it as two separate magnets, both anchored at $\gamma = 1$, pulling $\hat\gamma^M$ and $\hat\gamma^F$ toward the same point.</p>
+      <p style="margin-bottom:0.6rem;">If males truly pay more attention than females ($\gamma^{*M} > \gamma^{*F}$, both below 1), females are pulled further upward because they start further away. The female estimate closes the gap from below. The male estimate is pulled less. The net effect is that the two estimates land closer together than the truth.</p>
+      <p>The key asymmetry is that noise does not push estimates apart — it cannot create false heterogeneity where none exists. It can only destroy true heterogeneity. A finding of significant cross-group differences in estimated $\hat\gamma$ is therefore <em>harder</em> to obtain under measurement error, not easier — any detected gap is a lower bound on the true gap.</p>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

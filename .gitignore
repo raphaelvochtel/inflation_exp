@@ -7,3 +7,4 @@ input_data/*.xlsx
 *.Rhistory
 *.RData
 latex/output/*
+input_data/*

@@ -1,0 +1,117 @@
+\section{model}
+While the previous specification allowed attention to change smoothly with inflation it could also be that attention is discontinuous meaning that once inflation crosses a threshold, attention jumps. To be able to capture such discontinuities, we deviate from the baseline (\ref{eq:baseline_model}) by allowing for two (or more) regimes that are separated by inflation attention threshold(s), $\bar\pi$. The model can be described as:
+\begin{equation} \label{eq:2regimes}
+\begin{split}
+    \pi_{i,t+1|t} =\beta_i +&\mathbb 1_{\{\pi_{t}<\bar\pi\}}\cdot\left[\beta_{1,L} \pi_{i,t|t-1}+\beta_{2,L}(\pi_t-\pi_{i,t|t-1})\right]+\\
+    &\mathbb 1_{\{\pi_{t}\ge\bar\pi\}}\cdot\left[\beta_{1,H} \pi_{i,t|t-1}+\beta_{2,H}(\pi_t-\pi_{i,t|t-1})\right]+u_{i,t}
+\end{split}
+\end{equation}
+So, we jointly estimate the optimal threshold $\bar\pi$ and both regimes' parameters (more on the exact methodology later). This then gives us for inflation attention:
+\begin{equation}
+    \hat\gamma(\pi_t)=
+    \begin{cases}
+    \hat\beta_{2,L}/\hat\beta_{1,L} &\quad \text{if} \quad \pi_t<\bar\pi\\
+    \hat\beta_{2,H}/\hat\beta_{1,H} &\quad \text{if} \quad \pi_t\ge\bar\pi
+    \end{cases}
+    \nonumber
+\end{equation}
+Just like with the 1-regime model this implies that attention is constant within both regimes and only changes when crossing the threshold $\bar\pi$. Note that this model is easily extendable to two (or more) thresholds which, however, comes with a higher computational cost.
+
+\textbf{Threshold + Within-regime-change model} \quad Lastly, we introduce the model that allows for both, discontinuous and within-regime changes in inflation attention. 
+\begin{equation} \label{eq:2regimes_wrch}
+\begin{split}
+    \pi_{i,t+1|t} = \beta_i +&\mathbb 1_{\{\pi_{t}<\bar\pi\}}\cdot\left[\beta_{1,L} \pi_{i,t|t-1}+\beta_{2,L}(\pi_t-\pi_{i,t|t-1}) + \beta_{3,L}\pi_t (\pi_t-\pi_{i,t|t-1})\right]+\\
+    &\mathbb 1_{\{\pi_{t}\ge\bar\pi\}}\cdot\left[ \beta_{1,H} \pi_{i,t|t-1}+\beta_{2,H}(\pi_t-\pi_{i,t|t-1})+ \beta_{3,L}\pi_t (\pi_t-\pi_{i,t|t-1})\right] + u_{i,t}
+\end{split}
+\end{equation}
+Here, estimated inflation attention is then given by:
+\begin{equation}
+    \hat\gamma(\pi_t)=
+    \begin{cases}
+    \frac{\hat\beta_{2,L}}{\hat\beta_{1,L}}+\frac{\hat\beta_{3,L}}{\hat\beta_{1,L}}\pi_t  &\quad \text{if} \quad \pi_t<\bar\pi\\
+    \frac{\hat\beta_{2,H}}{\hat\beta_{1,H}}+\frac{\hat\beta_{3,H}}{\hat\beta_{1,H}}\pi_t &\quad \text{if} \quad \pi_t\ge\bar\pi
+    \end{cases}
+    \nonumber
+\end{equation}
+
+
+\section{Country Results}
+\subsection{Time Series}
+We start with a visual inspection of the (relatively short) time series of inflation attention for Germany, Spain, France and Italy. Each country's time series is derived by estimating model (\ref{eq:baseline_model_actual_estimation}) repeatedly on a rolling 12-month window. The resulting time series are plotted in Figure \ref{fig:attention_time_series}. Before we delve deeper into the actual results remember that $\hat\gamma=\hat\beta_2/\hat\beta_1$. This means that an increase in attention can either stem from a decrease in $\hat\beta_1$ or an increase in $\hat\beta_2$. If $\hat\beta_1=\hat\rho$ gets close to zero, households perceive inflation as non-persistent such that previous forecast-erros contain no informative value. While this would imply that $\hat\gamma$ is undertermined or also 0, estimates become highly volatile.
+
+For Germany, attention was declining prior to Russia's invasion of Ukraine and then almost doubles in the immediate aftermath. Generally, at "structural breaks" it makes sense that households first put less weight on past forecast errors (as they have no informative value for the future) before then paying more attention once new data incoroporates the changed environment. Attention stabilizes at an elevated level before it drops in the end second half of 2023 to its lowest point. Over 2025 we then see a steady increase in attention even exceeding all previous highs.
+
+France has its first inflation attention peak on the outset of Russia's war from which it however declines back to its pre-war level over 2022. Somewhat surprisingly, attention then steadily increases over 2023 before it plateaus at around 0.8. At the start of 2025 we then see a very sharp drop that is associated with great estimation uncertainty. A look in the underlying estimates of $\hat\beta_1$ and $\hat\beta_2$ (in Appendix XXXX) reveals that $\hat\beta_2$ slightly dips into negative territory while $\hat\beta_1$ gets very close to 0.
+
+Spain reveals in its attention time series similiarities to both Germany and France. Russia's invasion is acompanied by a drop and subsequent rise to the previous higher attention level. The overall rising trend in attention is only interrupted by a short decline in mid 2023. Just like France, attention drops sharply into the negative territory in 2025 which is, just like in France's case, caused by simultanous small drops of $\hat\beta_2$ into the negative and $\hat\beta_1$ close to 0 (see Appendix XXXX). 
+
+Lastly, Italy has compared to the others the lowest estimation uncertainty. Here, attention increased already prior to Rusia's invasion and stayed stable at that elevated plateau. Over 2023, it then smoothly declines before it also begins a steady increase over 2024 and 2025. Comparable to Germany, Italy exceeds at the end of 2025 all prior attention highs.
+
+Overall, one can see that this "indirect" measure of attention is not simply a mirror image of realized inflation but exhibits instead great persistency. Somewhat surprising and worrysome is that post-pandemic attention reaches its highest levels after the energy shock has already passed. 
+
+\begin{figure}[ht]
+\centering
+
+\begin{subfigure}{0.45\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{../output/countries/graphics/inflation_attention_ts_Germany.png}
+    \caption{Germany}
+\end{subfigure}
+\hfill
+\begin{subfigure}{0.45\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{../output/countries/graphics/inflation_attention_ts_France.png}
+    \caption{France}
+\end{subfigure}
+
+\vspace{2em}
+
+\begin{subfigure}{0.45\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{../output/countries/graphics/inflation_attention_ts_Spain.png}
+    \caption{Spain}
+\end{subfigure}
+\hfill
+\begin{subfigure}{0.45\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{../output/countries/graphics/inflation_attention_ts_Italy.png}
+    \caption{Italy}
+\end{subfigure}
+
+\caption{Time Series of Inflation Attention $\hat{\gamma}_t$}
+\label{fig:attention_time_series}
+
+\end{figure}
+
+
+\subsection{Estimation Results}
+
+\input{../output/countries/results_table_Germany.tex}
+\input{../output/countries/results_table_France.tex}
+\input{../output/countries/results_table_Spain.tex}
+\input{../output/countries/results_table_Italy.tex}
+
+
+\subsection{Estimation}
+The "baseline models" $0t$ and $0t$-wrch are estimated by OLS. For the "threshold models" we follow the methodlogical "toolbox" of Hansen (1996) XXXX which we explain in more detail here.
+
+\textbf{Threshold} \quad We start by defining ex-ante the range of threshold candidates from -15\% to 15\% (annual rates) and a required minimum share of 20\% observations in each regime (both with respect to survey-observations and periods in which the inflation rate is in the respective regime). This translates to the set of testable thresholds ranging from -2.3\% to 8.7\% (annualized qoq rates). We estimate the threshold and the parameters jointly which means that we estimate for each threshold candidate $\bar \pi_c$ the model with all its parameters and then choose the threshold that offers the best fit measured by the sum of squared residuals, $SSR$. More formally, we can write the problem as:
+\begin{equation}
+    \hat{\bar\pi}=\arg\min_{\bar\pi_c\in \bar\Pi}\left\{\min_{\vec{\beta}}\sum_{i,t} u_{i,t}^2(\bar\pi_c,\vec{\beta})\right\},
+\end{equation}
+where $\bar\Pi$ is the set of threshold candidates. The inner minimization problem is solved by OLS for each threshold candidate $\bar\pi_c$. If multiple thresholds minimize the $SSR$ we take the median. In case of the two-threshold model we follow the same procedure but have to conduct a two-dimensional grid search instead.
+
+Next, we compute the confidence region for the threshold. Because there is no asymptotic normality we have to rely on Likelihood Ratios. For each threshold candidate $\bar\pi_c$ we compute $LR(\bar\pi_c)=\frac{SSR(\bar\pi_c)-SSR(\hat{\bar\pi})}{\hat\sigma^2}$ where $\hat\sigma^2=\frac{1}{n}SSR(\hat{\bar\pi})$ and $\hat{\bar\pi}$ is the minimizing threshold. The confidence region for the threshold is then given by $CR_{1-\alpha}=\{\bar\pi_c\in \bar\Pi: LR(\bar\pi_c)\le c_{1-\alpha}\}$ where $c_{1-\alpha}$ is the $(1-\alpha)$-quantile of the distribution of $LR$ under the null that $\bar\pi_c$ is the true threshold. The 95\%-quantile is taken from Hansen XXXX.
+
+\textbf{Hansen-Bootstrap Test} \quad To test for the presence of a threshold we also follow the procedure proposed by Hansen (1996). We take as null that the true DGP is a $0t$-model and as alternative that it is a $1t$-model.\footnote{We conduct this test also for the null that the true DGP is a $0t-wrch$-model and as alternative the $1t-wrch$-model.} As this is a test between models, we have to use a likelihood ratio type test statistic. We start by estimating on our full sample the $0t$- and the $1t$-model and computing for each respectively $SSR_0$ and $SSR_1$. Our observed test statistic is then given by $F_{obs}=\frac{SSR_0-SSR_1}{\hat\sigma^2}$ where $\hat\sigma^2=\frac{1}{n}SSR_1$. Because the distribution of $F$ under the null of no-threshold is non-standard, we need to approximate it with a bootstrap procedure. The general intuition is as follows: We want to know how likely it is to observe an $F$-statistic as large as $F_{obs}$ if the true DGP has no threshold.
+
+When generating bootstrap samples we use the Wild-Cluster-Bootstrap approach to account for the dependence structure in error terms (heteroskedasticity and autocorrelation) which results from individuals being observed multiple times. Compared to a "standard" iid-bootstrap-procedure this leads to higher $F$-statistics and therefore to harder rejection of our null. First, we draw individuals with replacement from the original sample and combine them into our bootstrap sample. Because we draw individuals and not observations each such bootstrap sample differs slightly with respect to sample size and distribution across groups/ time. Given estimates for $\hat\beta_i, \hat\beta_1, \hat\beta_2$ from the $0t$-model, we can compute the fitted value for expected qoq inflation $\hat \pi_{i,t+2|t}^{0t}$ under the assumption of no-threshold. Next, we resample the residuals from the $0t$-model by drawing for each individual separately either $v_i=-1$ or $v_i=1$ and rescaling all $i$'s residuals with the drawn value, such that $\tilde u_{i,t}=u_{i,t}\cdot v_i$. With the fitted value and resampled residual as "ingredients", we can now comppute the bootstrapped dependent variable $\pi_{i,t+2|t}^{bs}=\hat \pi_{i,t+2|t}^{0t}+\tilde u_{i,t}$ for which we know that it follows a no-threshold-DGP. 
+
+On this new bootstrapped sample we estimate 1. the $0t$-model and compute $SSR_0^{bs}$ and 2. the $1t$-model and compute $SSR_1^{bs}$. To do so we once again jointly estimate optimal threshold and parameters that fit the respective bootstrap sample best. Doing so, we get $F^{bs}=\frac{SSR_0^{bs}-SSR_1^{bs}}{\hat\sigma^2_{bs}}$ where $\hat\sigma^2_{bs}=\frac{1}{n^{bs}}SSR_1^{bs}$. 
+
+This process is repeated $B=500$ many times to be able to approximate the distribution of the $F$-statistic under the null of no threshold. Finally, we compare $F_{obs}$ from our original data to the approximated distribution and compute the p-value as: $p=\frac{1}{B}\sum_{b=1}^B \mathbb 1_{\{F^{bs}_b\ge F_{obs}\}}$.
+
+\textbf{Quantifying the Threshold Effect} \quad As we are not only interested in answering whether the data supports the presence of a threshold but also in quantifying the size of the threshold effect, we compute for each regime the respective attention $\gamma$. For constant-attention-within-regime models this is simply $\hat\gamma_r=\hat\beta_{2,r}/\hat\beta_{1,r}$. For the "within-regime-change" models we compute $\hat\gamma_r$ with the mean qoq inflation rate $\bar\pi_r$ of the respective regime as reference point such that $\hat\gamma_r= \frac{\hat \beta_{2,r}}{\hat \beta_{1,r}}+\frac{\hat\beta_{3,r}}{\hat \beta_{1,r}}\cdot \bar\pi_r$. The delta method provides an estimate of the standard error of $\hat\gamma_r$. Additionally, we test the null hypothesis of equal attention across regimes, formally: $H_0:\;\hat\gamma_L=\hat\gamma_H$ or in case of three regimes $H_0:\;\hat\gamma_L=\hat\gamma_M=\hat\gamma_H$.
+
+
+%The released micro-data files also include wave-specific sample-weights to address demographic representativeness. To also insure equal weight across waves for the (filtered) sample that we will work with, weights are rescaled within country-wave (or gender-wave, age-wave, ...) s.t. each wave has the same weight and weights over all waves sum to 1.

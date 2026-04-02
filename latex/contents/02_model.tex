@@ -1,5 +1,5 @@
 \section{Model}\label{sec:model}
-The methodology to estimate attention and possible thresholds is to a big part adopted from Pfauti (XXXX). Before we start, note that for easier notaton we use $\pi_{t+1|t}:=E_t\pi_{t+1}$.
+Before we start, note that for easier notaton we use $\pi_{t+1|t}:=E_t\pi_{t+1}$.
 
 We as the statisticians assume ex-ante that household $i$ believes inflation to follow an AR(1)-process
 \begin{equation}
@@ -10,60 +10,37 @@ where $\pi_{LR}$ is the long-run mean inflation and $\rho_\pi$ the assumed persi
     s_{i,t}=\pi_t+\varepsilon_{i,t}
     \nonumber
 \end{equation}
+% add here the assumed distribution of the error terms and that it is a linear-Gaussian state-space model
 The (steady state) Kalman filter then implies optimal updating according to:
-\begin{equation}
+\begin{equation}\label{eq:kalman_updating}
     \pi_{i,t+1|t} = (1-\rho_\pi)\pi_{i,LR}+\rho_\pi \pi_{i,t|t-1}+\rho_\pi \gamma(\pi_t-\pi_{i,t|t-1})+u_{i,t},
-    \label{eq:kalman_updating}
 \end{equation}
 where $u_{i,t}=\rho_\pi \gamma\varepsilon_{i,t}$. The attention $\gamma$ decides how much weight a household puts on forecast errors $\pi_t-\pi_{i,t|t-1}$ relative to just holding onto prior beliefs. Furthermore, we assume that the $i$'s long-run mean inflation is constant over time.
 
-\textbf{Baseline model} \quad Given equation (\ref{eq:kalman_updating}) we can estimate by OLS a model of the form:
-\begin{equation}
-    \pi_{i,t+1|t} = \beta_i+\beta_1 \pi_{i,t|t-1}+\beta_2(\pi_t-\pi_{i,t|t-1})+u_{i,t},
-    \label{eq:baseline_model}
+\textbf{Baseline Model} \quad Given equation (\ref{eq:kalman_updating}) we can estimate by OLS a model of the form:
+\begin{equation}\label{eq:baseline_model}
+    \pi_{i,t+1|t} = \alpha_i+\beta_1 \pi_{i,t|t-1}+\beta_2(\pi_t-\pi_{i,t|t-1})+u_{i,t},
 \end{equation}
-such that we can derive $\hat\gamma=\hat\beta_2/\hat\beta_1$. Evidently, this implies that attention is constant over time and not affected by inflation itself. In the following we propose specifications that allow us to test deviations from it.
+such that we can derive $\hat\gamma=\hat\beta_2/\hat\beta_1$. Evidently, this implies that attention is constant over time and not affected by inflation itself.
 
-\textbf{Within-regime-change model} \quad For now, we stick to the premise of there being only one inflation attention regime, but deviate by allowing attention to change (linearly) with inflation. To do so we estimate the following model:
+\textbf{Linear-Attention Model} \quad Here we deviate by allowing attention to change (linearly) with inflation. To do so we estimate the following model:
 \begin{equation}\label{eq:baseline_wrch}
 \begin{split}
-    \pi_{i,t+1|t} &= \beta_i+\beta_1 \pi_{i,t|t-1}+\beta_2(\pi_t-\pi_{i,t|t-1})+ \beta_3\pi_t\cdot (\pi_t-\pi_{i,t|t-1}) + u_{i,t} \\
-    &=\beta_i+\beta_1 \pi_{i,t|t-1}+(\beta_2+\beta_3\pi_t)(\pi_t-\pi_{i,t|t-1}) + u_{i,t}
+    \pi_{i,t+1|t} &= \alpha_i+\beta_1 \pi_{i,t|t-1}+\beta_2(\pi_t-\pi_{i,t|t-1})+ \beta_3\pi_t\cdot (\pi_t-\pi_{i,t|t-1}) + u_{i,t} \\
+    &=\alpha_i+\beta_1 \pi_{i,t|t-1}+(\beta_2+\beta_3\pi_t)(\pi_t-\pi_{i,t|t-1}) + u_{i,t}
 \end{split}
 \end{equation}
-Now, attention $\gamma$ is given by $\hat\gamma(\pi_t)=\frac{\hat\beta_2}{\hat\beta_1}+\frac{\hat\beta_3}{\hat\beta_1}\pi_t$. Generally, it is of course possible to introduce interactions for both, the forecast error and the lagged forecast. However, this would yield a highly non-linear dependency of $\gamma$ from $\pi_t$ whereas with the chosen specification we always have (piece-wise) linear dependencies. 
+Now, attention $\gamma$ is given by $\hat\gamma(\pi_t)=\frac{\hat\beta_2}{\hat\beta_1}+\frac{\hat\beta_3}{\hat\beta_1}\pi_t$. Generally, it is of course possible to introduce interactions for both, the forecast error and the lagged forecast. However, this would yield a highly non-linear dependency of $\gamma$ from $\pi_t$ whereas with the chosen specification we always have linear dependencies. 
 
-\textbf{Threshold model} \quad While the previous specification allowed attention to change smoothly with inflation it could also be that attention is discontinuous meaning that once inflation crosses a threshold, attention jumps. To be able to capture such discontinuities, we deviate from the baseline (\ref{eq:baseline_model}) by allowing for two (or more) regimes that are separated by inflation attention threshold(s), $\bar\pi$. The model can be described as:
-\begin{equation} \label{eq:2regimes}
-\begin{split}
-    \pi_{i,t+1|t} =\beta_i +&\mathbb 1_{\{\pi_{t}<\bar\pi\}}\cdot\left[\beta_{1,L} \pi_{i,t|t-1}+\beta_{2,L}(\pi_t-\pi_{i,t|t-1})\right]+\\
-    &\mathbb 1_{\{\pi_{t}\ge\bar\pi\}}\cdot\left[\beta_{1,H} \pi_{i,t|t-1}+\beta_{2,H}(\pi_t-\pi_{i,t|t-1})\right]+u_{i,t}
-\end{split}
+\textbf{Group-Difference Model} \quad To investigate the main question of whether there are differences in attention across $G$ groups we extend the previous two models by estimating group specific $\gamma^g$s (and slopes).
+\begin{equation}\label{eq:group_differences}
+    \pi_{i,t+1} = \alpha_i + \sum_{g=1}^G\mathbb{1}_{\{g_i=g\}} \cdot \left[\beta_1^g \pi_{i,t|t-1} + \beta_2^g (\pi_t - \pi_{i,t|t-1})\right] + u_{i,t}
 \end{equation}
-So, we jointly estimate the optimal threshold $\bar\pi$ and both regimes' parameters (more on the exact methodology later). This then gives us for inflation attention:
-\begin{equation}
-    \hat\gamma(\pi_t)=
-    \begin{cases}
-    \hat\beta_{2,L}/\hat\beta_{1,L} &\quad \text{if} \quad \pi_t<\bar\pi\\
-    \hat\beta_{2,H}/\hat\beta_{1,H} &\quad \text{if} \quad \pi_t\ge\bar\pi
-    \end{cases}
-    \nonumber
-\end{equation}
-Just like with the 1-regime model this implies that attention is constant within both regimes and only changes when crossing the threshold $\bar\pi$. Note that this model is easily extendable to two (or more) thresholds which, however, comes with a higher computational cost.
+Attention for group $g$ is then given by $\gamma^g=\frac{\hat\beta_2^g}{\hat\beta_1^g}$. Because groups are mutually exclusive and exhaustive (meaning that each respondent belongs to one and only one group) this approach is equivalent to estimating separate models for each group.
 
-\textbf{Threshold + Within-regime-change model} \quad Lastly, we introduce the model that allows for both, discontinuous and within-regime changes in inflation attention. 
-\begin{equation} \label{eq:2regimes_wrch}
-\begin{split}
-    \pi_{i,t+1|t} = \beta_i +&\mathbb 1_{\{\pi_{t}<\bar\pi\}}\cdot\left[\beta_{1,L} \pi_{i,t|t-1}+\beta_{2,L}(\pi_t-\pi_{i,t|t-1}) + \beta_{3,L}\pi_t (\pi_t-\pi_{i,t|t-1})\right]+\\
-    &\mathbb 1_{\{\pi_{t}\ge\bar\pi\}}\cdot\left[ \beta_{1,H} \pi_{i,t|t-1}+\beta_{2,H}(\pi_t-\pi_{i,t|t-1})+ \beta_{3,L}\pi_t (\pi_t-\pi_{i,t|t-1})\right] + u_{i,t}
-\end{split}
-\end{equation}
-Here, estimated inflation attention is then given by:
-\begin{equation}
-    \hat\gamma(\pi_t)=
-    \begin{cases}
-    \frac{\hat\beta_{2,L}}{\hat\beta_{1,L}}+\frac{\hat\beta_{3,L}}{\hat\beta_{1,L}}\pi_t  &\quad \text{if} \quad \pi_t<\bar\pi\\
-    \frac{\hat\beta_{2,H}}{\hat\beta_{1,H}}+\frac{\hat\beta_{3,H}}{\hat\beta_{1,H}}\pi_t &\quad \text{if} \quad \pi_t\ge\bar\pi
-    \end{cases}
-    \nonumber
-\end{equation}
+Before we move on to the data section, let's briefly motivate why we estimate the models with individual fixed effects. The identification idea is that we want to measure how a given individual updates their expectations in response to the forecast error they personally made — not whether people who tend
+to make large forecast errors also tend to revise more. Without individual fixed effects, the between-individual variation would contaminate the estimate.
+
+To illustrate this take as given that women have higher inflation expectations than men (malmedier XXX). This implies that women have both persistently higher $\pi_{t+1|t}$ and higher forecast errors $FE_{t-1}$. If we run a regression without individual fixed effects, we would find a strong positive correlation between forecast errors and future expectations leading to higher $\gamma$-estimate. However, as this simply reflects persistent heterogeneity in bias it has nothing to do with attention. The individual fixed effects remove this
+confound by restricting identification to within-individual variation over time:
+did \emph{this person} revise more in periods when their own forecast error was larger?

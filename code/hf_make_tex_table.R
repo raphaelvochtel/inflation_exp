@@ -108,8 +108,7 @@ make_tex_table <- function(results, digits_coef = 3, file = NULL) {
     escape    = FALSE,
     caption   = cap,
     linesep=c("", "", "", "", ""),
-    col.names = c("", "Baseline", "3y Intercept", "Ind. FE",
-                  "Baseline (wrch)", "3y Intercept (wrch)", "Ind. FE (wrch)"),
+    col.names = c("", "const", "wrch"),
     align     = c("l", rep("c", length(cn)))
   ) |>
     kableExtra::kable_styling(latex_options = "hold_position")
