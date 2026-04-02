@@ -5,4 +5,3 @@
 *.RData
 latex/latex_output/*
 input_data/*
-documentation/Metadata/*
