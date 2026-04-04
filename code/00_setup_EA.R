@@ -22,17 +22,28 @@ df_udf <- core %>%
   arrange(a0020) %>%
   mutate(
     age_var = factor(a1010_age_prec),
-    country_var = as.numeric(factor(a0020))
+    country_var = as.numeric(factor(a0020)),
+    round_to_1 = ifelse(c1120 %% 1 == 0, 1, 0),
+    round_to_2 = ifelse(c1120 %% 2 == 0, 1, 0),
+    round_to_5 = ifelse(c1120 %% 5 == 0, 1, 0),
+    round_to_10 = ifelse(c1120 %% 10 == 0, 1, 0),
+    inconsistent_bins = ifelse(a0030 <= 30,
+                                ifelse(rowSums(across(starts_with("c1150_")), na.rm = TRUE) == 100, 0, 1),
+                                ifelse(rowSums(across(starts_with("c1152_")), na.rm = TRUE) == 100, 0, 1)
+                                )
   ) %>%
   rename(
     quint_var = b7040_quintile,
     exp_infl_1y_pf = c1120, # from wave 1 onward
     exp_infl_3y_pf = c1220, # from wave 1 onward
-    exp_infl_5y_pf = e2020  # from wave 32 onward
+    exp_infl_5y_pf = e2020, # from wave 32 onward
+    self_assessed_att = x8110 # only in wave 60
   ) %>%
   select(
     a0010, a0020, a0030, wgt, age_var, quint_var, country_var,
-    exp_infl_1y_pf, exp_infl_3y_pf, exp_infl_5y_pf
+    exp_infl_1y_pf, exp_infl_3y_pf, exp_infl_5y_pf,
+    contains("round_to"), inconsistent_bins,
+    self_assessed_att
   )
 
 # background module
@@ -48,11 +59,14 @@ rec_backg <- rec_backg %>%
         b5050 == 2
       ),
       na.rm = TRUE
-    )
-  ) %>%
-  mutate (
+    ),
     gender_var = factor(a1020_prec),
-    educ_var = factor(b2100_prec)
+    educ_var = b2100_prec
+    # educ_var = case_when(
+    #   b2100_prec %in% c(1,2) ~ 1, # secondary education
+    #   b2100_prec == 3        ~ 2, # higher education
+    #   TRUE ~ NA_real_
+    # )
   ) %>%
   select(a0010, quiz_score, gender_var, educ_var)
 
@@ -125,7 +139,7 @@ df <- df %>%
     
     sd_infl_tm1_X_FE_tm1 = sd_infl_tm1 * FE_tm1,
   ) %>%
-  filter(!any(swing > swing_threshold, na.rm = TRUE)) %>% # filter out individuals with to big swings
+  filter(!any(swing > swing_threshold, na.rm = TRUE)) %>% # filter out individuals with too big swings
   ungroup()
 
 non_NA <- complete.cases(
@@ -180,14 +194,16 @@ rm(hist_df, p)
 
 df <- df %>%
   group_by(a0010) %>%
-  filter(n() >= min_obs_fe) %>%
+  filter(n() >= 21) %>%
   mutate(
     exp_infl_dm = exp_infl - mean(exp_infl, na.rm=TRUE),
     lag_exp_infl_dm = lag_exp_infl - mean(lag_exp_infl, na.rm=TRUE),
     FE_tm1_dm = FE_tm1 - mean(FE_tm1, na.rm=TRUE),
     infl_tm1_X_lag_exp_infl_dm = infl_tm1_X_lag_exp_infl - mean(infl_tm1_X_lag_exp_infl, na.rm=TRUE),
     infl_tm1_X_FE_tm1_dm = infl_tm1_X_FE_tm1 - mean(infl_tm1_X_FE_tm1, na.rm=TRUE),
-    sd_infl_tm1_X_FE_tm1_dm = sd_infl_tm1_X_FE_tm1 - mean(sd_infl_tm1_X_FE_tm1, na.rm=TRUE)
+    sd_infl_tm1_X_FE_tm1_dm = sd_infl_tm1_X_FE_tm1 - mean(sd_infl_tm1_X_FE_tm1, na.rm=TRUE),
+    sigma_tilde_pi_sq = var(lag_exp_infl_dm, na.rm = TRUE),
+    sigma_tilde_fe_sq = var(FE_tm1_dm, na.rm = TRUE)
   ) %>%
   ungroup()
 
@@ -198,13 +214,46 @@ rm(non_NA)
 #### ANALYSIS ####
 splits = c("gender", "age", "quint", "educ") # potentially also country
 
+total_summary_table = data.frame(sigma_tilde_pi_sq=NA, sigma_tilde_fe_sq=NA, round_to_1=NA, round_to_2=NA, round_to_5=NA, round_to_10=NA, inconsistent_bins=NA)
+total_self_ass_att_table = matrix(NA, 5, 1)
+
 for (split in splits){
   if (split == "country") { split_labels = c("Austria", "Belgium", "Germany", "Greece", "Spain", "Finland", "France", "Ireland", "Italy", "Netherlands", "Portugal") }
   if (split == "gender") { split_labels = c("male", "female") }
   if (split == "age") { split_labels = c("18-34", "35-49", "50-70", "71plus") }
   if (split == "quint") { split_labels = c("0-20", "20-40", "40-60", "60-80", "80-100") }
-  if (split == "educ") { split_labels = c("lower secundary", "higher secundary", "higher education") }
+  if (split == "educ") { split_labels = c("lower secondary", "higher secondary", "higher education")  }
+  # 
+  # conduct_analysis(split, split_labels)
+  # 
+  # #### Check measurement error ####
+  # summary_table <- df %>%
+  #   group_by(!!sym(paste0(split, "_var"))) %>%
+  #   summarise(
+  #     sigma_tilde_pi_sq = mean(sigma_tilde_pi_sq, na.rm = TRUE),
+  #     sigma_tilde_fe_sq = mean(sigma_tilde_fe_sq, na.rm = TRUE),
+  #     round_to_1 = mean(round_to_1, na.rm = TRUE),
+  #     round_to_2 = mean(round_to_2, na.rm = TRUE),
+  #     round_to_5 = mean(round_to_5, na.rm = TRUE),
+  #     round_to_10 = mean(round_to_10, na.rm = TRUE),
+  #     inconsistent_bins = mean(inconsistent_bins, na.rm = TRUE)
+  #   ) %>%
+  #   select(-!!sym(paste0(split, "_var")))
+  # 
+  # summary_table <- round(summary_table, 2)
+  # rownames(summary_table) <- split_labels
+  # 
+  # total_summary_table = rbind(total_summary_table, summary_table)
   
-  conduct_analysis(split, split_labels)
+  #### Self assessed inflation attention ####
+  
+  tab <- table(df$self_assessed_att, df[[paste0(split, "_var")]])
+  tab <- round(prop.table(tab, margin = 2),2)
+  colnames(tab) <- split_labels
+  total_self_ass_att_table = cbind(total_self_ass_att_table, tab)
 }
 
+total_summary_table <- total_summary_table[-1,]
+
+total_self_ass_att_table <- total_self_ass_att_table[, -1]
+rownames(total_self_ass_att_table) <- c("almost no attention", "a little attention", "some attention", "much attention", "a great deal of attention")

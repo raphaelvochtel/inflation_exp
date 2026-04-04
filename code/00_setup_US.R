@@ -57,9 +57,8 @@ df_udf <- core %>%
     ),
     
     educ_var = case_when(
-      Q36 == 1              ~ 1, # lower secundary
-      Q36 == 2 | Q36 == 3   ~ 2, # higher secundary
-      Q36 %in% c(4,5,6,7,8) ~ 3, # higher education
+      Q36 %in% c(1,2,3)     ~ 1, # secondary education
+      Q36 %in% c(4,5,6,7,8) ~ 2, # higher education
       TRUE ~ NA_real_
     ),
     
@@ -239,12 +238,13 @@ df <- df %>%
     FE_tm1_dm = FE_tm1 - mean(FE_tm1, na.rm=TRUE),
     infl_tm1_X_lag_exp_infl_dm = infl_tm1_X_lag_exp_infl - mean(infl_tm1_X_lag_exp_infl, na.rm=TRUE),
     infl_tm1_X_FE_tm1_dm = infl_tm1_X_FE_tm1 - mean(infl_tm1_X_FE_tm1, na.rm=TRUE),
-    sd_infl_tm1_X_FE_tm1_dm = sd_infl_tm1_X_FE_tm1 - mean(sd_infl_tm1_X_FE_tm1, na.rm=TRUE)
+    sd_infl_tm1_X_FE_tm1_dm = sd_infl_tm1_X_FE_tm1 - mean(sd_infl_tm1_X_FE_tm1, na.rm=TRUE),
+    sigma_tilde_pi_sq = var(lag_exp_infl_dm, na.rm = TRUE),
+    sigma_tilde_fe_sq = var(FE_tm1_dm, na.rm = TRUE)
   ) %>%
   ungroup()
 
 rm(non_NA)
-
 
 
 #### ANALYSIS ####
@@ -255,7 +255,7 @@ for (split in splits){
   if (split == "gender") { split_labels = c("male", "female") }
   if (split == "age") { split_labels = c("18-34", "35-49", "50-70", "71plus") }
   # if (split == "quint") { split_labels = c("under 50k", "50k to 100k", "over 100k") }
-  if (split == "educ") { split_labels = c("lower secundary", "higher secundary", "higher education") }
+  if (split == "educ") { split_labels = c("at most secondary education", "higher education") }
   
   conduct_analysis(split, split_labels)
 }

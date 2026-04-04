@@ -178,6 +178,7 @@
       <li><a href="#s11">What happens to the measurement error after demeaning?</a></li>
       <li><a href="#s12">The within-covariance $c_W$ and the $c = 0$ approximation</a></li>
       <li><a href="#s13">Empirical counterparts and what to measure from the data</a></li>
+      <li><a href="#s13b">Small-$T$ bias: fewer observations per individual push $\hat\beta_1$, $\hat\beta_2$ toward zero</a></li>
     </ol>
     <h3 style="margin-top:0.9rem;">Extension: Cross-Group Differences</h3>
     <ol start="14">
@@ -195,14 +196,21 @@
     <h2>What are we estimating, and why is measurement error a problem?</h2>
     <p>The baseline regression is:</p>
     <div class="math-block">
-      $$\pi_{i,t+2|t} \;=\; \beta_i \;+\; \beta_1\,\underbrace{\pi_{i,t-1|t-3}}_{\text{lagged own forecast}} \;+\; \beta_2\underbrace{\bigl(\pi_{t-1} - \pi_{i,t-1|t-3}\bigr)}_{\text{lagged forecast error}} \;+\; u_{i,t}$$
+      $$\tilde\pi_{i,t+2|t} \;=\; \alpha_i \;+\; \beta_1\,\underbrace{\tilde\pi_{i,t-1|t-3}}_{\text{lagged own forecast}} \;+\; \beta_2\underbrace{\bigl(\pi_{t-1} - \tilde\pi_{i,t-1|t-3}\bigr)}_{\text{lagged forecast error}} \;+\; u_{i,t}$$
     </div>
     <p>The coefficient of interest is the <strong>attention parameter</strong>:</p>
     <div class="math-block">
       $$\gamma \;=\; \frac{\beta_2}{\beta_1}$$
     </div>
     <p>$\gamma < 1$ means households under-react to new information (they don't fully update). $\gamma > 1$ means over-reaction.</p>
-    <p>The problem: the household's own forecast $\pi_{i,t-1|t-3}$ is <em>self-reported</em>. Survey responses are noisy — people round numbers, anchor on round figures, or are inconsistent. This is classical measurement error, and it infects <em>both</em> regressors simultaneously, in an unusual way.</p>
+    <div class="box">
+      <div class="label">Structural interpretation from the Kalman filter model</div>
+      <p style="margin-top:0.3rem;">The regression is derived from a steady-state Kalman filter applied to an AR(1) inflation process with persistence $\rho_\pi$. Matching coefficients with the optimal updating equation pins down:</p>
+      $$\beta_1^* = \rho_\pi, \qquad \beta_2^* = \rho_\pi\gamma^*, \qquad \alpha_i = (1-\rho_\pi)\,\pi_{i,LR}$$
+      <p style="margin-top:0.5rem;">The fixed effect $\alpha_i$ absorbs household $i$'s individual long-run inflation belief $\pi_{i,LR}$, scaled by $(1-\rho_\pi)$. The slope on the lagged forecast is not a free parameter — it equals the inflation persistence $\rho_\pi$ — while the slope on the forecast error equals $\rho_\pi$ times true attention. The identification of $\gamma^* = \beta_2^*/\beta_1^*$ as a ratio therefore cancels $\rho_\pi$ and recovers pure attention.</p>
+      <p style="margin-top:0.5rem;">A useful implication for the bias analysis below: $\beta_2^* - \beta_1^* = \rho_\pi(\gamma^* - 1)$, so the key scalar $\lambda \equiv (\beta_2^* - \beta_1^*)\sigma_\xi^2/\Delta$ equals $\rho_\pi(\gamma^*-1)\sigma_\xi^2/\Delta$. Higher inflation persistence amplifies the bias in both $\hat\beta_1$ and $\hat\beta_2$.</p>
+    </div>
+    <p style="margin-top:0.8rem;">The problem: the household's own forecast $\tilde\pi_{i,t-1|t-3}$ is <em>self-reported</em>. Survey responses are noisy — people round numbers, anchor on round figures, or are inconsistent. This is classical measurement error, and it infects <em>both</em> regressors simultaneously, in an unusual way.</p>
   </div>
 
   <!-- STEP 2 -->
@@ -222,6 +230,39 @@
     <p>Similarly, the <em>future</em> forecast we put on the left-hand side is also measured with error:</p>
     <div class="math-block">
       $$\tilde{\pi}_{i,t+2|t} \;=\; \pi^*_{i,t+2|t} \;+\; \xi_{i,t}$$
+    </div>
+
+    <div class="intuition">
+      <div class="label">$\xi_{i,t}$ vs $\varepsilon_{i,t}$: two different types of noise</div>
+      <p style="margin-bottom:0.6rem;">The Kalman filter model contains a separate noise term $\varepsilon_{i,t}$, the noise in the household's signal $s_{i,t} = \pi_t + \varepsilon_{i,t}$. It is important not to confuse the two:</p>
+      <table style="margin: 0.3rem 0 0.6rem 0; font-size: 0.9rem;">
+        <tr>
+          <th></th>
+          <th>Signal noise $\varepsilon_{i,t}$</th>
+          <th>Reporting noise $\xi_{i,t}$</th>
+        </tr>
+        <tr>
+          <td><strong>What it is</strong></td>
+          <td>Noise in what the household observes about current inflation</td>
+          <td>Noise in what the household reports to the survey</td>
+        </tr>
+        <tr>
+          <td><strong>Part of the model?</strong></td>
+          <td>Yes — it is the source of inattention ($\gamma &lt; 1$)</td>
+          <td>No — it is a data-collection artefact</td>
+        </tr>
+        <tr>
+          <td><strong>Where it ends up</strong></td>
+          <td>In the structural error: $u_{i,t} = \rho_\pi\gamma^*\varepsilon_{i,t}$</td>
+          <td>In both regressors, with opposite signs</td>
+        </tr>
+        <tr>
+          <td><strong>Causes OLS bias?</strong></td>
+          <td>No — uncorrelated with the regressors under model assumptions</td>
+          <td>Yes — this is the entire focus of Steps 3–9</td>
+        </tr>
+      </table>
+      <p>The independence assumption $\xi_{i,t} \perp u_{i,t}$ therefore implicitly assumes that survey rounding and response noise are unrelated to the household's signal quality — a standard and reasonable baseline. Under this assumption the two noise processes are additively separable, and all OLS bias derives from $\xi_{i,t}$ alone.</p>
     </div>
   </div>
 
@@ -348,6 +389,7 @@
     <div class="math-block">
       $$\text{sign}(\lambda) = \text{sign}(\beta_2^* - \beta_1^*) = \text{sign}(\gamma^* - 1)$$
     </div>
+    <p>Using the model-implied values $\beta_1^* = \rho_\pi$ and $\beta_2^* = \rho_\pi\gamma^*$, this simplifies to $\lambda = \rho_\pi(\gamma^*-1)\sigma_\xi^2/\Delta$. The bias therefore grows with inflation persistence $\rho_\pi$: in environments where inflation is highly persistent, the same amount of survey noise causes a larger distortion in $\hat\gamma$.</p>
 
     <div class="result">
       <div class="label">Main Result — bias always pushes $\hat{\gamma}$ toward 1</div>
@@ -527,6 +569,30 @@
         </tr>
       </table>
     </div>
+  </div>
+
+  <!-- STEP 14 (small T) -->
+  <div class="step" id="s13b">
+    <div class="step-label">Step 14</div>
+    <h2>Small-$T$ bias: why fewer observations per individual push $\hat\beta_1$ and $\hat\beta_2$ toward zero</h2>
+    <p>The analysis above assumes $T_i$ (observations per individual) is large enough that the within-estimator is consistent. With small $T_i$ a separate, additional bias appears — the <strong>incidental parameters bias</strong> (Nickell 1981) — that pushes both slope coefficients toward zero regardless of measurement error.</p>
+
+    <p><strong>The mechanism.</strong> The within-estimator removes fixed effects by subtracting each individual's sample mean. With small $T_i$, this sample mean is estimated from very few observations and is therefore noisy:</p>
+    <div class="math-block">
+      $$\bar{\tilde{\pi}}_{i,\cdot} = \underbrace{\bar{\pi}^*_{i,\cdot} + \alpha_i}_{\text{target}} \;+\; \underbrace{\bar{u}_{i,\cdot} + \bar{\xi}_{i,\cdot}}_{\text{estimation noise}, \; O(1/\sqrt{T_i})}$$
+    </div>
+    <p>Subtracting this noisy mean from both sides of the regression creates a mechanical correlation between the within-demeaned regressors and the within-demeaned errors. In particular, $\bar{u}_{i,\cdot}$ appears (with opposite sign) in the demeaned dependent variable <em>and</em> is correlated with the regressors through the model dynamics. This endogeneity is of order $1/T_i$ and does not vanish unless $T_i \to \infty$.</p>
+
+    <div class="intuition">
+      <div class="label">Why the bias goes toward zero specifically</div>
+      The mechanical correlation between demeaned regressors and the demeaned error is negative for slope coefficients in this type of model — the demeaning operation effectively "over-controls," removing not only the individual fixed effect but part of the true signal. Both $\hat\beta_1$ and $\hat\beta_2$ are therefore pulled toward zero, with the bias proportional to $1/T_i$. With very few observations per person, this can be severe.
+    </div>
+
+    <p><strong>Relationship to the measurement error bias.</strong> Note that this small-$T$ bias operates through a completely different channel from the measurement error bias in Steps 4–8. Somewhat counterintuitively, the measurement error contribution to the noise actually <em>decreases</em> with smaller $T_i$: after demeaning, $\text{Var}_W(\xi_{i,t}) = \sigma_\xi^2(1 - 1/T_i)$, which shrinks toward zero as $T_i \to 1$. So measurement error is not what drives the attenuation at small $T_i$. Rather, it is the noisy estimation of the individual means that introduces a spurious negative correlation between regressors and errors. The two biases are additive: the total bias in $\hat\beta_1$ and $\hat\beta_2$ combines the measurement error term (Steps 5–6) and the small-$T$ incidental-parameters term:</p>
+    <div class="math-block">
+      $$\text{Bias}(\hat\beta) \;=\; \underbrace{\Sigma_{XX}^{-1}\,Q_{X\varepsilon}}_{\text{measurement error bias}} \;+\; \underbrace{O(1/T_i)}_{\text{small-}T\text{ bias}} $$
+    </div>
+    <p>Both terms push $\hat\beta_1$ and $\hat\beta_2$ — and therefore also $\hat\gamma$ — away from their true values. When $T_i$ is small (as is common in consumer expectation surveys where individuals are only tracked for a few waves), the small-$T$ term can dominate. Standard remedies include using longer panel windows, applying Anderson-Hsiao or Arellano-Bond GMM estimators, or applying analytical bias corrections of order $1/T$.</p>
   </div>
 
   <hr/>

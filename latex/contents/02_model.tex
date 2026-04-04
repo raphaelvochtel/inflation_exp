@@ -1,46 +1,59 @@
 \section{Model}\label{sec:model}
 Before we start, note that for easier notaton we use $\pi_{t+1|t}:=E_t\pi_{t+1}$.
 
-We as the statisticians assume ex-ante that household $i$ believes inflation to follow an AR(1)-process
-\begin{equation}
-    \pi_t=(1-\rho_\pi)\pi_{LR}+\rho_\pi \pi_{t-1}+\nu_t,
+
+We as the statisticians assume ex-ante that households perceive inflation to follow an AR(1)-process,
+\begin{equation}\label{eq:AR1_process}
+    \pi_{i,t}=(1-\rho_\pi)\pi_{i,LR}+\rho_\pi \pi_{i,t-1}+\nu_t,
 \end{equation}
-where $\pi_{LR}$ is the long-run mean inflation and $\rho_\pi$ the assumed persistence of inflation. Households can observe signals about inflation of the form:
-\begin{equation}
-    s_{i,t}=\pi_t+\varepsilon_{i,t}
-    \nonumber
+where $\pi_{i,LR}$ is the long-run mean inflation, $\pi_{i,t}$ the inflation in $i$'s country or region, $\rho_\pi$ the assumed persistence of inflation and $\nu_t$ a mean-zero structural inflation shock. Households can not observe inflation directly but receive noisy signals of the form:
+\begin{equation}\label{eq:signal_eq}
+    s_{i,t}=\pi_{i,t}+\varepsilon_{i,t},
 \end{equation}
-% add here the assumed distribution of the error terms and that it is a linear-Gaussian state-space model
-The (steady state) Kalman filter then implies optimal updating according to:
+where $\varepsilon_{i,t}\overset{iid.}\sim N(0,\sigma_\varepsilon^2)$ is independent of $\nu_t$. Optimal updating for this linear Gaussian state-space model is given by the (steady state) Kalman filter.
+
+The household is in period $t$ and forms expectations about $\pi_{i,t+1}$. To do so, he first has to "determine" the current inflation $\pi_{t}$ which he can also not directly observe. Instead it is given by his posterior belief:
+\begin{equation}\label{eq:posterior_current_inflation}
+    \pi_{i,t|t}=\pi_{i,t|t-1} + \gamma (s_{i,t}-\pi_{i,t|t-1}),
+\end{equation}
+where $\gamma \in (0,1)$ denotes the steady-state Kalman gain our in our case the measure of inflation attention. If for example the household observes an inflation surprise ($s_{i,t}>\pi_{i,t|t-1}$) the household will adjust his posterior belief about current inflation upwards. However, he might not adjust by the full difference as the upward surprise could also be caused by noise. If $\gamma=1$ the household fully updates his believe of where inflation is. On the other hand, if $\gamma=0$ the household is completely inattentive.
+
+The household then forms a prior belief about $\pi_{i,t+1}$ using the AR(1)-process (\ref{eq:AR1_process}), the posterior belief about $\pi_{i,t}$ (\ref{eq:posterior_current_inflation}) and the signal-equation (\ref{eq:signal_eq}):
+\begin{align}
+    \pi_{i,t+1|t} 
+    &= (1-\rho_\pi)\pi_{i,LR}+\rho_\pi \pi_{i,t|t}\nonumber\\
+    &= (1-\rho_\pi)\pi_{i,LR}+\rho_\pi (\pi_{i,t|t-1} + \gamma (s_{i,t}-\pi_{i,t|t-1}))\nonumber\\
+    &= (1-\rho_\pi)\pi_{i,LR}+\rho_\pi \pi_{i,t|t-1} + \rho_\pi \gamma (\pi_{i,t}-\pi_{i,t|t-1}) + \rho_\pi\gamma\varepsilon_{i,t},\nonumber
+\end{align}
+which yields the updating equation used throughout the paper:
 \begin{equation}\label{eq:kalman_updating}
-    \pi_{i,t+1|t} = (1-\rho_\pi)\pi_{i,LR}+\rho_\pi \pi_{i,t|t-1}+\rho_\pi \gamma(\pi_t-\pi_{i,t|t-1})+u_{i,t},
+    \pi_{i,t+1|t} = (1-\rho_\pi)\pi_{i,LR}+\rho_\pi \pi_{i,t|t-1} + \rho_\pi \gamma (\pi_{i,t}-\pi_{i,t|t-1}) + u_{i,t}
 \end{equation}
-where $u_{i,t}=\rho_\pi \gamma\varepsilon_{i,t}$. The attention $\gamma$ decides how much weight a household puts on forecast errors $\pi_t-\pi_{i,t|t-1}$ relative to just holding onto prior beliefs. Furthermore, we assume that the $i$'s long-run mean inflation is constant over time.
+This expression shows that expectations evolve as a combination of (i) mean reversion, (ii) persistence in prior beliefs, and (iii) a response to forecast errors scaled by the Kalman gain/ inflation attention. The structural error $u_{i,t}$ is just a scaled version of the signal noise $\varepsilon_{i,t}$.
 
 \textbf{Baseline Model} \quad Given equation (\ref{eq:kalman_updating}) we can estimate by OLS a model of the form:
 \begin{equation}\label{eq:baseline_model}
-    \pi_{i,t+1|t} = \alpha_i+\beta_1 \pi_{i,t|t-1}+\beta_2(\pi_t-\pi_{i,t|t-1})+u_{i,t},
+    \pi_{i,t+1|t} = \alpha_i+\beta_1 \pi_{i,t|t-1}+\beta_2(\pi_{i,t}-\pi_{i,t|t-1})+u_{i,t},
 \end{equation}
-such that we can derive $\hat\gamma=\hat\beta_2/\hat\beta_1$. Evidently, this implies that attention is constant over time and not affected by inflation itself.
+with the model counterparts: $\alpha_i\hat= (1-\rho_\pi)\pi_{i,LR}$, $\beta_1\hat=\rho_\pi$ and $\beta_2\hat = \rho_\pi\gamma$. We can compute attention by $\hat\gamma=\hat\beta_2/\hat\beta_1$. Evidently, the baseline model implies that attention is constant and not affected by inflation itself.
 
-\textbf{Linear-Attention Model} \quad Here we deviate by allowing attention to change (linearly) with inflation. To do so we estimate the following model:
+\textbf{Linear-Attention Model} \quad Here, we deviate by allowing attention to change (linearly) with inflation. To do so we estimate the following model:
 \begin{equation}\label{eq:baseline_wrch}
 \begin{split}
-    \pi_{i,t+1|t} &= \alpha_i+\beta_1 \pi_{i,t|t-1}+\beta_2(\pi_t-\pi_{i,t|t-1})+ \beta_3\pi_t\cdot (\pi_t-\pi_{i,t|t-1}) + u_{i,t} \\
-    &=\alpha_i+\beta_1 \pi_{i,t|t-1}+(\beta_2+\beta_3\pi_t)(\pi_t-\pi_{i,t|t-1}) + u_{i,t}
+    \pi_{i,t+1|t} &= \alpha_i+\beta_1 \pi_{i,t|t-1}+\beta_2(\pi_t-\pi_{i,t|t-1})+ \beta_3\pi_{i,t}\cdot (\pi_{i,t}-\pi_{i,t|t-1}) + u_{i,t} \\
+    &=\alpha_i+\beta_1 \pi_{i,t|t-1}+(\beta_2+\beta_3\pi_{i,t})(\pi_{i,t}-\pi_{i,t|t-1}) + u_{i,t}
 \end{split}
 \end{equation}
-Now, attention $\gamma$ is given by $\hat\gamma(\pi_t)=\frac{\hat\beta_2}{\hat\beta_1}+\frac{\hat\beta_3}{\hat\beta_1}\pi_t$. Generally, it is of course possible to introduce interactions for both, the forecast error and the lagged forecast. However, this would yield a highly non-linear dependency of $\gamma$ from $\pi_t$ whereas with the chosen specification we always have linear dependencies. 
+Now, attention $\gamma$ is given by $\hat\gamma(\pi_t)=\frac{\hat\beta_2}{\hat\beta_1}+\frac{\hat\beta_3}{\hat\beta_1}\pi_t$. Generally, it is of course possible to introduce even more interactions (for example with realized growth or unemployment). However, XXXX
 
-\textbf{Group-Difference Model} \quad To investigate the main question of whether there are differences in attention across $G$ groups we extend the previous two models by estimating group specific $\gamma^g$s (and slopes).
+\textbf{Group-Difference Model} \quad To investigate the main question, whether there are differences in attention across groups, we extend the previous two models by estimating group specific $\gamma^g$s (and slopes).
 \begin{equation}\label{eq:group_differences}
-    \pi_{i,t+1} = \alpha_i + \sum_{g=1}^G\mathbb{1}_{\{g_i=g\}} \cdot \left[\beta_1^g \pi_{i,t|t-1} + \beta_2^g (\pi_t - \pi_{i,t|t-1})\right] + u_{i,t}
+    \pi_{i,t+1|t} = \alpha_i + \sum_{g\in G}\mathbb{1}_{\{g_i=g\}} \cdot \left[\beta_1^g \pi_{i,t|t-1} + \beta_2^g (\pi_t - \pi_{i,t|t-1})\right] + u_{i,t}
 \end{equation}
-Attention for group $g$ is then given by $\gamma^g=\frac{\hat\beta_2^g}{\hat\beta_1^g}$. Because groups are mutually exclusive and exhaustive (meaning that each respondent belongs to one and only one group) this approach is equivalent to estimating separate models for each group.
+Attention for group $g$ is then given by $\hat\gamma^g=\frac{\hat\beta_2^g}{\hat\beta_1^g}$. Because groups are mutually exclusive and exhaustive (meaning that each respondent belongs to one and only one group) this approach is equivalent to estimating separate models for each group.
 
-Before we move on to the data section, let's briefly motivate why we estimate the models with individual fixed effects. The identification idea is that we want to measure how a given individual updates their expectations in response to the forecast error they personally made — not whether people who tend
-to make large forecast errors also tend to revise more. Without individual fixed effects, the between-individual variation would contaminate the estimate.
+Before we move on to the data section, let's briefly motivate why we estimate the models with individual fixed effects. The whole goal of this paper is to measure how a given individual updates their expectations in response to the forecast error they personally made — not whether people who tend to make large forecast errors also tend to revise more. Without individual fixed effects, the between-individual variation would contaminate the estimate.
 
-To illustrate this take as given that women have higher inflation expectations than men (malmedier XXX). This implies that women have both persistently higher $\pi_{t+1|t}$ and higher forecast errors $FE_{t-1}$. If we run a regression without individual fixed effects, we would find a strong positive correlation between forecast errors and future expectations leading to higher $\gamma$-estimate. However, as this simply reflects persistent heterogeneity in bias it has nothing to do with attention. The individual fixed effects remove this
+To illustrate this take as given that women have higher inflation expectations than men (malmedier XXX). This implies that women have persistently higher $\pi_{t+1|t}$ and higher forecast errors $FE_{t-1}$. If we run a regression without individual fixed effects, we would find a strong positive correlation between forecast errors and future expectations leading to a higher $\hat\gamma$. However, as this simply reflects persistent heterogeneity in bias it has nothing to do with attention. The individual fixed effects remove this
 confound by restricting identification to within-individual variation over time:
 did \emph{this person} revise more in periods when their own forecast error was larger?

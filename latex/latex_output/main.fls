@@ -315,13 +315,13 @@ INPUT /usr/local/texlive/2026basic/texmf-dist/fonts/tfm/public/amsfonts/symbols/
 INPUT /usr/local/texlive/2026basic/texmf-dist/fonts/enc/dvips/lm/lm-mathit.enc
 INPUT /usr/local/texlive/2026basic/texmf-dist/fonts/enc/dvips/lm/lm-rm.enc
 INPUT /usr/local/texlive/2026basic/texmf-dist/fonts/enc/dvips/lm/lm-mathsy.enc
+INPUT /usr/local/texlive/2026basic/texmf-dist/fonts/enc/dvips/lm/lm-mathex.enc
 INPUT /usr/local/texlive/2026basic/texmf-dist/fonts/tfm/public/lm/ec-lmri12.tfm
 INPUT ./contents/03_data.tex
 INPUT ./contents/03_data.tex
 INPUT ./contents/03_data.tex
 INPUT ./contents/03_data.tex
 INPUT contents/03_data.tex
-INPUT /usr/local/texlive/2026basic/texmf-dist/fonts/enc/dvips/lm/lm-mathex.enc
 INPUT /usr/local/texlive/2026basic/texmf-dist/fonts/tfm/public/lm/ec-lmr8.tfm
 INPUT ./contents/04_estimation.tex
 INPUT ./contents/04_estimation.tex

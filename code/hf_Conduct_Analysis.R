@@ -3,7 +3,7 @@ conduct_analysis <- function(split, split_labels){
   N <- length(split_labels)
   splits <- 1:length(split_labels)
   
-  #### Build results matrix ####
+  ##### Build results matrix #####
   
   rn <- c(
     paste0("$\\gamma_\\text{",      split_labels, "}$"),
@@ -21,7 +21,7 @@ conduct_analysis <- function(split, split_labels){
   results <- matrix(NA, length(rn), length(cn), dimnames = list(rn, cn))
   
   
-  #### Helper: joint Wald chi-squared test ####
+  ##### Helper: joint Wald chi-squared test #####
   
   wald_test <- function(H_fun, beta, V) {
     J     <- jacobian(H_fun, beta)
@@ -33,7 +33,7 @@ conduct_analysis <- function(split, split_labels){
   }
   
   
-  #### Mutate interaction variables ####
+  ##### Mutate interaction variables #####
   
   df_split <- df
   
@@ -49,7 +49,7 @@ conduct_analysis <- function(split, split_labels){
   }
   
   
-  #### Observation counts ####
+  ##### Observation counts #####
   
   results[paste0("$n_\\text{",   split_labels, "}$"), "const"] <- sapply(split_labels, function(lbl) sum(df_split[[paste0("d_", lbl)]]))
   results[paste0("$\\text{individuals}_\\text{", split_labels, "}$"), "const"] <- sapply(split_labels, function(lbl) length(unique(df_split$a0010[df_split[[paste0("d_", lbl)]] == 1])))
@@ -57,7 +57,7 @@ conduct_analysis <- function(split, split_labels){
   results[, "wrch"]        <- results[, "const"]
   
   
-  #### const ####
+  ##### const #####
   terms <- unlist(lapply(split_labels, function(lbl)
     c(paste0("`lag_exp_infl_dm_", lbl, "`"),
       paste0("`FE_tm1_dm_", lbl, "`"))))
@@ -84,7 +84,7 @@ conduct_analysis <- function(split, split_labels){
   results["$SSR$",                                       "const"] <- SSR
   
   
-  #### wrch ####
+  ##### wrch #####
   
   mean_infl_tm1 <- mean(cpi_data$infl_tm1[cpi_data$a0020 == "compl"])
   
@@ -126,7 +126,7 @@ conduct_analysis <- function(split, split_labels){
   
   
   
-  #### make tex. table ####
+  ##### make tex. table #####
   
   make_tex_table(results, file = paste0(base_output_path, "/", split, ".tex"))
   

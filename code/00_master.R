@@ -66,9 +66,6 @@ library(numDeriv)
 
 
 #### Load helper functions ####
-source(paste0(my_dir,'/code/hf_Weighted_Percentile.R') )
-source(paste0(my_dir,'/code/hf_Interpolated_Percentile.R') )
-
 source(paste0(my_dir,'/code/hf_Bring_to_QoQ.R') )
 source(paste0(my_dir,'/code/hf_Conduct_Analysis.R'))
 source(paste0(my_dir,'/code/hf_Make_Tex_Table.R'))
@@ -81,4 +78,4 @@ winsor_upper <-  50   # annual %, upper bound for exp_infl_1y_pf
 
 swing_threshold <- 20 # annual %, max allowed consecutive-month change in exp_infl_1y_pf per individual
 
-min_obs_fe <- 6       # min observations per individual required for FE demeaning
+min_obs_fe <- 9       # min observations per individual required for FE demeaning
