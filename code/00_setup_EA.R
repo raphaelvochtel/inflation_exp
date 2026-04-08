@@ -36,14 +36,19 @@ df_udf <- core %>%
     quint_var = b7040_quintile,
     exp_infl_1y_pf = c1120, # from wave 1 onward
     exp_infl_3y_pf = c1220, # from wave 1 onward
-    exp_infl_5y_pf = e2020, # from wave 32 onward
-    self_assessed_att = x8110 # only in wave 60
+    exp_infl_5y_pf = e2020 # from wave 32 onward
   ) %>%
   select(
     a0010, a0020, a0030, wgt, age_var, quint_var, country_var,
     exp_infl_1y_pf, exp_infl_3y_pf, exp_infl_5y_pf,
-    contains("round_to"), inconsistent_bins,
-    self_assessed_att
+    contains("round_to"), inconsistent_bins
+  )
+
+df_udf <- df_udf %>%
+  group_by(a0010) %>%
+  arrange(a0030) %>%
+  mutate(
+    tenure = row_number()
   )
 
 # background module
@@ -70,6 +75,14 @@ rec_backg <- rec_backg %>%
   ) %>%
   select(a0010, quiz_score, gender_var, educ_var)
 
+# topical CB survey
+top_cb <- read.csv(file.path(input_data_path, "ecb.CES_modules_topical_cb.en.csv"))
+
+top_cb <- top_cb %>%
+  rename(self_assessed_att = x8110) %>% # available in waves 44 56 68
+  select(
+    a0010, a0030, self_assessed_att
+  )
 
 
 #### Load CPI Date ####
@@ -114,7 +127,10 @@ cpi_data <- cpi_data %>%
 #### combine to one df ####
 df <- df_udf %>%
   left_join(rec_backg, by = c("a0010")) %>%
+  left_join(top_cb, by = c("a0010", "a0030")) %>%
   left_join(cpi_data, by = c("a0020", "a0030"))
+
+rm(df_udf, top_cb, rec_backg)
 
 
 
@@ -138,6 +154,8 @@ df <- df %>%
     infl_tm1_X_FE_tm1 = infl_tm1 * FE_tm1,
     
     sd_infl_tm1_X_FE_tm1 = sd_infl_tm1 * FE_tm1,
+    
+    tenure_X_FE_tm1 = tenure * FE_tm1
   ) %>%
   filter(!any(swing > swing_threshold, na.rm = TRUE)) %>% # filter out individuals with too big swings
   ungroup()
@@ -202,8 +220,11 @@ df <- df %>%
     infl_tm1_X_lag_exp_infl_dm = infl_tm1_X_lag_exp_infl - mean(infl_tm1_X_lag_exp_infl, na.rm=TRUE),
     infl_tm1_X_FE_tm1_dm = infl_tm1_X_FE_tm1 - mean(infl_tm1_X_FE_tm1, na.rm=TRUE),
     sd_infl_tm1_X_FE_tm1_dm = sd_infl_tm1_X_FE_tm1 - mean(sd_infl_tm1_X_FE_tm1, na.rm=TRUE),
+    tenure_X_FE_tm1_dm = tenure_X_FE_tm1 - mean(tenure_X_FE_tm1, na.rm=TRUE),
     sigma_tilde_pi_sq = var(lag_exp_infl_dm, na.rm = TRUE),
-    sigma_tilde_fe_sq = var(FE_tm1_dm, na.rm = TRUE)
+    sigma_tilde_fe_sq = var(FE_tm1_dm, na.rm = TRUE),
+    cov_tilde_pi_tilde_fe = cov(lag_exp_infl_dm, FE_tm1_dm),
+    Delta = sigma_tilde_pi_sq * sigma_tilde_fe_sq - cov_tilde_pi_tilde_fe^2
   ) %>%
   ungroup()
 
@@ -212,48 +233,120 @@ rm(non_NA)
 
 
 #### ANALYSIS ####
-splits = c("gender", "age", "quint", "educ") # potentially also country
 
-total_summary_table = data.frame(sigma_tilde_pi_sq=NA, sigma_tilde_fe_sq=NA, round_to_1=NA, round_to_2=NA, round_to_5=NA, round_to_10=NA, inconsistent_bins=NA)
-total_self_ass_att_table = matrix(NA, 5, 1)
+splits = c("gender", "age", "quint", "educ")
+
+desc_stats_table = data.frame(sigma_tilde_pi_sq=NA, sigma_tilde_fe_sq=NA, cov_tilde_pi_tilde_fe=NA, Delta=NA,
+                              empty_col=NA, round_to_1=NA, round_to_2=NA, round_to_5=NA, round_to_10=NA)
+
+est_stats_table = data.frame(
+  label=character(), split=character(), is_first=logical(),
+  gamma_const=numeric(), se_gamma_const=numeric(), p_gamma_const=numeric(),
+  gamma_wrch=numeric(), se_gamma_wrch=numeric(), p_gamma_wrch=numeric(),
+  slope_wrch=numeric(), se_slope_wrch=numeric(), p_slope_wrch=numeric(),
+  n=numeric(), individuals=numeric(),
+  stringsAsFactors=FALSE
+)
+
+ord_stats_table = data.frame(
+  label=character(), split=character(), is_first=logical(), is_ref=logical(),
+  beta=numeric(), se_beta=numeric(),
+  ame_1=numeric(), ame_2=numeric(), ame_3=numeric(),
+  ame_4=numeric(), ame_5=numeric(),
+  n=numeric(),
+  stringsAsFactors=FALSE
+)
 
 for (split in splits){
-  if (split == "country") { split_labels = c("Austria", "Belgium", "Germany", "Greece", "Spain", "Finland", "France", "Ireland", "Italy", "Netherlands", "Portugal") }
   if (split == "gender") { split_labels = c("male", "female") }
-  if (split == "age") { split_labels = c("18-34", "35-49", "50-70", "71plus") }
-  if (split == "quint") { split_labels = c("0-20", "20-40", "40-60", "60-80", "80-100") }
+  if (split == "age") { split_labels = c("18-34", "35-49", "50-70", "71 plus") }
+  if (split == "quint") { split_labels = c("Q1", "Q2", "Q3", "Q4", "Q5") }
   if (split == "educ") { split_labels = c("lower secondary", "higher secondary", "higher education")  }
-  # 
-  # conduct_analysis(split, split_labels)
-  # 
-  # #### Check measurement error ####
-  # summary_table <- df %>%
-  #   group_by(!!sym(paste0(split, "_var"))) %>%
-  #   summarise(
-  #     sigma_tilde_pi_sq = mean(sigma_tilde_pi_sq, na.rm = TRUE),
-  #     sigma_tilde_fe_sq = mean(sigma_tilde_fe_sq, na.rm = TRUE),
-  #     round_to_1 = mean(round_to_1, na.rm = TRUE),
-  #     round_to_2 = mean(round_to_2, na.rm = TRUE),
-  #     round_to_5 = mean(round_to_5, na.rm = TRUE),
-  #     round_to_10 = mean(round_to_10, na.rm = TRUE),
-  #     inconsistent_bins = mean(inconsistent_bins, na.rm = TRUE)
-  #   ) %>%
-  #   select(-!!sym(paste0(split, "_var")))
-  # 
-  # summary_table <- round(summary_table, 2)
-  # rownames(summary_table) <- split_labels
-  # 
-  # total_summary_table = rbind(total_summary_table, summary_table)
+
+  #### main estimates ####
+  results_split = conduct_analysis(split, split_labels)
+  for (i in seq_along(split_labels)) {
+    lbl = split_labels[i]
+    new_row = data.frame(
+      label          = lbl,
+      split          = split,
+      is_first       = (i == 1),
+      gamma_const    = as.numeric(results_split[paste0("$\\gamma_\\text{", lbl, "}$"), "const"]),
+      se_gamma_const = as.numeric(results_split[paste0("se_$\\gamma_\\text{", lbl, "}$"), "const"]),
+      p_gamma_const  = if (i == 1) as.numeric(results_split["p: all $\\gamma$ equal", "const"]) else NA_real_,
+      gamma_wrch     = as.numeric(results_split[paste0("$\\gamma_\\text{", lbl, "}$"), "wrch"]),
+      se_gamma_wrch  = as.numeric(results_split[paste0("se_$\\gamma_\\text{", lbl, "}$"), "wrch"]),
+      p_gamma_wrch   = if (i == 1) as.numeric(results_split["p: all $\\gamma$ equal", "wrch"]) else NA_real_,
+      slope_wrch     = as.numeric(results_split[paste0("$\\text{slope}_\\text{", lbl, "}$"), "wrch"]),
+      se_slope_wrch  = as.numeric(results_split[paste0("se_$\\text{slope}_\\text{", lbl, "}$"), "wrch"]),
+      p_slope_wrch   = if (i == 1) as.numeric(results_split["p: all slopes equal", "wrch"]) else NA_real_,
+      n              = as.numeric(results_split[paste0("$n_\\text{", lbl, "}$"), "const"]),
+      individuals    = as.numeric(results_split[paste0("$\\text{individuals}_\\text{", lbl, "}$"), "const"]),
+      stringsAsFactors = FALSE
+    )
+    est_stats_table = rbind(est_stats_table, new_row)
+  }
+
   
-  #### Self assessed inflation attention ####
+  #### self assessed attention ####
+  results_ord <- conduct_ordinal_analysis(split, split_labels)
+  for (lbl in split_labels) {
+    is_ref  <- (lbl == split_labels[1])
+    new_row <- data.frame(
+      label    = lbl,
+      split    = split,
+      is_first = (lbl == split_labels[1]),
+      is_ref   = is_ref,
+      beta     = if (!is_ref) results_ord$betas[[lbl]]   else NA_real_,
+      se_beta  = if (!is_ref) results_ord$ses[[lbl]]     else NA_real_,
+      ame_1    = if (!is_ref) results_ord$ames[[lbl]][1] else NA_real_,
+      ame_2    = if (!is_ref) results_ord$ames[[lbl]][2] else NA_real_,
+      ame_3    = if (!is_ref) results_ord$ames[[lbl]][3] else NA_real_,
+      ame_4    = if (!is_ref) results_ord$ames[[lbl]][4] else NA_real_,
+      ame_5    = if (!is_ref) results_ord$ames[[lbl]][5] else NA_real_,
+      n        = results_ord$n[[lbl]],
+      stringsAsFactors = FALSE
+    )
+    ord_stats_table <- rbind(ord_stats_table, new_row)
+  }
   
-  tab <- table(df$self_assessed_att, df[[paste0(split, "_var")]])
-  tab <- round(prop.table(tab, margin = 2),2)
-  colnames(tab) <- split_labels
-  total_self_ass_att_table = cbind(total_self_ass_att_table, tab)
+  
+  #### measurement error descriptive stats ####
+  summary_table <- df %>%
+    group_by(!!sym(paste0(split, "_var"))) %>%
+    summarise(
+      sigma_tilde_pi_sq = mean(sigma_tilde_pi_sq, na.rm = TRUE),
+      sigma_tilde_fe_sq = mean(sigma_tilde_fe_sq, na.rm = TRUE),
+      cov_tilde_pi_tilde_fe = mean(cov_tilde_pi_tilde_fe, na.rm = TRUE),
+      Delta = mean(Delta, na.rm = TRUE),
+      empty_col = NA,
+      round_to_1 = mean(round_to_1, na.rm = TRUE),
+      round_to_2 = mean(round_to_2, na.rm = TRUE),
+      round_to_5 = mean(round_to_5, na.rm = TRUE),
+      round_to_10 = mean(round_to_10, na.rm = TRUE)
+    ) %>%
+    select(-!!sym(paste0(split, "_var")))
+
+  summary_table <- round(summary_table, 2)
+  rownames(summary_table) <- split_labels
+
+  desc_stats_table = rbind(desc_stats_table, summary_table)
+
 }
 
-total_summary_table <- total_summary_table[-1,]
+make_main_tex_table(
+  est_stats_table,
+  file = file.path(base_output_path, "main_estimates.tex")
+)
 
-total_self_ass_att_table <- total_self_ass_att_table[, -1]
-rownames(total_self_ass_att_table) <- c("almost no attention", "a little attention", "some attention", "much attention", "a great deal of attention")
+make_desc_stats_tex_table(
+  desc_stats_table,
+  est_stats_table,
+  file = file.path(base_output_path, "descriptive_stat_for_estimation.tex")
+)
+
+make_ordinal_tex_table(
+  ord_stats_table,
+  file = file.path(base_output_path, "self_reported_attention.tex")
+)
+

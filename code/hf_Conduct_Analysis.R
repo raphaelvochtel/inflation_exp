@@ -13,8 +13,7 @@ conduct_analysis <- function(split, split_labels){
     paste0("se_$\\text{slope}_\\text{", split_labels, "}$"),
     "p: all slopes equal",
     paste0("$n_\\text{",   split_labels, "}$"),
-    paste0("$\\text{individuals}_\\text{", split_labels, "}$"),
-    "$SSR$"
+    paste0("$\\text{individuals}_\\text{", split_labels, "}$")
   )
   cn <- c("const", "wrch")
   
@@ -63,7 +62,6 @@ conduct_analysis <- function(split, split_labels){
       paste0("`FE_tm1_dm_", lbl, "`"))))
   
   m    <- lm(as.formula(paste("exp_infl_dm ~ 0 +", paste(terms, collapse = " + "))), data = df_split)
-  SSR  <- sum(resid(m)^2)
   beta <- m$coefficients
   V    <- vcovCL(m, cluster = ~ a0010)
   
@@ -81,8 +79,7 @@ conduct_analysis <- function(split, split_labels){
   results[paste0("$\\gamma_\\text{",      split_labels, "}$"), "const"] <- attn
   results[paste0("se_$\\gamma_\\text{",   split_labels, "}$"), "const"] <- se_attn
   results["p: all $\\gamma$ equal",                      "const"] <- p_val
-  results["$SSR$",                                       "const"] <- SSR
-  
+
   
   ##### wrch #####
   
@@ -94,7 +91,6 @@ conduct_analysis <- function(split, split_labels){
       paste0("`infl_tm1_X_FE_tm1_dm_", lbl, "`"))))
   
   m    <- lm(as.formula(paste("exp_infl_dm ~ 0 +", paste(terms, collapse = " + "))), data = df_split)
-  SSR  <- sum(resid(m)^2)
   beta <- m$coefficients
   V    <- vcovCL(m, cluster = ~ a0010)
   
@@ -116,18 +112,52 @@ conduct_analysis <- function(split, split_labels){
   p_val_attn  <- wald_test(H_fun_attn,  beta, V)
   p_val_slope <- wald_test(H_fun_slope, beta, V)
   
-  results[paste0("$\\gamma_\\text{",      split_labels, "}$"), "wrch"] <- attn
-  results[paste0("se_$\\gamma_\\text{",   split_labels, "}$"), "wrch"] <- se_attn
+  results[paste0("$\\gamma_\\text{",      split_labels, "}$"),     "wrch"] <- attn
+  results[paste0("se_$\\gamma_\\text{",   split_labels, "}$"),     "wrch"] <- se_attn
   results[paste0("$\\text{slope}_\\text{",    split_labels, "}$"), "wrch"] <- slope
   results[paste0("se_$\\text{slope}_\\text{", split_labels, "}$"), "wrch"] <- se_slope
-  results["p: all $\\gamma$ equal",                      "wrch"] <- p_val_attn
-  results["p: all slopes equal",                         "wrch"] <- p_val_slope
-  results["$SSR$",                                       "wrch"] <- SSR
-  
-  
-  
-  ##### make tex. table #####
-  
-  make_tex_table(results, file = paste0(base_output_path, "/", split, ".tex"))
-  
+  results["p: all $\\gamma$ equal",                                "wrch"] <- p_val_attn
+  results["p: all slopes equal",                                   "wrch"] <- p_val_slope
+
+  return(results)
+}
+
+
+conduct_ordinal_analysis <- function(split, split_labels) {
+  N         <- length(split_labels)
+  ref_label <- split_labels[1]
+  non_ref   <- split_labels[-1]
+
+  df_ord <- df %>%
+    filter(a0030 %in% c(44L, 56L, 68L), !is.na(self_assessed_att),
+           !is.na(!!sym(paste0(split, "_var"))))
+
+  df_ord$att_factor <- factor(df_ord$self_assessed_att, levels = 1:5, ordered = TRUE)
+  df_ord$grp <- factor(df_ord[[paste0(split, "_var")]], levels = seq_len(N),
+                       labels = split_labels)
+  df_ord$grp <- relevel(df_ord$grp, ref = ref_label)
+
+  m <- MASS::polr(att_factor ~ grp, data = df_ord, Hess = TRUE, method = "logistic")
+  V <- sandwich::vcovCL(m, cluster = ~ a0010)
+
+  beta_names <- paste0("grp", non_ref)
+  betas <- coef(m)[beta_names]
+  ses   <- sqrt(diag(V)[beta_names])
+  names(betas) <- non_ref; names(ses) <- non_ref
+
+  grp_levels <- split_labels
+
+  ames_list <- lapply(non_ref, function(lbl) {
+    df_ref <- df_ord; df_ref$grp <- factor(ref_label, levels = grp_levels)
+    df_grp <- df_ord; df_grp$grp <- factor(lbl,       levels = grp_levels)
+    p_ref <- predict(m, newdata = df_ref, type = "probs")
+    p_grp <- predict(m, newdata = df_grp, type = "probs")
+    colMeans(p_grp - p_ref)
+  })
+  names(ames_list) <- non_ref
+
+  n_per_group <- sapply(split_labels, function(lbl) sum(df_ord$grp == lbl, na.rm = TRUE))
+
+  list(ref_label = ref_label, non_ref = non_ref,
+       betas = betas, ses = ses, ames = ames_list, n = n_per_group)
 }

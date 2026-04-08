@@ -1,10 +1,52 @@
-make_tex_table <- function(results, digits_coef = 3, file = NULL) {
-  
-  N  <- length(split_labels)
-  cn <- colnames(results)
+make_desc_stats_tex_table <- function(total_summary_table, est_stats_table, file = NULL) {
 
-  tab      <- as.data.frame(results, stringsAsFactors = FALSE)
-  tab$stat <- rownames(results)
+  # Drop the initial NA row — group headers handled by pack_rows
+  tab <- total_summary_table[-1, ]
+  cn <- colnames(tab)
+  tab[cn] <- lapply(tab[cn], function(x) ifelse(is.na(x), "", x))
+
+  splits           <- unique(est_stats_table$split)
+  split_labels_map <- c(gender = "Gender", age = "Age",
+                        quint  = "Income Quintile", educ = "Education")
+
+  first_rows <- sapply(splits, function(s) min(which(est_stats_table$split == s)))
+  last_rows  <- sapply(splits, function(s) max(which(est_stats_table$split == s)))
+
+  k <- kableExtra::kbl(
+    tab,
+    format    = "latex",
+    label     = "descriptive_stats_for_estimation",
+    booktabs  = TRUE,
+    escape    = FALSE,
+    caption   = "Descriptive Stats for Estimation Bias",
+    linesep   = c("", "", "", "", ""),
+    col.names = c("", "$\\sigma_{\\pi}^2+\\sigma_{\\xi}^2$", "$\\sigma_{FE}^2+\\sigma_{\\xi}^2$",
+                      "$c - \\sigma_{\\xi}^2$", "$\\Delta$",
+                      "", "rd to 1", "rd to 2", "rd to 5", "rd to 10"),
+    align     = c(rep("c", length(cn)))
+  ) |>
+    kableExtra::kable_styling(latex_options = "hold_position")
+
+  for (i in seq_along(splits)) {
+    lbl <- if (splits[i] %in% names(split_labels_map)) split_labels_map[[splits[i]]] else splits[i]
+    k <- k |> kableExtra::pack_rows(
+      lbl,
+      start_row       = first_rows[i],
+      end_row         = last_rows[i],
+      bold            = TRUE,
+      latex_gap_space = "0.4em"
+    )
+  }
+
+  k <- gsub("(\\\\begin\\{tabular\\})", "\\\\begin{adjustbox}{center}\n\\1", k)
+  k <- gsub("(\\\\end\\{tabular\\})",   "\\1\n\\\\end{adjustbox}",           k)
+
+  if (!is.null(file)) cat(k, file = file)
+  invisible(k)
+}
+
+
+make_main_tex_table <- function(est_stats_table, digits_coef = 3, file = NULL) {
 
   ########################################################
   # helper: combine estimate + SE into \makecell
@@ -25,115 +67,173 @@ make_tex_table <- function(results, digits_coef = 3, file = NULL) {
     )
   }
 
-  combine_pair <- function(coef_row, se_row) {
-    if (!(coef_row %in% tab$stat) || !(se_row %in% tab$stat)) return()
-    beta <- as.numeric(tab[tab$stat == coef_row, cn])
-    se_v <- as.numeric(tab[tab$stat == se_row,   cn])
-    new  <- mapply(make_coef, beta, se_v)
-    tab[tab$stat == coef_row, cn] <<- new
-    tab <<- tab[tab$stat != se_row, ]
+  fmt_p <- function(x) {
+    ifelse(is.na(x), "",
+      ifelse(x < 0.001, "$<$0.001", sprintf("%.3f", x)))
   }
 
-  for (lbl in split_labels) {
-    combine_pair(paste0("$\\gamma_\\text{", lbl, "}$"), paste0("se_$\\gamma_\\text{", lbl, "}$"))
-    combine_pair(paste0("$\\text{slope}_\\text{", lbl, "}$"), paste0("se_$\\text{slope}_\\text{", lbl, "}$"))
-  }
-  
-
-  ########################################################
-  # p-value formatting
-  ########################################################
-
-  p_rows <- grep("^p:", tab$stat)
-
-  for (i in p_rows) {
-    vals <- as.numeric(tab[i, cn])
-    tab[i, cn] <-
-      ifelse(is.na(vals), "",
-        ifelse(vals < 0.001, "$<$0.001", sprintf("%.3f", vals)))
+  fmt_int <- function(x) {
+    ifelse(is.na(x), "",
+           formatC(x, format = "f", big.mark = ",", digits = 0))
   }
 
   ########################################################
-  # integer formatting (n, ind, SSR)
-  ########################################################
-  
-  int_rows <- c(paste0("$n_\\text{", split_labels, "}$"),
-                paste0("$\\text{individuals}_\\text{", split_labels, "}$"),
-                "$SSR$")
-
-  for (r in int_rows) {
-    if (!(r %in% tab$stat)) next
-    vals <- as.numeric(tab[tab$stat == r, cn])
-    tab[tab$stat == r, cn] <-
-      ifelse(is.na(vals), "",
-             formatC(vals, format = "f", big.mark = ",", digits = 0))
-  }
-
-  ########################################################
-  # NA cleanup
+  # build display data frame
   ########################################################
 
-  tab[cn] <- lapply(tab[cn], function(x) ifelse(is.na(x), "", x))
-
-  ########################################################
-  # row names + drop stat column
-  ########################################################
-
-  rownames(tab) <- tab$stat
-  tab$stat      <- NULL
-
-  ########################################################
-  # hline row indices (computed from actual row names)
-  ########################################################
-
-  final_rns         <- rownames(tab)
-  hline_before_pval <- which(final_rns %in% c("p: all $\\gamma$ equal", "p: all slopes equal")) - 1
-  hline_after_gamma <- which(final_rns == "p: all $\\gamma$ equal")
-  hline_after_slope <- which(final_rns == "p: all slopes equal")
-  hline_after_n     <- which(final_rns == paste0("$n_\\text{",   last(split_labels), "}$"))
-  hine_after_ind    <- which(final_rns == paste0("$\\text{individuals}_\\text{", last(split_labels), "}$"))
+  tab <- data.frame(
+    gamma_const   = mapply(make_coef, est_stats_table$gamma_const,   est_stats_table$se_gamma_const),
+    p_gamma_const = ifelse(est_stats_table$is_first, fmt_p(est_stats_table$p_gamma_const), ""),
+    gamma_wrch    = mapply(make_coef, est_stats_table$gamma_wrch,    est_stats_table$se_gamma_wrch),
+    p_gamma_wrch  = ifelse(est_stats_table$is_first, fmt_p(est_stats_table$p_gamma_wrch),  ""),
+    slope_wrch    = mapply(make_coef, est_stats_table$slope_wrch,    est_stats_table$se_slope_wrch),
+    p_slope_wrch  = ifelse(est_stats_table$is_first, fmt_p(est_stats_table$p_slope_wrch),  ""),
+    n             = fmt_int(est_stats_table$n),
+    individuals   = fmt_int(est_stats_table$individuals),
+    stringsAsFactors = FALSE
+  )
+  rownames(tab) <- est_stats_table$label
 
   ########################################################
   # kable
   ########################################################
 
-  caption_map <- c(gender = "Gender", age = "Age",
-                   quint  = "Income Quintile", educ = "Education")
-  cap <- if (split %in% names(caption_map)) caption_map[[split]] else split
+  k <- kableExtra::kbl(
+    tab,
+    format    = "latex",
+    label     = "estimation_results",
+    booktabs  = TRUE,
+    escape    = FALSE,
+    caption   = "Attention Estimates by Demographic Group",
+    linesep   = c("", "", "", "", ""),
+    col.names = c(
+      "$\\gamma$", "p: all $\\gamma$ equal",
+      "$\\gamma$", "p: all $\\gamma$ equal", "$\\text{slope}$", "p: slopes equal",
+      "$n$", "ind."
+    ),
+    align = c(rep("c", 8))
+  ) |>
+    kableExtra::add_header_above(
+      c(" " = 1, "baseline" = 2, "linear attention" = 4, " " = 2),
+      escape = FALSE
+    ) |>
+    kableExtra::kable_styling(latex_options = "hold_position")
+
+  ########################################################
+  # group headers + spacing between split blocks
+  ########################################################
+
+  splits           <- unique(est_stats_table$split)
+  split_labels_map <- c(gender = "Gender", age = "Age",
+                        quint  = "Income Quintile", educ = "Education")
+
+  first_rows <- sapply(splits, function(s) min(which(est_stats_table$split == s)))
+  last_rows  <- sapply(splits, function(s) max(which(est_stats_table$split == s)))
+
+  for (i in seq_along(splits)) {
+    lbl <- if (splits[i] %in% names(split_labels_map)) {
+      split_labels_map[[splits[i]]]
+    } else {
+      splits[i]
+    }
+    k <- k |> kableExtra::pack_rows(
+      lbl,
+      start_row       = first_rows[i],
+      end_row         = last_rows[i],
+      bold            = TRUE,
+      latex_gap_space = "0.4em"
+    )
+  }
+
+  k <- gsub("(\\\\begin\\{tabular\\})", "\\\\begin{adjustbox}{center}\n\\1", k)
+  k <- gsub("(\\\\end\\{tabular\\})",   "\\1\n\\\\end{adjustbox}",           k)
+
+  if (!is.null(file)) cat(k, file = file)
+
+  invisible(k)
+}
+
+
+make_ordinal_tex_table <- function(ord_stats_table, digits_coef = 3, file = NULL) {
+
+  make_coef <- function(beta, se) {
+    if (is.na(beta) || is.na(se)) return("")
+    tval  <- abs(beta / se)
+    stars <- ifelse(tval > 2.58, "***",
+               ifelse(tval > 1.96, "**",
+                 ifelse(tval > 1.64, "*", "")))
+    paste0(
+      "\\makecell{",
+      sprintf(paste0("%.", digits_coef, "f"), beta), stars,
+      " \\\\ (",
+      sprintf(paste0("%.", digits_coef, "f"), se),
+      ")}"
+    )
+  }
+
+  fmt_ame <- function(x) {
+    ifelse(is.na(x), "", sprintf(paste0("%.", digits_coef, "f"), x))
+  }
+
+  fmt_int <- function(x) {
+    ifelse(is.na(x), "", formatC(x, format = "f", big.mark = ",", digits = 0))
+  }
+
+  tab <- data.frame(
+    beta  = mapply(make_coef, ord_stats_table$beta, ord_stats_table$se_beta),
+    ame_1 = fmt_ame(ord_stats_table$ame_1),
+    ame_2 = fmt_ame(ord_stats_table$ame_2),
+    ame_3 = fmt_ame(ord_stats_table$ame_3),
+    ame_4 = fmt_ame(ord_stats_table$ame_4),
+    ame_5 = fmt_ame(ord_stats_table$ame_5),
+    n     = fmt_int(ord_stats_table$n),
+    stringsAsFactors = FALSE
+  )
+  rownames(tab) <- ord_stats_table$label
 
   k <- kableExtra::kbl(
     tab,
     format    = "latex",
+    label     = "self_reported_attention",
     booktabs  = TRUE,
     escape    = FALSE,
-    caption   = cap,
-    linesep=c("", "", "", "", ""),
-    col.names = c("", "const", "wrch"),
-    align     = c("l", rep("c", length(cn)))
+    caption   = "Self-Reported Inflation Attention by Demographic Group (Ordered Logit)",
+    linesep   = c("", "", "", "", ""),
+    col.names = c(
+      "$\\beta$",
+      "$\\Delta P(Y=1)$", "$\\Delta P(Y=2)$", "$\\Delta P(Y=3)$",
+      "$\\Delta P(Y=4)$", "$\\Delta P(Y=5)$",
+      "$n$"
+    ),
+    align = c(rep("c", 7))
   ) |>
+    kableExtra::add_header_above(
+      c(" " = 1, "Coeff." = 1, "Avg. Marginal Effects vs. Reference" = 5, "Obs." = 1),
+      escape = FALSE
+    ) |>
     kableExtra::kable_styling(latex_options = "hold_position")
-  
-  if (length(hline_before_pval) > 0)
-    k <- k |> kableExtra::row_spec(hline_before_pval,
-                                   extra_latex_after = "\\addlinespace")
 
-  if (length(hline_after_gamma) > 0)
-    k <- k |> kableExtra::row_spec(hline_after_gamma,
-                                   extra_latex_after = "\\addlinespace\\addlinespace") # can add \\hline in between
+  splits           <- unique(ord_stats_table$split)
+  split_labels_map <- c(gender = "Gender", age = "Age",
+                        quint  = "Income Quintile", educ = "Education")
 
-  if (length(hline_after_slope) > 0)
-    k <- k |> kableExtra::row_spec(hline_after_slope,
-                                   extra_latex_after = "\\addlinespace\\addlinespace") # can add \\hline in between
-  
-  if (length(hline_after_n) > 0)
-    k <- k |> kableExtra::row_spec(hline_after_n,
-                                   extra_latex_after = "\\addlinespace")
-  
-  if (length(hine_after_ind) > 0)
-    k <- k |> kableExtra::row_spec(hine_after_ind,
-                                   extra_latex_after = "\\addlinespace")
+  first_rows <- sapply(splits, function(s) min(which(ord_stats_table$split == s)))
+  last_rows  <- sapply(splits, function(s) max(which(ord_stats_table$split == s)))
+
+  for (i in seq_along(splits)) {
+    lbl <- if (splits[i] %in% names(split_labels_map)) split_labels_map[[splits[i]]] else splits[i]
+    k <- k |> kableExtra::pack_rows(
+      lbl,
+      start_row       = first_rows[i],
+      end_row         = last_rows[i],
+      bold            = TRUE,
+      latex_gap_space = "0.4em"
+    )
+  }
+
+  k <- gsub("(\\\\begin\\{tabular\\})", "\\\\begin{adjustbox}{center}\n\\1", k)
+  k <- gsub("(\\\\end\\{tabular\\})",   "\\1\n\\\\end{adjustbox}",           k)
 
   if (!is.null(file)) cat(k, file = file)
-
   invisible(k)
 }

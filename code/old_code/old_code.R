@@ -602,3 +602,5 @@ for (ind in inds){
 }
 
 
+if (split == "country") { split_labels = c("Austria", "Belgium", "Germany", "Greece", "Spain", "Finland", "France", "Ireland", "Italy", "Netherlands", "Portugal") }
+

@@ -1,28 +1,110 @@
 \section*{Appendix}
 
+\subsection{Estimation Proofs}\label{sec:estimation_proofs}
+
+\textbf{Monotonicity of $\plim(\hat\gamma)$ in $\gamma$} \quad As in the main text, $\plim(\hat\gamma)$ is given by
+\begin{equation}
+    \plim(\hat\gamma) = \frac{\beta_2 + \lambda (\sigma^2_\pi + c)}{\beta_1 - \lambda (\sigma^2_{FE} + c)}.
+\end{equation}
+Expanding the numerator and denominator by $1/\beta_1$ and using $\gamma=\beta_2/\beta_1$ as well as $\lambda/\beta_1=\frac{(1-\gamma)\sigma_\xi^2}{\Delta}$ we get
+\begin{equation}
+    \plim(\hat\gamma) = \frac{\gamma + \frac{(1-\gamma)\sigma_\xi^2}{\Delta} (\sigma^2_\pi + c)}{1 - \frac{(1-\gamma)\sigma_\xi^2}{\Delta} (\sigma^2_{FE} + c)}.
+\end{equation}
+Next, let us define for easier notation $G:=\frac{\sigma_\xi^2}{\Delta}(\sigma_\pi^2+c)$ and $H:=\frac{\sigma_\xi^2}{\Delta}(\sigma_{FE}^2+c)$. Rearranging the fraction we get
+\begin{equation}
+    \plim(\hat\gamma) = \frac{\gamma(1-G)+G}{1 - H + \gamma H},
+\end{equation}
+whose derivative with respect to $\gamma$ is then
+\begin{equation}
+    \frac{\partial \plim(\hat\gamma)}{\partial\gamma}=\frac{(1-G)\cdot (1-H+\gamma H)-(\gamma (1-G)+G)\cdot H}{(1-H+\gamma H)^2}.
+\end{equation}
+Because the denominator is always positive, we know that $\frac{\partial \plim(\hat\gamma)}{\partial\gamma}>0 \;\iff \;$ the numerator is $>0$ and thus
+\begin{align*}
+    (1-G)\cdot (1-H+\gamma H)-(\gamma (1-G)+G)\cdot H&>0\\
+    (1-G) - H(1-G) + \gamma H (1-G) &>\gamma H (1-G) + HG\\
+    1-G-H&>0\\
+    1&>G+H.
+\end{align*}
+Resubstituting our simplifications $G,H$ and in the second step $\Delta$ yields
+\begin{align*}
+    1&>\frac{\sigma_\xi^2}{\Delta}(\sigma_\pi^2+\sigma_{FE}^2+2c)\\
+    (\sigma_\pi^2+\sigma_\xi^2)\cdot(\sigma_{FE}^2+\sigma_\xi^2)-(c-\sigma_\xi^2)^2 &> \sigma_\xi^2 (\sigma_\pi^2 + \sigma_{FE}^2 + 2c)\\
+    \sigma_\pi^2\sigma_{FE}^2&>c^2,
+\end{align*}
+where we have to remember that $\sigma_\pi^2:=\Var(\pi^*_{i,t-1|t-3})$, $\sigma_{FE}^2:=\Var(FE^*_{i,t-1})$ and $c:=\Cov(\pi^*_{i,t-1|t-3}, FE^*_{i,t-1})$. Under the Cauchy-Schwarz inequality we have
+\begin{equation}
+    \sigma_\pi^2\sigma_{FE}^2\ge c^2,
+\end{equation}
+with finally the strict inequality following from the fact that $\pi^*_{i,t-1|t-3}$ and $FE^*_{i,t-1}=\pi_{i,t-1}-\pi^*_{i,t-1|t-3}$ are not perfectly linear dependent, thus
+\begin{equation}
+    \sigma_\pi^2\sigma_{FE}^2> c^2,
+\end{equation}
+which proofs that $\plim(\hat\gamma)$ is strictly increasing in $\gamma$.
+
+
+\textbf{Attenuation of $\plim(\widehat{\Delta\gamma})$ relative to $\Delta\gamma$} \quad We start with the group difference estimator under homogenous-(co-)variance which implies that $H$ and $G$ are identical across groups.
+\begin{align}
+    \plim(\widehat{\Delta\gamma}) &= \plim(\hat\gamma^m) - \plim(\hat\gamma^f) \\
+    &= \frac{\gamma^m(1-G)+G}{1 - H + \gamma^m H} - \frac{\gamma^f(1-G)+G}{1 - H + \gamma^f H}\\
+    &= \frac{1-G-H}{(1 - H + \gamma^m H)(1 - H + \gamma^f H)}\cdot (\gamma^m-\gamma^f),
+\end{align}
+such that we get:
+\begin{equation}
+    \frac{\plim(\widehat{\Delta\gamma})}{\Delta\gamma} = \frac{1-G-H}{(1 - H + \gamma^m H)(1 - H + \gamma^f H)}.
+\end{equation}
+Let us introduce for easier notation $D(\gamma^g):=(1 - H + \gamma^g H)$. Then we can rewrite the previous expression as
+\begin{equation}
+    \frac{\plim(\widehat{\Delta\gamma})}{\Delta\gamma} = \frac{1-G-H}{D(\gamma^m)D(\gamma^f)}.
+\end{equation}
+
+Let us define the average attention "location" $\bar\gamma:=\frac{\gamma^m+\gamma^f}{2}$ and the attention "gap" $\delta=\frac{\gamma^m-\gamma^f}{2}$ which allow us to rewrite:
+\begin{align*}
+    D(\gamma^m):=D(\bar\gamma+\delta)=1-H+(\bar\gamma+\delta)H=D(\bar\gamma) + \delta H\\
+    D(\gamma^f):=D(\bar\gamma-\delta)=1-H+(\bar\gamma-\delta)H=D(\bar\gamma) - \delta H
+\end{align*}
+By the binomial formula we get:
+\begin{equation}
+        \frac{\plim(\widehat{\Delta\gamma})}{\Delta\gamma} = \frac{1-G-H}{D(\bar\gamma)^2 - (\delta H)^2},
+\end{equation}
+so whether we have attenuation or overestimation of the true gap depends on the relative size of $1-G-H$ and $D(\bar\gamma)^2 - (\delta H)^2$. If we take (co-)variances as given, this means that there are only two effects: location and gap. $D(\bar\gamma)$ is increasing in $\bar\gamma$ with $D(1)=1$. The further away $\bar\gamma$ is from full updating at 1, the smaller $D(\bar\gamma)$ is and thus the bigger the ratio which leads to an overestimated gap. For a given gap $\delta$, the threshold $\bar\gamma^\tau$ separating underestimation from overestimation is given by
+\begin{align*}
+    D(\bar\gamma^\tau)^2 - (\delta H)^2 &= 1-G-H\\
+    D(\bar\gamma) &= \sqrt{1-G-H + (\delta H)^2}\\
+    \bar\gamma^\tau &= \frac{\sqrt{1-G-H + (\delta H)^2} - (1-H)}{H}.
+\end{align*}
+On the other hand the bigger the gap $\delta$ is, the smaller the denominator and thus the bigger the ratio which also leads to an overestimated gap. Therefore, we have attenuation if $\bar\gamma$ is close to 1 and $\delta$ is small and we have overestimation if $\bar\gamma$ is far away from 1 and/or $\delta$ is large.
+
+
+
+\subsection{Empirical Counterparts}\label{sec:empirical_counterparts}
+
+\input{../output/group_diffs/EA/descriptive_stat_for_estimation.tex}
+
+
+
+\subsection{Visualization of Estimators}\label{sec:visualize_estimators}
+
+
 \subsection{Survey Question Wording}\label{sec:survey_wording}
+% \textbf{NY Fed's SCE} 
 
-\textbf{NY Fed's SCE} 
+% \noindent The next few questions are about inflation. Over the next 12 months, do you think that there will be inflation or deflation? (Note: deflation is the opposite of inflation) Please choose one.
 
-\noindent The next few questions are about inflation. Over the next 12 months, do you think that there will be inflation or deflation? (Note: deflation is the opposite of inflation) Please choose one.
+% \noindent$\rightarrow$
+% \begin{itemize}
+%     \item Inflation
+%     \item Deflation (the opposite of inflation)
+% \end{itemize}
 
-\noindent$\rightarrow$
-\begin{itemize}
-    \item Inflation
-    \item Deflation (the opposite of inflation)
-\end{itemize}
+% \noindent What do you expect the rate of [inflation/ deflation] to be over the next 12 months? Please give your best guess. Please enter a number greater than 0 or equal to 0.
 
-\noindent What do you expect the rate of [inflation/ deflation] to be over the next 12 months? Please give your best guess. Please enter a number greater than 0 or equal to 0.
+% \noindent$\rightarrow$ Over the next 12 months, I expect the rate of [inflation/deflation] to be \underline{\hspace{0.7cm}}.\underline{\hspace{0.3cm}}\%
 
-\noindent$\rightarrow$ Over the next 12 months, I expect the rate of [inflation/deflation] to be \underline{\hspace{0.7cm}}.\underline{\hspace{0.3cm}}\%
+% \noindent\textit{If the participant wants to skip the question, it says: "Your answers are important to us. Please provide an answer even if you are not sure."}
 
-\noindent\textit{If the participant wants to skip the question, it says: "Your answers are important to us. Please provide an answer even if you are not sure."}
+% \noindent\textbf{ECB's CES}
 
-\noindent\textbf{BAC's SCE}
-
-
-\noindent\textbf{ECB's CES}
-
+\noindent \textbf{monthly survey}
 \noindent The next few questions are about future changes in prices in general in the country you currently live in. 
 Looking ahead to 12 months from now, what do you think will happen to prices in general? 
 We are interested in even very small changes.
@@ -43,34 +125,23 @@ You can provide a number up to one decimal place.
 \noindent$\rightarrow$ \underline{\hspace{0.7cm}}.\underline{\hspace{0.3cm}}\% 
 \textit{(If the answer to the first question was ``be exactly the same'', the second answer is automatically filled with 0\%. The valid range goes from -100\% to 100\%. Participants have no possibility to skip the question or to answer "don't know".)}
 
+\noindent \textbf{yearly topical module}
+\noindent Some people are interested in inflation while others are less interested in this topic. That is some people might pay attention, think, talk and search for information about changes in prices in general regularly while others don’t. Thinking about yourself, how much attention do you currently pay to changes in prices in general in the country you currently live in?
+\noindent$\rightarrow$
+\begin{itemize}
+    \item Almost no attention
+    \item A little attention
+    \item Some attention
+    \item Much attention
+    \item A great deal of attention
+\end{itemize}
 
 
 \subsection{Longitudinal Potential in the Surveys}\label{sec:longitudinal_potential}
 
 \begin{figure}[ht]
 \centering
-
-\begin{subfigure}{0.3\textwidth}
-    \centering
-    \includegraphics[width=\linewidth]{../output/group_diffs/US/longitudinal_potential.png}
-    \caption{NY Fed's SCE}
-\end{subfigure}
-\hfill
-\begin{subfigure}{0.3\textwidth}
-    \centering
-    \includegraphics[width=\linewidth]{../output/group_diffs/US/longitudinal_potential.png}
-    \caption{BAC's SCE - XXX}
-\end{subfigure}
-\hfill
-\begin{subfigure}{0.3\textwidth}
-    \centering
-    \includegraphics[width=\linewidth]{../output/group_diffs/EA/longitudinal_potential.png}
-    \caption{ECB's CES}
-\end{subfigure}
-
+\includegraphics[width=\linewidth]{../output/group_diffs/EA/longitudinal_potential.png}
 \caption{Number of respondents with $n$ many complete-non-outlier observations. To have a complete observation, a respondent has to have answered the "12-month ahead expected inflation"-question already 3 months ago such that the respondent has likely participated in 3 more waves than displayed. The vertical dashed line indicates the minimum number of observations required to compute fixed effects and therefore to be included in the actual estimation sample.}
 \label{fig:longitudinal_potential}
-
 \end{figure}
-
-% beta 1 und beta 2 timeseries plots

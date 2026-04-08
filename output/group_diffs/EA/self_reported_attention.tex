@@ -1,0 +1,37 @@
+\begin{table}[!h]
+\centering
+\caption{\label{tab:self_reported_attention}Self-Reported Inflation Attention by Demographic Group (Ordered Logit)}
+\centering
+\begin{adjustbox}{center}
+\begin{tabular}[t]{lccccccc}
+\toprule
+\multicolumn{1}{c}{ } & \multicolumn{1}{c}{Coeff.} & \multicolumn{5}{c}{Avg. Marginal Effects vs. Reference} & \multicolumn{1}{c}{Obs.} \\
+\cmidrule(l{3pt}r{3pt}){2-2} \cmidrule(l{3pt}r{3pt}){3-7} \cmidrule(l{3pt}r{3pt}){8-8}
+  & $\beta$ & $\Delta P(Y=1)$ & $\Delta P(Y=2)$ & $\Delta P(Y=3)$ & $\Delta P(Y=4)$ & $\Delta P(Y=5)$ & $n$\\
+\midrule
+\addlinespace[0.4em]
+\multicolumn{8}{l}{\textbf{Gender}}\\
+\hspace{1em}male &  &  &  &  &  &  & 8,619\\
+\hspace{1em}female & \makecell{-0.184*** \\ (0.034)} & 0.007 & 0.016 & 0.023 & -0.022 & -0.023 & 7,058\\
+\addlinespace[0.4em]
+\multicolumn{8}{l}{\textbf{Age}}\\
+\hspace{1em}18-34 &  &  &  &  &  &  & 2,616\\
+\hspace{1em}35-49 & \makecell{0.159*** \\ (0.047)} & -0.006 & -0.014 & -0.019 & 0.020 & 0.019 & 7,080\\
+\hspace{1em}50-70 & \makecell{0.228*** \\ (0.050)} & -0.009 & -0.020 & -0.028 & 0.028 & 0.028 & 4,986\\
+\hspace{1em}71 plus & \makecell{0.070 \\ (0.076)} & -0.003 & -0.006 & -0.008 & 0.009 & 0.008 & 995\\
+\addlinespace[0.4em]
+\multicolumn{8}{l}{\textbf{Income Quintile}}\\
+\hspace{1em}Q1 &  &  &  &  &  &  & 2,869\\
+\hspace{1em}Q2 & \makecell{0.219*** \\ (0.055)} & -0.009 & -0.020 & -0.026 & 0.028 & 0.026 & 3,000\\
+\hspace{1em}Q3 & \makecell{0.241*** \\ (0.054)} & -0.010 & -0.022 & -0.029 & 0.030 & 0.029 & 3,261\\
+\hspace{1em}Q4 & \makecell{0.184*** \\ (0.053)} & -0.007 & -0.017 & -0.021 & 0.024 & 0.022 & 3,329\\
+\hspace{1em}Q5 & \makecell{0.306*** \\ (0.053)} & -0.012 & -0.027 & -0.037 & 0.038 & 0.038 & 3,218\\
+\addlinespace[0.4em]
+\multicolumn{8}{l}{\textbf{Education}}\\
+\hspace{1em}lower secondary &  &  &  &  &  &  & 1,541\\
+\hspace{1em}higher secondary & \makecell{0.017 \\ (0.065)} & -0.001 & -0.002 & -0.002 & 0.002 & 0.002 & 4,785\\
+\hspace{1em}higher education & \makecell{0.179*** \\ (0.061)} & -0.007 & -0.016 & -0.022 & 0.022 & 0.023 & 9,351\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
