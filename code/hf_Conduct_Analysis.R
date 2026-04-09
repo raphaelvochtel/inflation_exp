@@ -1,4 +1,6 @@
-conduct_analysis <- function(split, split_labels){
+conduct_analysis <- function(split, split_labels, data = NULL){
+  if (is.null(data)) data <- df
+  if (!"wb_wgt" %in% names(data)) data$wb_wgt <- 1
   
   N <- length(split_labels)
   splits <- 1:length(split_labels)
@@ -33,8 +35,8 @@ conduct_analysis <- function(split, split_labels){
   
   
   ##### Mutate interaction variables #####
-  
-  df_split <- df
+
+  df_split <- data
   
   for (i in splits) {
     lbl <- split_labels[i]
@@ -48,11 +50,18 @@ conduct_analysis <- function(split, split_labels){
   }
   
   
+  ##### Filter to common support #####
+
+  # Observations with NA wb_wgt are outside the common support (their bin is
+  # missing at least one group). Exclude them from estimation.
+  df_est <- df_split %>% filter(!is.na(wb_wgt))
+
+
   ##### Observation counts #####
-  
-  results[paste0("$n_\\text{",   split_labels, "}$"), "const"] <- sapply(split_labels, function(lbl) sum(df_split[[paste0("d_", lbl)]]))
-  results[paste0("$\\text{individuals}_\\text{", split_labels, "}$"), "const"] <- sapply(split_labels, function(lbl) length(unique(df_split$a0010[df_split[[paste0("d_", lbl)]] == 1])))
-  
+
+  results[paste0("$n_\\text{",   split_labels, "}$"), "const"] <- sapply(split_labels, function(lbl) sum(df_est[[paste0("d_", lbl)]]))
+  results[paste0("$\\text{individuals}_\\text{", split_labels, "}$"), "const"] <- sapply(split_labels, function(lbl) length(unique(df_est$a0010[df_est[[paste0("d_", lbl)]] == 1])))
+
   results[, "wrch"]        <- results[, "const"]
   
   
@@ -60,8 +69,8 @@ conduct_analysis <- function(split, split_labels){
   terms <- unlist(lapply(split_labels, function(lbl)
     c(paste0("`lag_exp_infl_dm_", lbl, "`"),
       paste0("`FE_tm1_dm_", lbl, "`"))))
-  
-  m    <- lm(as.formula(paste("exp_infl_dm ~ 0 +", paste(terms, collapse = " + "))), data = df_split)
+
+  m    <- lm(as.formula(paste("exp_infl_dm ~ 0 +", paste(terms, collapse = " + "))), data = df_est, weights = wb_wgt)
   beta <- m$coefficients
   V    <- vcovCL(m, cluster = ~ a0010)
   
@@ -90,10 +99,10 @@ conduct_analysis <- function(split, split_labels){
       paste0("`FE_tm1_dm_", lbl, "`"),
       paste0("`infl_tm1_X_FE_tm1_dm_", lbl, "`"))))
   
-  m    <- lm(as.formula(paste("exp_infl_dm ~ 0 +", paste(terms, collapse = " + "))), data = df_split)
+  m    <- lm(as.formula(paste("exp_infl_dm ~ 0 +", paste(terms, collapse = " + "))), data = df_est, weights = wb_wgt)
   beta <- m$coefficients
   V    <- vcovCL(m, cluster = ~ a0010)
-  
+
   attn     <- numeric(N); se_attn  <- numeric(N)
   slope    <- numeric(N); se_slope <- numeric(N)
   for (i in 1:N) {
@@ -130,7 +139,10 @@ conduct_ordinal_analysis <- function(split, split_labels) {
 
   df_ord <- df %>%
     filter(a0030 %in% c(44L, 56L, 68L), !is.na(self_assessed_att),
-           !is.na(!!sym(paste0(split, "_var"))))
+           !is.na(!!sym(paste0(split, "_var")))) %>%
+    group_by(a0010) %>%
+    slice_sample(n = 1) %>%
+    ungroup()
 
   df_ord$att_factor <- factor(df_ord$self_assessed_att, levels = 1:5, ordered = TRUE)
   df_ord$grp <- factor(df_ord[[paste0(split, "_var")]], levels = seq_len(N),

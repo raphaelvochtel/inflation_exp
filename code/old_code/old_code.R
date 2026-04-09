@@ -604,3 +604,70 @@ for (ind in inds){
 
 if (split == "country") { split_labels = c("Austria", "Belgium", "Germany", "Greece", "Spain", "Finland", "France", "Ireland", "Italy", "Netherlands", "Portugal") }
 
+
+
+
+
+
+
+
+
+
+
+
+#### BIN DIAGNOSTIC ####
+# Set the split you want to inspect — the other three characteristics form the bins.
+# Run this block standalone to check covariate overlap across groups.
+
+diag_split <- "gender"   # one of: "gender", "age", "quint", "educ"
+
+.split_label_map <- list(
+  gender = c("male", "female"),
+  age    = c("18-34", "35-49", "50-70", "71 plus"),
+  quint  = c("Q1", "Q2", "Q3", "Q4", "Q5"),
+  educ   = c("lower secondary", "higher secondary", "higher education")
+)
+
+.label_var <- function(var_values, lbl_vec) {
+  # var_values are integers 1..length(lbl_vec); map to labels
+  factor(lbl_vec[as.integer(var_values)], levels = lbl_vec)
+}
+
+.all_splits  <- c("gender", "age", "quint", "educ")
+.cov_splits  <- setdiff(.all_splits, diag_split)
+
+df_diag <- df %>%
+  distinct(a0010, .keep_all = TRUE) %>%   # one row per individual
+  transmute(
+    split_grp = .label_var(!!sym(paste0(diag_split, "_var")),
+                           .split_label_map[[diag_split]]),
+    cov1 = .label_var(!!sym(paste0(.cov_splits[1], "_var")),
+                      .split_label_map[[.cov_splits[1]]]),
+    cov2 = .label_var(!!sym(paste0(.cov_splits[2], "_var")),
+                      .split_label_map[[.cov_splits[2]]]),
+    cov3 = .label_var(!!sym(paste0(.cov_splits[3], "_var")),
+                      .split_label_map[[.cov_splits[3]]])
+  ) %>%
+  mutate(
+    bin = paste(.cov_splits[1], as.character(cov1),
+                .cov_splits[2], as.character(cov2),
+                .cov_splits[3], as.character(cov3),
+                sep = " | ")
+  )
+
+.bin_tab <- table(df_diag$split_grp, df_diag$bin)
+
+cat(sprintf("\n=== Bin diagnostic: split = '%s' ===\n", diag_split))
+cat(sprintf("Covariate bins: %s x %s x %s\n",
+            .cov_splits[1], .cov_splits[2], .cov_splits[3]))
+cat(sprintf("Total bins: %d  |  Bins with all groups present: %d  |  Bins missing at least one group: %d\n\n",
+            ncol(.bin_tab),
+            sum(apply(.bin_tab, 2, function(x) all(x > 0))),
+            sum(apply(.bin_tab, 2, function(x) any(x == 0)))))
+print(.bin_tab)
+
+rm(df_diag, .bin_tab, .split_label_map, .all_splits, .cov_splits, .label_var)
+
+
+
+

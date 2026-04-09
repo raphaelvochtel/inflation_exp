@@ -79,3 +79,5 @@ winsor_upper <-  50   # annual %, upper bound for exp_infl_1y_pf
 swing_threshold <- 20 # annual %, max allowed consecutive-month change in exp_infl_1y_pf per individual
 
 min_obs_fe <- 15      # min observations per individual required for FE demeaning
+
+set.seed(42)

@@ -212,7 +212,7 @@ rm(hist_df, p)
 
 df <- df %>%
   group_by(a0010) %>%
-  filter(n() >= 21) %>%
+  filter(n() >= min_obs_fe) %>%
   mutate(
     exp_infl_dm = exp_infl - mean(exp_infl, na.rm=TRUE),
     lag_exp_infl_dm = lag_exp_infl - mean(lag_exp_infl, na.rm=TRUE),
@@ -236,8 +236,6 @@ rm(non_NA)
 
 splits = c("gender", "age", "quint", "educ")
 
-desc_stats_table = data.frame(sigma_tilde_pi_sq=NA, sigma_tilde_fe_sq=NA, cov_tilde_pi_tilde_fe=NA, Delta=NA,
-                              empty_col=NA, round_to_1=NA, round_to_2=NA, round_to_5=NA, round_to_10=NA)
 
 est_stats_table = data.frame(
   label=character(), split=character(), is_first=logical(),
@@ -257,6 +255,11 @@ ord_stats_table = data.frame(
   stringsAsFactors=FALSE
 )
 
+desc_stats_table = data.frame(
+  sigma_tilde_pi_sq=NA, sigma_tilde_fe_sq=NA, cov_tilde_pi_tilde_fe=NA, Delta=NA,
+  empty_col=NA, round_to_1=NA, round_to_2=NA, round_to_5=NA, round_to_10=NA
+)
+
 for (split in splits){
   if (split == "gender") { split_labels = c("male", "female") }
   if (split == "age") { split_labels = c("18-34", "35-49", "50-70", "71 plus") }
@@ -264,7 +267,40 @@ for (split in splits){
   if (split == "educ") { split_labels = c("lower secondary", "higher secondary", "higher education")  }
 
   #### main estimates ####
-  results_split = conduct_analysis(split, split_labels)
+
+  # --- Within-bin weights (ceteris paribus reweighting) ---
+  # Bins = Cartesian product of the three covariates NOT being split on.
+  # Each individual is assigned to one bin based on their first observed wave.
+  # Within each bin, upweight minority group / downweight majority so all groups
+  # contribute equal total weight. Individuals in bins missing any group get NA
+  # (excluded from estimation).
+  split_var <- paste0(split, "_var")
+  cov_vars  <- setdiff(c("gender_var", "age_var", "quint_var", "educ_var"), split_var)
+
+  df_wb_ind <- df %>%
+    arrange(a0010, a0030) %>%
+    group_by(a0010) %>%
+    slice(1L) %>%
+    ungroup() %>%
+    select(a0010, all_of(c(split_var, cov_vars)))
+  df_wb_ind$bin <- apply(df_wb_ind[, cov_vars, drop = FALSE], 1, paste, collapse = "|")
+
+  df_wb_ind <- df_wb_ind %>%
+    group_by(bin, !!sym(split_var)) %>%
+    mutate(n_grp = n()) %>%
+    group_by(bin) %>%
+    mutate(
+      full_support = n_distinct(!!sym(split_var)) == length(split_labels),
+      min_n        = min(n_grp)
+    ) %>%
+    ungroup() %>%
+    mutate(wb_wgt = if_else(full_support, min_n / n_grp, NA_real_)) %>%
+    select(a0010, wb_wgt)
+
+  df_for_split <- df %>% left_join(df_wb_ind, by = "a0010")
+  rm(df_wb_ind)
+
+  results_split = conduct_analysis(split, split_labels, data = df_for_split)
   for (i in seq_along(split_labels)) {
     lbl = split_labels[i]
     new_row = data.frame(

@@ -17,7 +17,7 @@ The household is in period $t$ and forms expectations about $\pi_{i,t+1}$. To do
 \begin{equation}\label{eq:posterior_current_inflation}
     \pi_{i,t|t}=\pi_{i,t|t-1} + \gamma (s_{i,t}-\pi_{i,t|t-1}),
 \end{equation}
-where $\gamma \in (0,1)$ denotes the steady-state Kalman gain which we can interpret in our case as measure of inflation attention. If for example the household observes an inflation surprise ($s_{i,t}>\pi_{i,t|t-1}$) the household will adjust his posterior belief about current inflation upwards. However, he might not adjust by the full difference as the upward surprise could also be caused by noise. If $\gamma=1$ households fully update their believe of where inflation is. On the other hand, if $\gamma=0$ the household is completely inattentive.
+where $\gamma \in (0,1)$ denotes the steady-state Kalman gain which we can interpret in our case as measure of inflation attention. If for example the household observes an inflation surprise ($s_{i,t}>\pi_{i,t|t-1}$) the household will adjust his posterior belief about current inflation upwards. However, he might not adjust by the full difference as the upward surprise could also be caused by noise. Such a behavior can be translated to the concept of rational inattention. If $\gamma=1$ households fully update their believe of where inflation is and if $\gamma=0$ households are completely inattentive meaning they always stick to their prior beliefs.
 
 The household then forms a prior belief about $\pi_{i,t+1}$ using the AR(1)-process (\ref{eq:AR1_process}), the posterior belief about $\pi_{i,t}$ (\ref{eq:posterior_current_inflation}) and the signal-equation (\ref{eq:signal_eq}):
 \begin{align}
