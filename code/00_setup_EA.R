@@ -294,7 +294,6 @@ for (split in splits){
     group_by(bin) %>%
     mutate(
       full_support = n_distinct(!!sym(split_var)) == length(split_labels),
-      min_n        = min(n_grp),
       sum_n        = sum(n_grp)
     ) %>%
     ungroup() %>%
@@ -319,6 +318,37 @@ for (split in splits){
   df_for_split <- df %>% left_join(df_wb_ind, by = "a0010")
   rm(df_wb_ind)
 
+  # Binder (2017): within-person rounding propensities aggregated via bin-weights.
+  # For each respondent, compute the fraction of their own waves where the response
+  # is a multiple of r. A consistent coarse-rounder has propensity ≈ 1; an accidental
+  # hit gives a value near the base rate. Aggregate to group level using wb_wgt so
+  # the rounding estimate is on the same demographic basis as the attention estimate.
+  rounding_by_group <- df_for_split %>%
+    filter(!is.na(wb_wgt)) %>%
+    group_by(a0010, !!sym(paste0(split, "_var"))) %>%
+    summarise(
+      indiv_p_0_5  = mean(round_to_0_5,  na.rm = TRUE),
+      indiv_p_1    = mean(round_to_1,    na.rm = TRUE),
+      indiv_p_2    = mean(round_to_2,    na.rm = TRUE),
+      indiv_p_2_5  = mean(round_to_2_5,  na.rm = TRUE),
+      indiv_p_5    = mean(round_to_5,    na.rm = TRUE),
+      indiv_p_10   = mean(round_to_10,   na.rm = TRUE),
+      indiv_p_20   = mean(round_to_20,   na.rm = TRUE),
+      wb_wgt       = first(wb_wgt),
+      .groups = "drop"
+    ) %>%
+    group_by(!!sym(paste0(split, "_var"))) %>%
+    summarise(
+      round_to_0_5 = weighted.mean(indiv_p_0_5, w = wb_wgt, na.rm = TRUE),
+      round_to_1   = weighted.mean(indiv_p_1,   w = wb_wgt, na.rm = TRUE),
+      round_to_2   = weighted.mean(indiv_p_2,   w = wb_wgt, na.rm = TRUE),
+      round_to_2_5 = weighted.mean(indiv_p_2_5, w = wb_wgt, na.rm = TRUE),
+      round_to_5   = weighted.mean(indiv_p_5,   w = wb_wgt, na.rm = TRUE),
+      round_to_10  = weighted.mean(indiv_p_10,  w = wb_wgt, na.rm = TRUE),
+      round_to_20  = weighted.mean(indiv_p_20,  w = wb_wgt, na.rm = TRUE),
+      .groups = "drop"
+    )
+
   #### measurement error descriptive stats ####
   summary_table <- df %>%
     group_by(!!sym(paste0(split, "_var"))) %>%
@@ -328,14 +358,9 @@ for (split in splits){
       cov_tilde_pi_tilde_fe = mean(cov_tilde_pi_tilde_fe, na.rm = TRUE),
       Delta                 = mean(Delta, na.rm = TRUE),
       empty_col             = NA,
-      round_to_0_5          = mean(round_to_0_5, na.rm = TRUE),
-      round_to_1            = mean(round_to_1, na.rm = TRUE),
-      round_to_2            = mean(round_to_2, na.rm = TRUE),
-      round_to_2_5          = mean(round_to_2_5, na.rm = TRUE),
-      round_to_5            = mean(round_to_5, na.rm = TRUE),
-      round_to_10           = mean(round_to_10, na.rm = TRUE),
-      round_to_20           = mean(round_to_20, na.rm = TRUE)
+      .groups = "drop"
     ) %>%
+    left_join(rounding_by_group, by = paste0(split, "_var")) %>%
     mutate(
       empty_col2      = NA_real_,
       hat_sigma_xi_sq = (0.25*round_to_0_5 + 0.75*round_to_1 + 3*round_to_2 + 6*round_to_2_5 + 18*round_to_5 + 72*round_to_10 + 300*round_to_20) / 192,

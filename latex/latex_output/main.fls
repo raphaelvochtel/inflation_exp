@@ -351,6 +351,9 @@ INPUT ./contents/04_estimation.tex
 INPUT ./contents/04_estimation.tex
 INPUT ./contents/04_estimation.tex
 INPUT contents/04_estimation.tex
+INPUT ../output/group_diffs/EA/descriptive_stat_for_estimation.tex
+INPUT ../output/group_diffs/EA/descriptive_stat_for_estimation.tex
+INPUT ../output/group_diffs/EA/descriptive_stat_for_estimation.tex
 INPUT ./contents/05_results.tex
 INPUT ./contents/05_results.tex
 INPUT ./contents/05_results.tex
@@ -380,9 +383,6 @@ INPUT contents/08_references.tex
 INPUT ./contents/09_appendix.tex
 INPUT ./contents/09_appendix.tex
 INPUT contents/09_appendix.tex
-INPUT ../output/group_diffs/EA/descriptive_stat_for_estimation.tex
-INPUT ../output/group_diffs/EA/descriptive_stat_for_estimation.tex
-INPUT ../output/group_diffs/EA/descriptive_stat_for_estimation.tex
 INPUT /usr/local/texlive/2026basic/texmf-dist/fonts/tfm/public/lm/ts1-lmr12.tfm
 INPUT ../output/group_diffs/EA/longitudinal_potential.png
 INPUT ../output/group_diffs/EA/longitudinal_potential.png

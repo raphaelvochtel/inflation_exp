@@ -1,17 +1,17 @@
 # Fdb version 4
-["biber latex_output/main"] 1775808677.952 "latex_output/main.bcf" "latex_output/main.bbl" "latex_output/main" 1775897943.26514 2
-  "latex_output/main.bcf" 1775897943.08692 108199 e584018fa0af2f97200711e49b0c5444 "pdflatex"
+["biber latex_output/main"] 1775808677.952 "latex_output/main.bcf" "latex_output/main.bbl" "latex_output/main" 1775922220.68248 2
+  "latex_output/main.bcf" 1775922220.46546 108199 e584018fa0af2f97200711e49b0c5444 "pdflatex"
   "literature.bib" 1775479793.02901 34113 334a9c7b70c0e5781e8b87c074dfc318 ""
   (generated)
   "latex_output/main.bbl"
   "latex_output/main.blg"
   (rewritten before read)
-["pdflatex"] 1775897940.93313 "/Users/raphaelvochtel/Documents/inflation_exp/latex/main.tex" "latex_output/main.pdf" "main" 1775897943.2668 0
-  "../output/group_diffs/EA/descriptive_stat_for_estimation.tex" 1775897933.45923 2920 fc40f8f8f8f34ec6c20685f369668a41 ""
-  "../output/group_diffs/EA/longitudinal_potential.png" 1775897905.60909 65797 e795421ba708ac40e881db73d07ab2eb ""
-  "../output/group_diffs/EA/revealed_attention.tex" 1775897933.4094 3479 6ddb8ff335967d2c93b83c3cd4d568a1 ""
-  "../output/group_diffs/EA/self_reported_attention.tex" 1775897933.63273 2105 45e63b911da84fa5e319c4de15eb269c ""
-  "/Users/raphaelvochtel/Documents/inflation_exp/latex/main.tex" 1775893868.2968 937 311f6c68e6909008642075d7e2ba20d2 ""
+["pdflatex"] 1775922217.81839 "/Users/raphaelvochtel/Documents/inflation_exp/latex/main.tex" "latex_output/main.pdf" "main" 1775922220.68356 0
+  "../output/group_diffs/EA/descriptive_stat_for_estimation.tex" 1775921526.01907 2920 51caa9f7e2f362924acb99a5da0d532a ""
+  "../output/group_diffs/EA/longitudinal_potential.png" 1775921444.19604 68627 2b55788e353a2b8fb6c0d355153c49ad ""
+  "../output/group_diffs/EA/revealed_attention.tex" 1775921525.88917 3476 3a27ae078d6e6d4ea3cfe10e6fd652dc ""
+  "../output/group_diffs/EA/self_reported_attention.tex" 1775921526.36333 2104 00e30858f9fb88622c28cbf20c0a3dca ""
+  "/Users/raphaelvochtel/Documents/inflation_exp/latex/main.tex" 1775922209.30462 937 311f6c68e6909008642075d7e2ba20d2 ""
   "/usr/local/texlive/2026basic/texmf-dist/fonts/enc/dvips/lm/lm-ec.enc" 1254269338 2375 baa924870cfb487815765f9094cf3728 ""
   "/usr/local/texlive/2026basic/texmf-dist/fonts/enc/dvips/lm/lm-mathex.enc" 1202520719 3486 c7eadf5dcc57b3b2d11736679f6636ba ""
   "/usr/local/texlive/2026basic/texmf-dist/fonts/enc/dvips/lm/lm-mathit.enc" 1202520719 2405 5dcf2c1b967ee25cc46c58cd52244aed ""
@@ -189,18 +189,18 @@
   "/usr/local/texlive/2026basic/texmf.cnf" 1772405582 628 bbc09d6d38872d53c11bb48dc9b14e88 ""
   "contents/01_introduction.tex" 1775633608.06237 612 e4f3d190f1a144aa4c68810b2ffd5cd4 ""
   "contents/02_model.tex" 1775725216.30152 8263 72af09bae68c36deaac548c594637f26 ""
-  "contents/03_data.tex" 1775633608.06238 5353 a9c7092192b5ce1b72c45d1d5d2ff130 ""
-  "contents/04_estimation.tex" 1775827291.82004 13419 a59bffbb2a5882ac2f2a2d01277d438e ""
+  "contents/03_data.tex" 1775921279.77563 5353 063b88622ecd9378dc4af99712fd06aa ""
+  "contents/04_estimation.tex" 1775922209.45417 16881 2705d88c345fe988a386b90e79ee7e40 ""
   "contents/05_results.tex" 1775808647.90368 518 009ae6ba413b7c60d402f431995ce4b6 ""
   "contents/06_discussion.tex" 1775331268.15055 411 0e466af1de8ab6b2f7599116ad1d6a12 ""
   "contents/07_conclusion.tex" 1773843222.48487 0 d41d8cd98f00b204e9800998ecf8427e ""
   "contents/08_references.tex" 1775481986.43526 55 dc7420f0723ef42c8d1735d1b504a946 ""
-  "contents/09_appendix.tex" 1775829347.89303 8344 7eee80505548908cccc2e3a130a50a27 ""
-  "latex_output/main.aux" 1775897943.07513 8551 72bf56dba6b34c5d588dc06cf97b2f04 "pdflatex"
+  "contents/09_appendix.tex" 1775921279.77561 8073 55b3715d6884d86225901aeeb769ce21 ""
+  "latex_output/main.aux" 1775922220.4504 7929 181ca2ff0e13bd1543368e26fd5dbec8 "pdflatex"
   "latex_output/main.bbl" 0 -1 0 "biber latex_output/main"
-  "latex_output/main.out" 1775897943.08083 2659 e19fce55250999f9d84da9db6b3a045c "pdflatex"
-  "latex_output/main.run.xml" 1775897943.08825 2311 2122ae36b523cb15ae5093f295a78965 "pdflatex"
-  "main.tex" 1775893868.2968 937 311f6c68e6909008642075d7e2ba20d2 ""
+  "latex_output/main.out" 1775922220.45665 2289 1f7f77b6db99bc9488c1d25a7ff3985e "pdflatex"
+  "latex_output/main.run.xml" 1775922220.46773 2311 2122ae36b523cb15ae5093f295a78965 "pdflatex"
+  "main.tex" 1775922209.30462 937 311f6c68e6909008642075d7e2ba20d2 ""
   "settings.tex" 1775633608.06227 1349 2ea5e0e4254e749519673f13635086f7 ""
   (generated)
   "latex_output/main.aux"
