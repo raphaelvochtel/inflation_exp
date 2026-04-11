@@ -20,11 +20,20 @@ make_desc_stats_tex_table <- function(total_summary_table, est_stats_table, file
     escape    = FALSE,
     caption   = "Descriptive Stats for Estimation Bias",
     linesep   = c("", "", "", "", ""),
-    col.names = c("", "$\\sigma_{\\pi}^2+\\sigma_{\\xi}^2$", "$\\sigma_{FE}^2+\\sigma_{\\xi}^2$",
-                      "$c - \\sigma_{\\xi}^2$", "$\\Delta$",
-                      "", "rd to 1", "rd to 2", "rd to 5", "rd to 10"),
+    col.names = c("",
+                  "$\\sigma_{\\pi}^2+\\sigma_{\\xi}^2$", "$\\sigma_{FE}^2+\\sigma_{\\xi}^2$",
+                  "$c - \\sigma_{\\xi}^2$", "$\\Delta$",
+                  "", "0.5", "1", "2", "2.5", "5", "10", "20",
+                  "", "$\\hat{\\sigma}_{\\xi}^2$", "$\\hat{\\sigma}_{\\pi}^2$",
+                  "$\\hat{\\sigma}_{FE}^2$", "$\\hat{c}$"),
     align     = c(rep("c", length(cn)))
   ) |>
+    kableExtra::add_header_above(
+      c(" " = 1, "Observable Moments" = 4, " " = 1,
+        "Rounding Propensities" = 7, " " = 1,
+        "Inferred True Moments" = 4),
+      escape = FALSE
+    ) |>
     kableExtra::kable_styling(latex_options = "hold_position")
 
   for (i in seq_along(splits)) {
@@ -82,15 +91,17 @@ make_main_tex_table <- function(est_stats_table, digits_coef = 3, file = NULL) {
   ########################################################
 
   tab <- data.frame(
-    gamma_const   = mapply(make_coef, est_stats_table$gamma_const,   est_stats_table$se_gamma_const),
-    p_gamma_const = ifelse(est_stats_table$is_first, fmt_p(est_stats_table$p_gamma_const), ""),
-    gamma_wrch    = mapply(make_coef, est_stats_table$gamma_wrch,    est_stats_table$se_gamma_wrch),
-    p_gamma_wrch  = ifelse(est_stats_table$is_first, fmt_p(est_stats_table$p_gamma_wrch),  ""),
-    slope_wrch    = mapply(make_coef, est_stats_table$slope_wrch,    est_stats_table$se_slope_wrch),
-    p_slope_wrch  = ifelse(est_stats_table$is_first, fmt_p(est_stats_table$p_slope_wrch),  ""),
-    n             = fmt_int(est_stats_table$n),
-    individuals   = fmt_int(est_stats_table$individuals),
-    stringsAsFactors = FALSE
+    gamma_const        = mapply(make_coef, est_stats_table$gamma_const,      est_stats_table$se_gamma_const),
+    p_gamma_const      = ifelse(est_stats_table$is_first, fmt_p(est_stats_table$p_gamma_const), ""),
+    gamma_true_const   = mapply(make_coef, est_stats_table$gamma_true_const, est_stats_table$se_gamma_true_const),
+    p_gamma_true_const = ifelse(est_stats_table$is_first, fmt_p(est_stats_table$p_gamma_true_const), ""),
+    gamma_wrch         = mapply(make_coef, est_stats_table$gamma_wrch,       est_stats_table$se_gamma_wrch),
+    p_gamma_wrch       = ifelse(est_stats_table$is_first, fmt_p(est_stats_table$p_gamma_wrch),  ""),
+    slope_wrch         = mapply(make_coef, est_stats_table$slope_wrch,       est_stats_table$se_slope_wrch),
+    p_slope_wrch       = ifelse(est_stats_table$is_first, fmt_p(est_stats_table$p_slope_wrch),  ""),
+    n                  = fmt_int(est_stats_table$n),
+    individuals        = fmt_int(est_stats_table$individuals),
+    stringsAsFactors   = FALSE
   )
   rownames(tab) <- est_stats_table$label
 
@@ -107,14 +118,14 @@ make_main_tex_table <- function(est_stats_table, digits_coef = 3, file = NULL) {
     caption   = "Attention Estimates by Demographic Group",
     linesep   = c("", "", "", "", ""),
     col.names = c(
-      "$\\gamma$", "p: all $\\gamma$ equal",
-      "$\\gamma$", "p: all $\\gamma$ equal", "$\\text{slope}$", "p: slopes equal",
+      "$\\gamma$", "p-value", "$\\gamma^*$", "p-value",
+      "$\\gamma$", "p-value", "$\\text{slope}$", "p-value",
       "$n$", "ind."
     ),
-    align = c(rep("c", 8))
+    align = c(rep("c", 10))
   ) |>
     kableExtra::add_header_above(
-      c(" " = 1, "baseline" = 2, "linear attention" = 4, " " = 2),
+      c(" " = 1, "baseline" = 2, "bias-corrected" = 2, "linear attention" = 4, " " = 2),
       escape = FALSE
     ) |>
     kableExtra::kable_styling(latex_options = "hold_position")

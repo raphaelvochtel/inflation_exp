@@ -1,7 +1,5 @@
-conduct_analysis <- function(split, split_labels, data = NULL){
-  if (is.null(data)) data <- df
-  if (!"wb_wgt" %in% names(data)) data$wb_wgt <- 1
-  
+conduct_analysis <- function(split, split_labels, data = NULL, struct_params = NULL){
+
   N <- length(split_labels)
   splits <- 1:length(split_labels)
   
@@ -11,6 +9,9 @@ conduct_analysis <- function(split, split_labels, data = NULL){
     paste0("$\\gamma_\\text{",      split_labels, "}$"),
     paste0("se_$\\gamma_\\text{",   split_labels, "}$"),
     "p: all $\\gamma$ equal",
+    paste0("$\\gamma^*_\\text{",    split_labels, "}$"),
+    paste0("se_$\\gamma^*_\\text{", split_labels, "}$"),
+    "p: all $\\gamma^*$ equal",
     paste0("$\\text{slope}_\\text{",    split_labels, "}$"),
     paste0("se_$\\text{slope}_\\text{", split_labels, "}$"),
     "p: all slopes equal",
@@ -89,7 +90,39 @@ conduct_analysis <- function(split, split_labels, data = NULL){
   results[paste0("se_$\\gamma_\\text{",   split_labels, "}$"), "const"] <- se_attn
   results["p: all $\\gamma$ equal",                      "const"] <- p_val
 
-  
+  if (!is.null(struct_params)) {
+    for (i in 1:N) {
+      lag_pos <- 2*i - 1; FE_pos <- 2*i
+      a_g <- struct_params[[split_labels[i]]]$a
+      b_g <- struct_params[[split_labels[i]]]$b
+      gamma_true_i <- (beta[FE_pos]*(1 - a_g) - b_g*beta[lag_pos]) /
+                      (beta[lag_pos]*(1 - b_g) - a_g*beta[FE_pos])
+      se_true_i <- deltamethod(
+        as.formula(paste0(
+          "~ (x", FE_pos, "*(1-", a_g, ") - ", b_g, "*x", lag_pos, ") / ",
+          "(x", lag_pos, "*(1-", b_g, ") - ", a_g, "*x", FE_pos, ")"
+        )),
+        beta, V
+      )
+      results[paste0("$\\gamma^*_\\text{", split_labels[i], "}$"), "const"] <- gamma_true_i
+      results[paste0("se_$\\gamma^*_\\text{", split_labels[i], "}$"), "const"] <- se_true_i
+    }
+
+    H_fun_true <- function(b) {
+      a_1 <- struct_params[[split_labels[1]]]$a
+      b_1 <- struct_params[[split_labels[1]]]$b
+      gamma_1 <- (b[2]*(1 - a_1) - b_1*b[1]) / (b[1]*(1 - b_1) - a_1*b[2])
+      sapply(2:N, function(i) {
+        lag_pos <- 2*i - 1; FE_pos <- 2*i
+        a_i <- struct_params[[split_labels[i]]]$a
+        b_i <- struct_params[[split_labels[i]]]$b
+        (b[FE_pos]*(1 - a_i) - b_i*b[lag_pos]) / (b[lag_pos]*(1 - b_i) - a_i*b[FE_pos]) - gamma_1
+      })
+    }
+    results["p: all $\\gamma^*$ equal", "const"] <- wald_test(H_fun_true, beta, V)
+  }
+
+
   ##### wrch #####
   
   mean_infl_tm1 <- mean(cpi_data$infl_tm1[cpi_data$a0020 == "compl"])

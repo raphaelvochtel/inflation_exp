@@ -356,9 +356,12 @@ INPUT ./contents/05_results.tex
 INPUT ./contents/05_results.tex
 INPUT ./contents/05_results.tex
 INPUT contents/05_results.tex
-INPUT ../output/group_diffs/EA/main_estimates.tex
-INPUT ../output/group_diffs/EA/main_estimates.tex
-INPUT ../output/group_diffs/EA/main_estimates.tex
+INPUT ../output/group_diffs/EA/revealed_attention.tex
+INPUT ../output/group_diffs/EA/revealed_attention.tex
+INPUT ../output/group_diffs/EA/revealed_attention.tex
+INPUT ../output/group_diffs/EA/self_reported_attention.tex
+INPUT ../output/group_diffs/EA/self_reported_attention.tex
+INPUT ../output/group_diffs/EA/self_reported_attention.tex
 INPUT ./contents/06_discussion.tex
 INPUT ./contents/06_discussion.tex
 INPUT ./contents/06_discussion.tex
@@ -394,8 +397,10 @@ OUTPUT latex_output/main.run.xml
 INPUT /usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmbx10.pfb
 INPUT /usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmbx12.pfb
 INPUT /usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmex10.pfb
+INPUT /usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmmi10.pfb
 INPUT /usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmmi12.pfb
 INPUT /usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmmi6.pfb
+INPUT /usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmmi7.pfb
 INPUT /usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmmi8.pfb
 INPUT /usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmr10.pfb
 INPUT /usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmr12.pfb

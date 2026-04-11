@@ -23,10 +23,13 @@ df_udf <- core %>%
   mutate(
     age_var = factor(a1010_age_prec),
     country_var = as.numeric(factor(a0020)),
+    round_to_0_5 = ifelse(c1120 %% 0.5 == 0, 1, 0),
     round_to_1 = ifelse(c1120 %% 1 == 0, 1, 0),
     round_to_2 = ifelse(c1120 %% 2 == 0, 1, 0),
+    round_to_2_5 = ifelse(c1120 %% 2.5 == 0, 1, 0),
     round_to_5 = ifelse(c1120 %% 5 == 0, 1, 0),
     round_to_10 = ifelse(c1120 %% 10 == 0, 1, 0),
+    round_to_20 = ifelse(c1120 %% 20 == 0, 1, 0),
     inconsistent_bins = ifelse(a0030 <= 30,
                                 ifelse(rowSums(across(starts_with("c1150_")), na.rm = TRUE) == 100, 0, 1),
                                 ifelse(rowSums(across(starts_with("c1152_")), na.rm = TRUE) == 100, 0, 1)
@@ -240,6 +243,7 @@ splits = c("gender", "age", "quint", "educ")
 est_stats_table = data.frame(
   label=character(), split=character(), is_first=logical(),
   gamma_const=numeric(), se_gamma_const=numeric(), p_gamma_const=numeric(),
+  gamma_true_const=numeric(), se_gamma_true_const=numeric(), p_gamma_true_const=numeric(),
   gamma_wrch=numeric(), se_gamma_wrch=numeric(), p_gamma_wrch=numeric(),
   slope_wrch=numeric(), se_slope_wrch=numeric(), p_slope_wrch=numeric(),
   n=numeric(), individuals=numeric(),
@@ -257,7 +261,8 @@ ord_stats_table = data.frame(
 
 desc_stats_table = data.frame(
   sigma_tilde_pi_sq=NA, sigma_tilde_fe_sq=NA, cov_tilde_pi_tilde_fe=NA, Delta=NA,
-  empty_col=NA, round_to_1=NA, round_to_2=NA, round_to_5=NA, round_to_10=NA
+  empty_col=NA, round_to_0_5=NA, round_to_1=NA, round_to_2=NA, round_to_2_5=NA, round_to_5=NA, round_to_10=NA, round_to_20=NA,
+  empty_col2=NA, hat_sigma_xi_sq=NA, hat_sigma_pi_sq=NA, hat_sigma_fe_sq=NA, hat_c=NA
 )
 
 for (split in splits){
@@ -265,8 +270,6 @@ for (split in splits){
   if (split == "age") { split_labels = c("18-34", "35-49", "50-70", "71 plus") }
   if (split == "quint") { split_labels = c("Q1", "Q2", "Q3", "Q4", "Q5") }
   if (split == "educ") { split_labels = c("lower secondary", "higher secondary", "higher education")  }
-
-  #### main estimates ####
 
   # --- Within-bin weights (ceteris paribus reweighting) ---
   # Bins = Cartesian product of the three covariates NOT being split on.
@@ -291,39 +294,110 @@ for (split in splits){
     group_by(bin) %>%
     mutate(
       full_support = n_distinct(!!sym(split_var)) == length(split_labels),
-      min_n        = min(n_grp)
+      min_n        = min(n_grp),
+      sum_n        = sum(n_grp)
     ) %>%
     ungroup() %>%
-    mutate(wb_wgt = if_else(full_support, min_n / n_grp, NA_real_)) %>%
+    mutate(wb_wgt = if_else(full_support, sum_n / (n_grp*length(split_labels)), NA_real_)) %>%
+    mutate(
+      Q1  = quantile(wb_wgt, 0.25, na.rm = TRUE),
+      Q3  = quantile(wb_wgt, 0.75, na.rm = TRUE),
+      IQR = Q3 - Q1,
+      lower = Q1 - 1.5 * IQR,
+      upper = Q3 + 1.5 * IQR
+    ) %>%
+    group_by(bin) %>%
+    mutate(
+      has_outlier = any(wb_wgt < lower | wb_wgt > upper, na.rm = TRUE),
+      wb_wgt = if_else(has_outlier, NA_real_, wb_wgt)
+    ) %>%
+    ungroup() %>%
     select(a0010, wb_wgt)
+  
+  
 
   df_for_split <- df %>% left_join(df_wb_ind, by = "a0010")
   rm(df_wb_ind)
 
-  results_split = conduct_analysis(split, split_labels, data = df_for_split)
+  #### measurement error descriptive stats ####
+  summary_table <- df %>%
+    group_by(!!sym(paste0(split, "_var"))) %>%
+    summarise(
+      sigma_tilde_pi_sq     = mean(sigma_tilde_pi_sq, na.rm = TRUE),
+      sigma_tilde_fe_sq     = mean(sigma_tilde_fe_sq, na.rm = TRUE),
+      cov_tilde_pi_tilde_fe = mean(cov_tilde_pi_tilde_fe, na.rm = TRUE),
+      Delta                 = mean(Delta, na.rm = TRUE),
+      empty_col             = NA,
+      round_to_0_5          = mean(round_to_0_5, na.rm = TRUE),
+      round_to_1            = mean(round_to_1, na.rm = TRUE),
+      round_to_2            = mean(round_to_2, na.rm = TRUE),
+      round_to_2_5          = mean(round_to_2_5, na.rm = TRUE),
+      round_to_5            = mean(round_to_5, na.rm = TRUE),
+      round_to_10           = mean(round_to_10, na.rm = TRUE),
+      round_to_20           = mean(round_to_20, na.rm = TRUE)
+    ) %>%
+    mutate(
+      empty_col2      = NA_real_,
+      hat_sigma_xi_sq = (0.25*round_to_0_5 + 0.75*round_to_1 + 3*round_to_2 + 6*round_to_2_5 + 18*round_to_5 + 72*round_to_10 + 300*round_to_20) / 192,
+      hat_sigma_pi_sq = sigma_tilde_pi_sq - hat_sigma_xi_sq,
+      hat_sigma_fe_sq = sigma_tilde_fe_sq - hat_sigma_xi_sq,
+      hat_c           = cov_tilde_pi_tilde_fe + hat_sigma_xi_sq
+    ) %>%
+    select(-!!sym(paste0(split, "_var"))) %>%
+    as.data.frame()
+
+  rownames(summary_table) <- split_labels
+
+  desc_stats_table = rbind(desc_stats_table, round(summary_table, 2))
+
+  #### build struct_params for bias correction ####
+  struct_params <- setNames(
+    lapply(split_labels, function(lbl) {
+      xi  <- summary_table[[lbl, "hat_sigma_xi_sq"]]
+      fe  <- summary_table[[lbl, "hat_sigma_fe_sq"]]
+      pi_ <- summary_table[[lbl, "hat_sigma_pi_sq"]]
+      c_  <- summary_table[[lbl, "hat_c"]]
+      D   <- summary_table[[lbl, "Delta"]]
+      list(
+        a = xi * (fe + c_) / D,
+        b = xi * (pi_ + c_) / D
+      )
+    }),
+    split_labels
+  )
+
+  #### main estimates ####
+  results_split = conduct_analysis(split, split_labels, data = df_for_split,
+                                   struct_params = struct_params)
   for (i in seq_along(split_labels)) {
     lbl = split_labels[i]
     new_row = data.frame(
-      label          = lbl,
-      split          = split,
-      is_first       = (i == 1),
-      gamma_const    = as.numeric(results_split[paste0("$\\gamma_\\text{", lbl, "}$"), "const"]),
-      se_gamma_const = as.numeric(results_split[paste0("se_$\\gamma_\\text{", lbl, "}$"), "const"]),
-      p_gamma_const  = if (i == 1) as.numeric(results_split["p: all $\\gamma$ equal", "const"]) else NA_real_,
-      gamma_wrch     = as.numeric(results_split[paste0("$\\gamma_\\text{", lbl, "}$"), "wrch"]),
-      se_gamma_wrch  = as.numeric(results_split[paste0("se_$\\gamma_\\text{", lbl, "}$"), "wrch"]),
-      p_gamma_wrch   = if (i == 1) as.numeric(results_split["p: all $\\gamma$ equal", "wrch"]) else NA_real_,
-      slope_wrch     = as.numeric(results_split[paste0("$\\text{slope}_\\text{", lbl, "}$"), "wrch"]),
-      se_slope_wrch  = as.numeric(results_split[paste0("se_$\\text{slope}_\\text{", lbl, "}$"), "wrch"]),
-      p_slope_wrch   = if (i == 1) as.numeric(results_split["p: all slopes equal", "wrch"]) else NA_real_,
-      n              = as.numeric(results_split[paste0("$n_\\text{", lbl, "}$"), "const"]),
-      individuals    = as.numeric(results_split[paste0("$\\text{individuals}_\\text{", lbl, "}$"), "const"]),
+      label               = lbl,
+      split               = split,
+      is_first            = (i == 1),
+      gamma_const         = as.numeric(results_split[paste0("$\\gamma_\\text{", lbl, "}$"), "const"]),
+      se_gamma_const      = as.numeric(results_split[paste0("se_$\\gamma_\\text{", lbl, "}$"), "const"]),
+      p_gamma_const       = if (i == 1) as.numeric(results_split["p: all $\\gamma$ equal", "const"]) else NA_real_,
+      
+      gamma_true_const    = as.numeric(results_split[paste0("$\\gamma^*_\\text{", lbl, "}$"), "const"]),
+      se_gamma_true_const = as.numeric(results_split[paste0("se_$\\gamma^*_\\text{", lbl, "}$"), "const"]),
+      p_gamma_true_const  = if (i == 1) as.numeric(results_split["p: all $\\gamma^*$ equal", "const"]) else NA_real_,
+
+      gamma_wrch          = as.numeric(results_split[paste0("$\\gamma_\\text{", lbl, "}$"), "wrch"]),
+      se_gamma_wrch       = as.numeric(results_split[paste0("se_$\\gamma_\\text{", lbl, "}$"), "wrch"]),
+      p_gamma_wrch        = if (i == 1) as.numeric(results_split["p: all $\\gamma$ equal", "wrch"]) else NA_real_,
+      slope_wrch          = as.numeric(results_split[paste0("$\\text{slope}_\\text{", lbl, "}$"), "wrch"]),
+      se_slope_wrch       = as.numeric(results_split[paste0("se_$\\text{slope}_\\text{", lbl, "}$"), "wrch"]),
+      p_slope_wrch        = if (i == 1) as.numeric(results_split["p: all slopes equal", "wrch"]) else NA_real_,
+      
+      n                   = as.numeric(results_split[paste0("$n_\\text{", lbl, "}$"), "const"]),
+      individuals         = as.numeric(results_split[paste0("$\\text{individuals}_\\text{", lbl, "}$"), "const"]),
       stringsAsFactors = FALSE
     )
     est_stats_table = rbind(est_stats_table, new_row)
   }
 
-  
+
   #### self assessed attention ####
   results_ord <- conduct_ordinal_analysis(split, split_labels)
   for (lbl in split_labels) {
@@ -345,34 +419,12 @@ for (split in splits){
     )
     ord_stats_table <- rbind(ord_stats_table, new_row)
   }
-  
-  
-  #### measurement error descriptive stats ####
-  summary_table <- df %>%
-    group_by(!!sym(paste0(split, "_var"))) %>%
-    summarise(
-      sigma_tilde_pi_sq = mean(sigma_tilde_pi_sq, na.rm = TRUE),
-      sigma_tilde_fe_sq = mean(sigma_tilde_fe_sq, na.rm = TRUE),
-      cov_tilde_pi_tilde_fe = mean(cov_tilde_pi_tilde_fe, na.rm = TRUE),
-      Delta = mean(Delta, na.rm = TRUE),
-      empty_col = NA,
-      round_to_1 = mean(round_to_1, na.rm = TRUE),
-      round_to_2 = mean(round_to_2, na.rm = TRUE),
-      round_to_5 = mean(round_to_5, na.rm = TRUE),
-      round_to_10 = mean(round_to_10, na.rm = TRUE)
-    ) %>%
-    select(-!!sym(paste0(split, "_var")))
-
-  summary_table <- round(summary_table, 2)
-  rownames(summary_table) <- split_labels
-
-  desc_stats_table = rbind(desc_stats_table, summary_table)
 
 }
 
 make_main_tex_table(
   est_stats_table,
-  file = file.path(base_output_path, "main_estimates.tex")
+  file = file.path(base_output_path, "revealed_attention.tex")
 )
 
 make_desc_stats_tex_table(
@@ -385,4 +437,3 @@ make_ordinal_tex_table(
   ord_stats_table,
   file = file.path(base_output_path, "self_reported_attention.tex")
 )
-
