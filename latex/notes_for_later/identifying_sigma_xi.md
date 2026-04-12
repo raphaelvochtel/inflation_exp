@@ -105,57 +105,6 @@ involves the **true** $\beta_1^g$, $\beta_2^g$ (not the OLS estimates). Bias cor
 
 ---
 
----
-
-## Numerical results
-
-**Unit note:** The rounding propensities are computed on raw yoy survey answers (percentage points per year). The `bring_to_qoq` function is approximately linear with slope 1/4, so a yoy rounding error $\xi_{yoy}$ becomes $\xi_{qoq} \approx \xi_{yoy}/4$ in qoq units, and $\text{Var}(\xi_{qoq}) \approx \text{Var}(\xi_{yoy})/16$. The formula therefore uses denominator 192 instead of 12:
-
-$$\hat\sigma_{\xi,g}^2 = \frac{1}{192}(p_1 + 3p_2 + 24p_5 + 72p_{10} + 300p_{20})$$
-
-Then: $\sigma_\pi^2 = \text{col1} - \hat\sigma_\xi^2$, $\quad \sigma_{FE}^2 = \text{col2} - \hat\sigma_\xi^2$, $\quad c = \text{col3} + \hat\sigma_\xi^2$.
-
-### Gender
-
-| Group | $\hat\sigma_\xi^2$ | $\sigma_\pi^2$ | $\sigma_{FE}^2$ | $c$ |
-|-------|-------------------|----------------|-----------------|-----|
-| male   | 0.140 | 0.890 | 1.720 | -0.800 |
-| female | 0.174 | 1.496 | 2.376 | -1.406 |
-
-### Age
-
-| Group | $\hat\sigma_\xi^2$ | $\sigma_\pi^2$ | $\sigma_{FE}^2$ | $c$ |
-|-------|-------------------|----------------|-----------------|-----|
-| 18–34  | 0.194 | 1.256 | 2.176 | -1.196 |
-| 35–49  | 0.163 | 1.297 | 2.117 | -1.207 |
-| 50–70  | 0.131 | 1.009 | 1.889 | -0.919 |
-| 71+    | 0.120 | 0.830 | 1.690 | -0.730 |
-
-### Income Quintile
-
-| Group | $\hat\sigma_\xi^2$ | $\sigma_\pi^2$ | $\sigma_{FE}^2$ | $c$ |
-|-------|-------------------|----------------|-----------------|-----|
-| Q1 | 0.188 | 1.722 | 2.592 | -1.642 |
-| Q2 | 0.168 | 1.302 | 2.192 | -1.222 |
-| Q3 | 0.157 | 1.173 | 2.013 | -1.083 |
-| Q4 | 0.146 | 0.944 | 1.774 | -0.854 |
-| Q5 | 0.125 | 0.775 | 1.645 | -0.695 |
-
-### Education
-
-| Group | $\hat\sigma_\xi^2$ | $\sigma_\pi^2$ | $\sigma_{FE}^2$ | $c$ |
-|-------|-------------------|----------------|-----------------|-----|
-| lower secondary  | 0.166 | 1.464 | 2.454 | -1.404 |
-| higher secondary | 0.167 | 1.333 | 2.253 | -1.213 |
-| higher education | 0.147 | 1.033 | 1.833 | -0.963 |
-
-**Observations:**
-- $\hat\sigma_\xi^2$ is small relative to col1 and col2 (roughly 10–20% of the observable variance), so the structural parameters are close to the observable counterparts. The bias analysis is not driven by huge measurement error.
-- Groups with higher rounding propensities (young, low income, female) have higher $\hat\sigma_\xi^2$, consistent with more noisy survey responses. This means their individual biases $B^g$ will be larger, inflating their $\hat\gamma$ more.
-- $c$ is negative for all groups, meaning true expectations covary negatively with true forecast errors — i.e., when lagged expectations are high, the forecast error (actual minus expected) tends to be low. This is mechanically expected since $c = \text{Cov}(\pi^*, \pi_{t-1}) - \sigma_\pi^2$ and expectations do not perfectly track actual inflation.
-
----
-
 ## Summary
 
 | Approach | Identifies $\sigma_\xi^2$? | Consistent with model? |

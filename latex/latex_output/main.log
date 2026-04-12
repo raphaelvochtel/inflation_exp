@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.3.18)  11 APR 2026 17:43
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.3.18)  12 APR 2026 19:01
 entering extended mode
  restricted \write18 enabled.
  file:line:error style messages enabled.
@@ -726,7 +726,12 @@ Package: pdflscape-nometadata 2025-06-23 v0.14 Display of landscape pages in PDF
 Package: lscape 2020/05/28 v3.02 Landscape Pages (DPC)
 )
 Package pdflscape Info: Auto-detected driver: pdftex on input line 81.
-))) (/usr/local/texlive/2026basic/texmf-dist/tex/latex/graphics/color.sty
+)) (/usr/local/texlive/2026basic/texmf-dist/tex/latex/tools/afterpage.sty
+Package: afterpage 2023/07/04 v1.08 After-Page Package (DPC)
+\AP@output=\toks36
+\AP@partial=\box69
+\AP@footins=\box70
+)) (/usr/local/texlive/2026basic/texmf-dist/tex/latex/graphics/color.sty
 Package: color 2025/01/14 v1.3e Standard LaTeX Color (DPC)
  (/usr/local/texlive/2026basic/texmf-dist/tex/latex/graphics-cfg/color.cfg
 File: color.cfg 2016/01/02 v1.6 sample color configuration
@@ -797,15 +802,15 @@ LaTeX Font Info:    ... okay on input line 5.
 [Loading MPS to PDF converter (version 2006.09.02).]
 \scratchcounter=\count473
 \scratchdimen=\dimen278
-\scratchbox=\box69
+\scratchbox=\box71
 \nofMPsegments=\count474
 \nofMParguments=\count475
-\everyMPshowfont=\toks36
+\everyMPshowfont=\toks37
 \MPscratchCnt=\count476
 \MPscratchDim=\dimen279
 \MPnumerator=\count477
 \makeMPintoPDFobject=\count478
-\everyMPtoPDFconversion=\toks37
+\everyMPtoPDFconversion=\toks38
 ) (/usr/local/texlive/2026basic/texmf-dist/tex/latex/epstopdf-pkg/epstopdf-base.sty
 Package: epstopdf-base 2020-01-24 v2.11 Base part for package epstopdf
 Package epstopdf-base Info: Redefining graphics rule for `.eps' on input line 485.
@@ -891,16 +896,33 @@ pdfTeX warning (ext4): destination with the same identifier (name{page.1}) has b
 <to be read again> 
                    \relax 
 l.28 \end{align}
-                 [1{/usr/local/texlive/2026basic/texmf-dist/fonts/enc/dvips/lm/lm-mathit.enc}{/usr/local/texlive/2026basic/texmf-dist/fonts/enc/dvips/lm/lm-rm.enc}{/usr/local/texlive/2026basic/texmf-dist/fonts/enc/dvips/lm/lm-mathsy.enc}] [2] [3{/usr/local/texlive/2026basic/texmf-dist/fonts/enc/dvips/lm/lm-mathex.enc}]) (./contents/03_data.tex [4]) (./contents/04_estimation.tex [5] [6] [7] [8
+                 [1{/usr/local/texlive/2026basic/texmf-dist/fonts/enc/dvips/lm/lm-mathit.enc}{/usr/local/texlive/2026basic/texmf-dist/fonts/enc/dvips/lm/lm-rm.enc}{/usr/local/texlive/2026basic/texmf-dist/fonts/enc/dvips/lm/lm-mathsy.enc}] [2{/usr/local/texlive/2026basic/texmf-dist/fonts/enc/dvips/lm/lm-mathex.enc}] [3]) (./contents/03_data.tex [4]) (./contents/04_estimation.tex [5] [6] [7]
+Overfull \hbox (42.5482pt too wide) in paragraph at lines 53--56
+\T1/lmr/m/n/12 individual vari-ances of the true re-gres-sors. Also, $\OML/lmm/m/it/12 c \OT1/lmr/m/n/12 := [](\OML/lmm/m/it/12 ^^Y[]; FE[]\OT1/lmr/m/n/12 ) = [](\OML/lmm/m/it/12 ^^Y[]; ^^Y[]\OT1/lmr/m/n/12 ) \OMS/lmsy/m/n/12 ^^@
+ []
+
+[8
 pdfTeX warning (ext4): destination with the same identifier (name{equation.16}) has been already used, duplicate ignored
 <argument> ...shipout:D \box_use:N \l_shipout_box 
                                                   \__shipout_drop_firstpage_...
-l.71 \end{align}
-                ] [9] [10] [11] (../output/group_diffs/EA/descriptive_stat_for_estimation.tex) [12
+l.70 \begin{align}
+                  
+pdfTeX warning (ext4): destination with the same identifier (name{equation.16}) has been already used, duplicate ignored
+<argument> ...shipout:D \box_use:N \l_shipout_box 
+                                                  \__shipout_drop_firstpage_...
+l.70 \begin{align}
+                  ] [9] [10]
+Overfull \hbox (3.0637pt too wide) in paragraph at lines 129--130
+[]\T1/lmr/m/n/12 We al-ready see in the non-corrected round-ing propen-si-ties some no-table dif-fer-ences. Women
+ []
 
-]) (./contents/05_results.tex [13
+[11] [12] (../output/group_diffs/EA/descriptive_stat_for_estimation.tex) [13
 
-] [14]
+
+]) (./contents/05_results.tex [14
+
+
+]
 *geometry* verbose mode - [ newgeometry ] result:
 * driver: pdftex
 * paper: <default>
@@ -943,7 +965,7 @@ l.71 \end{align}
 
 ] (../output/group_diffs/EA/self_reported_attention.tex
 
-LaTeX Warning: Float too large for page by 24.28044pt on input line 37.
+LaTeX Warning: Float too large for page by 40.38031pt on input line 38.
 
 
 LaTeX Warning: `!h' float specifier changed to `!ht'.
@@ -954,7 +976,7 @@ LaTeX Warning: `!h' float specifier changed to `!ht'.
 
 
 ] [19] [20]
-<../output/group_diffs/EA/longitudinal_potential.png, id=254, 578.16pt x 361.35pt>
+<../output/group_diffs/EA/longitudinal_potential.png, id=261, 578.16pt x 361.35pt>
 File: ../output/group_diffs/EA/longitudinal_potential.png Graphic file (type png)
 <use ../output/group_diffs/EA/longitudinal_potential.png>
 Package pdftex.def Info: ../output/group_diffs/EA/longitudinal_potential.png  used on input line 128.
@@ -971,18 +993,18 @@ Package logreq Info: Writing requests to 'main.run.xml'.
 
  ) 
 Here is how much of TeX's memory you used:
- 28269 strings out of 469006
- 559391 string characters out of 5454813
- 1402455 words of memory out of 5000000
- 56494 multiletter control sequences out of 15000+600000
+ 28303 strings out of 469006
+ 560131 string characters out of 5454813
+ 1403090 words of memory out of 5000000
+ 56524 multiletter control sequences out of 15000+600000
  700668 words of font info for 94 fonts, out of 8000000 for 9000
  319 hyphenation exceptions out of 8191
- 91i,16n,120p,2341b,1781s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 91i,16n,120p,1604b,1781s stack positions out of 10000i,1000n,20000p,200000b,200000s
 </usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmbx10.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmbx12.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmex10.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmmi10.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmmi12.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmmi6.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmmi7.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmmi8.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmr10.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmr12.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmr17.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmr6.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmr7.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmr8.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmri12.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmsy10.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmsy6.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmsy8.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/amsfonts/symbols/msbm10.pfb>
-Output written on latex_output/main.pdf (23 pages, 499973 bytes).
+Output written on latex_output/main.pdf (23 pages, 507407 bytes).
 PDF statistics:
- 387 PDF objects out of 1000 (max. 8388607)
- 312 compressed objects within 4 object streams
- 95 named destinations out of 1000 (max. 500000)
+ 394 PDF objects out of 1000 (max. 8388607)
+ 319 compressed objects within 4 object streams
+ 96 named destinations out of 1000 (max. 500000)
  118 words of extra memory for PDF output out of 10000 (max. 10000000)
 

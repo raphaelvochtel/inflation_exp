@@ -615,11 +615,12 @@ if (split == "country") { split_labels = c("Austria", "Belgium", "Germany", "Gre
 
 
 
+
 #### BIN DIAGNOSTIC ####
 # Set the split you want to inspect — the other three characteristics form the bins.
 # Run this block standalone to check covariate overlap across groups.
 
-diag_split <- "gender"   # one of: "gender", "age", "quint", "educ"
+diag_split <- "educ"   # one of: "gender", "age", "quint", "educ"
 
 .split_label_map <- list(
   gender = c("male", "female"),
@@ -664,9 +665,63 @@ cat(sprintf("Total bins: %d  |  Bins with all groups present: %d  |  Bins missin
             ncol(.bin_tab),
             sum(apply(.bin_tab, 2, function(x) all(x > 0))),
             sum(apply(.bin_tab, 2, function(x) any(x == 0)))))
-print(.bin_tab)
 
-rm(df_diag, .bin_tab, .split_label_map, .all_splits, .cov_splits, .label_var)
+# Replicate the exact weighting logic from the main loop to identify bins
+# kicked out due to extreme weights (IQR outlier rule).
+.diag_split_var    <- paste0(diag_split, "_var")
+.diag_split_labels <- .split_label_map[[diag_split]]
+.diag_cov_vars     <- paste0(.cov_splits, "_var")
+
+.df_wb_diag <- df %>%
+  arrange(a0010, a0030) %>%
+  group_by(a0010) %>%
+  slice(1L) %>%
+  ungroup() %>%
+  select(a0010, all_of(c(.diag_split_var, .diag_cov_vars)))
+
+.df_wb_diag$bin <- apply(.df_wb_diag[, .diag_cov_vars, drop = FALSE], 1, paste, collapse = "|")
+
+.df_wb_diag <- .df_wb_diag %>%
+  group_by(bin, !!sym(.diag_split_var)) %>%
+  mutate(n_grp = n()) %>%
+  group_by(bin) %>%
+  mutate(
+    full_support = n_distinct(!!sym(.diag_split_var)) == length(.diag_split_labels),
+    sum_n        = sum(n_grp)
+  ) %>%
+  ungroup() %>%
+  mutate(wb_wgt = if_else(full_support, sum_n / (n_grp * length(.diag_split_labels)), NA_real_)) %>%
+  mutate(
+    .Q1    = quantile(wb_wgt, 0.25, na.rm = TRUE),
+    .Q3    = quantile(wb_wgt, 0.75, na.rm = TRUE),
+    .IQR   = .Q3 - .Q1,
+    .lower = .Q1 - 1.5 * .IQR,
+    .upper = .Q3 + 1.5 * .IQR
+  ) %>%
+  group_by(bin) %>%
+  mutate(has_outlier = any(wb_wgt < .lower | wb_wgt > .upper, na.rm = TRUE)) %>%
+  ungroup()
+
+.kicked_bins <- .df_wb_diag %>%
+  filter(has_outlier) %>%
+  group_by(bin) %>%
+  summarise(
+    n_individuals = n(),
+    min_wgt = round(min(wb_wgt, na.rm = TRUE), 3),
+    max_wgt = round(max(wb_wgt, na.rm = TRUE), 3),
+    .groups = "drop"
+  )
+
+cat(sprintf("\n--- Weight outlier check (IQR rule, same as estimation) ---\n"))
+cat(sprintf("Weight range kept: [%.3f, %.3f]\n",
+            unique(.df_wb_diag$.lower)[1], unique(.df_wb_diag$.upper)[1]))
+cat(sprintf("Bins kicked due to extreme weights: %d  |  Individuals affected: %d\n\n",
+            nrow(.kicked_bins), sum(.kicked_bins$n_individuals)))
+if (nrow(.kicked_bins) > 0) print(.kicked_bins)
+
+rm(df_diag, .bin_tab, .split_label_map, .all_splits, .cov_splits, .label_var,
+   .diag_split_var, .diag_split_labels, .diag_cov_vars, .df_wb_diag, .kicked_bins)
+
 
 
 

@@ -165,14 +165,14 @@ conduct_analysis <- function(split, split_labels, data = NULL, struct_params = N
 }
 
 
-conduct_ordinal_analysis <- function(split, split_labels) {
+conduct_ordinal_analysis <- function(split, split_labels, data = NULL) {
+  
   N         <- length(split_labels)
   ref_label <- split_labels[1]
   non_ref   <- split_labels[-1]
 
-  df_ord <- df %>%
-    filter(a0030 %in% c(44L, 56L, 68L), !is.na(self_assessed_att),
-           !is.na(!!sym(paste0(split, "_var")))) %>%
+  df_ord <- data %>%
+    filter(a0030 %in% c(44L, 56L, 68L), !is.na(self_assessed_att), !is.na(wb_wgt)) %>%
     group_by(a0010) %>%
     slice_sample(n = 1) %>%
     ungroup()
@@ -181,8 +181,9 @@ conduct_ordinal_analysis <- function(split, split_labels) {
   df_ord$grp <- factor(df_ord[[paste0(split, "_var")]], levels = seq_len(N),
                        labels = split_labels)
   df_ord$grp <- relevel(df_ord$grp, ref = ref_label)
+  df_ord$wb_wgt_norm <- df_ord$wb_wgt / mean(df_ord$wb_wgt)  # normalize to mean 1 for numerical stability
 
-  m <- MASS::polr(att_factor ~ grp, data = df_ord, Hess = TRUE, method = "logistic")
+  m <- MASS::polr(att_factor ~ grp, data = df_ord, weights = wb_wgt_norm, Hess = TRUE, method = "logistic")
   V <- sandwich::vcovCL(m, cluster = ~ a0010)
 
   beta_names <- paste0("grp", non_ref)
@@ -197,7 +198,7 @@ conduct_ordinal_analysis <- function(split, split_labels) {
     df_grp <- df_ord; df_grp$grp <- factor(lbl,       levels = grp_levels)
     p_ref <- predict(m, newdata = df_ref, type = "probs")
     p_grp <- predict(m, newdata = df_grp, type = "probs")
-    colMeans(p_grp - p_ref)
+    apply(p_grp - p_ref, 2, weighted.mean, w = df_ord$wb_wgt_norm)
   })
   names(ames_list) <- non_ref
 

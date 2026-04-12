@@ -34,7 +34,12 @@ make_desc_stats_tex_table <- function(total_summary_table, est_stats_table, file
         "Inferred True Moments" = 4),
       escape = FALSE
     ) |>
-    kableExtra::kable_styling(latex_options = "hold_position")
+    kableExtra::kable_styling(latex_options = "hold_position") |>
+    kableExtra::footnote(
+      general       = "\\\\textit{Note:} ",
+      general_title = "",
+      escape        = FALSE
+    )
 
   for (i in seq_along(splits)) {
     lbl <- if (splits[i] %in% names(split_labels_map)) split_labels_map[[splits[i]]] else splits[i]
@@ -128,7 +133,12 @@ make_main_tex_table <- function(est_stats_table, digits_coef = 3, file = NULL) {
       c(" " = 1, "baseline" = 2, "bias-corrected" = 2, "linear attention" = 4, " " = 2),
       escape = FALSE
     ) |>
-    kableExtra::kable_styling(latex_options = "hold_position")
+    kableExtra::kable_styling(latex_options = "hold_position") |>
+    kableExtra::footnote(
+      general       = "\\\\textit{Note:} ",
+      general_title = "",
+      escape        = FALSE
+    )
 
   ########################################################
   # group headers + spacing between split blocks
@@ -222,7 +232,12 @@ make_ordinal_tex_table <- function(ord_stats_table, digits_coef = 3, file = NULL
       c(" " = 1, "Coeff." = 1, "Avg. Marginal Effects vs. Reference" = 5, "Obs." = 1),
       escape = FALSE
     ) |>
-    kableExtra::kable_styling(latex_options = "hold_position")
+    kableExtra::kable_styling(latex_options = "hold_position") |>
+    kableExtra::footnote(
+      general       = "\\\\textit{Note:} ",
+      general_title = "",
+      escape        = FALSE
+    )
 
   splits           <- unique(ord_stats_table$split)
   split_labels_map <- c(gender = "Gender", age = "Age",

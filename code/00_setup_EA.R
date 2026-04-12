@@ -23,13 +23,13 @@ df_udf <- core %>%
   mutate(
     age_var = factor(a1010_age_prec),
     country_var = as.numeric(factor(a0020)),
-    round_to_0_5 = ifelse(c1120 %% 0.5 == 0, 1, 0),
-    round_to_1 = ifelse(c1120 %% 1 == 0, 1, 0),
-    round_to_2 = ifelse(c1120 %% 2 == 0, 1, 0),
-    round_to_2_5 = ifelse(c1120 %% 2.5 == 0, 1, 0),
-    round_to_5 = ifelse(c1120 %% 5 == 0, 1, 0),
-    round_to_10 = ifelse(c1120 %% 10 == 0, 1, 0),
-    round_to_20 = ifelse(c1120 %% 20 == 0, 1, 0),
+    round_to_0_5 = ifelse(c1120 != 0 & c1120 %% 0.5 == 0, 1, 0),
+    round_to_1 = ifelse(c1120 != 0 & c1120 %% 1 == 0, 1, 0),
+    round_to_2 = ifelse(c1120 != 0 & c1120 %% 2 == 0, 1, 0),
+    round_to_2_5 = ifelse(c1120 != 0 & c1120 %% 2.5 == 0, 1, 0),
+    round_to_5 = ifelse(c1120 != 0 & c1120 %% 5 == 0, 1, 0),
+    round_to_10 = ifelse(c1120 != 0 & c1120 %% 10 == 0, 1, 0),
+    round_to_20 = ifelse(c1120 != 0 & c1120 %% 20 == 0, 1, 0),
     inconsistent_bins = ifelse(a0030 <= 30,
                                 ifelse(rowSums(across(starts_with("c1150_")), na.rm = TRUE) == 100, 0, 1),
                                 ifelse(rowSums(across(starts_with("c1152_")), na.rm = TRUE) == 100, 0, 1)
@@ -70,11 +70,6 @@ rec_backg <- rec_backg %>%
     ),
     gender_var = factor(a1020_prec),
     educ_var = b2100_prec
-    # educ_var = case_when(
-    #   b2100_prec %in% c(1,2) ~ 1, # secondary education
-    #   b2100_prec == 3        ~ 2, # higher education
-    #   TRUE ~ NA_real_
-    # )
   ) %>%
   select(a0010, quiz_score, gender_var, educ_var)
 
@@ -424,7 +419,7 @@ for (split in splits){
 
 
   #### self assessed attention ####
-  results_ord <- conduct_ordinal_analysis(split, split_labels)
+  results_ord <- conduct_ordinal_analysis(split, split_labels, data = df_for_split)
   for (lbl in split_labels) {
     is_ref  <- (lbl == split_labels[1])
     new_row <- data.frame(
