@@ -32,7 +32,7 @@
 
 % Literature and References
 \usepackage{csquotes}
-\usepackage[style=authoryear,maxcitenames=2]{biblatex}
+\usepackage[style=authoryear,maxcitenames=2,doi=false,url=false,isbn=false]{biblatex}
 \addbibresource{literature.bib}
 
 \usepackage[colorlinks=true, linkcolor=blue, citecolor=blue, urlcolor=blue]{hyperref}
@@ -50,6 +50,8 @@
 \usepackage{pdflscape}
 \usepackage{afterpage}
 
+
+% Default subsection numbering (e.g. 2.1); appendix override is in 09_appendix.tex
 
 \DeclareMathOperator*{\plim}{plim}
 \DeclareMathOperator*{\Cov}{Cov}

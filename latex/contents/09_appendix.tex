@@ -1,6 +1,9 @@
-\section*{Appendix}
+\clearpage
+\appendix
+% Appendix: A1, A2, B1, B2 subsection numbering (no dot)
+\renewcommand{\thesubsection}{\thesection\arabic{subsection}}
 
-\subsection{Estimation Proofs}\label{sec:estimation_proofs}
+\section{Estimation Proofs}\label{sec:estimation_proofs}
 
 \textbf{Monotonicity of $\plim(\hat\gamma)$ in $\gamma$} \quad As in the main text, $\plim(\hat\gamma)$ is given by
 \begin{equation}
@@ -69,7 +72,7 @@ By the binomial formula we get:
 so whether we have attenuation or overestimation of the true gap depends on the relative size of $1-G-H$ and $D(\bar\gamma)^2 - (\delta H)^2$. If we take (co-)variances as given, there are only two effects left: location and gap. $D(\bar\gamma)$ is increasing in $\bar\gamma$ with $D(1)=1$. The further away $\bar\gamma$ is from full updating at 1, the smaller is $D(\bar\gamma)$ and thus the bigger the ratio which leads to an overestimated gap. Similarly, the bigger the gap $\delta$ is for given $\bar\gamma$, the smaller the denominator and thus the bigger the ratio which again leads to an overestimated gap. Therefore, we have attenuation if $\bar\gamma$ is close to 1 and $\delta$ is small and overestimation if $\bar\gamma$ is far away from 1 and/or $\delta$ is large.
 
 
-\subsection{Survey Question Wording}\label{sec:survey_wording}
+\section{Survey Question Wording}\label{sec:survey_wording}
 % \textbf{NY Fed's SCE} 
 
 % \noindent The next few questions are about inflation. Over the next 12 months, do you think that there will be inflation or deflation? (Note: deflation is the opposite of inflation) Please choose one.
@@ -121,7 +124,7 @@ You can provide a number up to one decimal place.
 \end{itemize}
 
 
-\subsection{Longitudinal Potential in the Surveys}\label{sec:longitudinal_potential}
+\section{Longitudinal Potential in the Surveys}\label{sec:longitudinal_potential}
 
 \begin{figure}[ht]
 \centering
