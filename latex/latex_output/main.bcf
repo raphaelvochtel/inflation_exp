@@ -2398,6 +2398,15 @@
     <bcf:citekey order="22" intorder="1">dacunto_exposure_2021</bcf:citekey>
     <bcf:citekey order="23" intorder="1">malmendier_learning_2016</bcf:citekey>
     <bcf:citekey order="24" intorder="1">binder_measuring_2017</bcf:citekey>
+    <bcf:citekey order="25" intorder="1">pfauti_inflation_2025</bcf:citekey>
+    <bcf:citekey order="26" intorder="1">dacunto_gender_2020</bcf:citekey>
+    <bcf:citekey order="27" intorder="1">bankowska_ecb_2021</bcf:citekey>
+    <bcf:citekey order="28" intorder="1">noauthor_ecb_2026</bcf:citekey>
+    <bcf:citekey order="29" intorder="1">pfauti_inflation_2025</bcf:citekey>
+    <bcf:citekey order="30" intorder="1">binder_measuring_2017</bcf:citekey>
+    <bcf:citekey order="31" intorder="1">coibion_information_2015</bcf:citekey>
+    <bcf:citekey order="32" intorder="1">binder_measuring_2017</bcf:citekey>
+    <bcf:citekey order="33" intorder="1">binder_measuring_2017</bcf:citekey>
   </bcf:section>
   <!-- SORTING TEMPLATES -->
   <bcf:sortingtemplate name="nyt">

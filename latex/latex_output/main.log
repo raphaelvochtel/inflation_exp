@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.3.18)  14 APR 2026 22:06
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.3.18)  15 APR 2026 22:08
 entering extended mode
  restricted \write18 enabled.
  file:line:error style messages enabled.
@@ -909,19 +909,14 @@ l.68 \end{align}
 pdfTeX warning (ext4): destination with the same identifier (name{equation.16}) has been already used, duplicate ignored
 <argument> ...shipout:D \box_use:N \l_shipout_box 
                                                   \__shipout_drop_firstpage_...
-l.80 \begin{align}
-                  ] [13] [14]
-Overfull \hbox (3.0637pt too wide) in paragraph at lines 129--130
-[]\T1/lmr/m/n/12 We al-ready see in the non-corrected round-ing propen-si-ties some no-table dif-fer-ences. Women
- []
-
-[15] (../output/group_diffs/EA/descriptive_stat_for_estimation.tex) [16
+l.95 \end{align}
+                ] [13] [14] (../output/group_diffs/EA/descriptive_stat_for_estimation.tex) [15
 
 
-] [17
+] [16
 
 
-]) (./contents/05_results.tex [18]
+]) (./contents/05_results.tex [17]
 *geometry* verbose mode - [ newgeometry ] result:
 * driver: pdftex
 * paper: <default>
@@ -954,11 +949,11 @@ Overfull \hbox (3.0637pt too wide) in paragraph at lines 129--130
 * \@reversemarginfalse
 * (1in=72.27pt=25.4mm, 1cm=28.453pt)
 
- (../output/group_diffs/EA/revealed_attention.tex) [19
+ (../output/group_diffs/EA/revealed_attention.tex) [18
 
 
 
-] [20
+] [19
 
 
 
@@ -969,22 +964,22 @@ LaTeX Warning: Float too large for page by 40.38031pt on input line 38.
 
 LaTeX Warning: `!h' float specifier changed to `!ht'.
 
-) [21]) (./contents/06_discussion.tex) (./contents/07_conclusion.tex) (./contents/08_references.tex [22
+) [20]) (./contents/06_discussion.tex) (./contents/07_conclusion.tex) (./contents/08_references.tex [21
 
 
 
 
-] [23
+] [22
 
-]) (./contents/09_appendix.tex [24] [25
+]) (./contents/09_appendix.tex [23] [24
 
-] [26] [27]
-<../output/group_diffs/EA/longitudinal_potential.png, id=345, 578.16pt x 361.35pt>
+] [25] [26]
+<../output/group_diffs/EA/longitudinal_potential.png, id=354, 578.16pt x 361.35pt>
 File: ../output/group_diffs/EA/longitudinal_potential.png Graphic file (type png)
 <use ../output/group_diffs/EA/longitudinal_potential.png>
 Package pdftex.def Info: ../output/group_diffs/EA/longitudinal_potential.png  used on input line 131.
 (pdftex.def)             Requested size: 469.75502pt x 293.59616pt.
-) [28 <../output/group_diffs/EA/longitudinal_potential.png>] (latex_output/main.aux)
+) [27 <../output/group_diffs/EA/longitudinal_potential.png>] (latex_output/main.aux)
  ***********
 LaTeX2e <2025-11-01>
 L3 programming layer <2026-01-19>
@@ -996,18 +991,18 @@ Package logreq Info: Writing requests to 'main.run.xml'.
 
  ) 
 Here is how much of TeX's memory you used:
- 28665 strings out of 469006
- 569064 string characters out of 5454813
- 1405920 words of memory out of 5000000
- 56859 multiletter control sequences out of 15000+600000
- 700668 words of font info for 94 fonts, out of 8000000 for 9000
+ 28719 strings out of 469006
+ 570546 string characters out of 5454813
+ 1406198 words of memory out of 5000000
+ 56905 multiletter control sequences out of 15000+600000
+ 718317 words of font info for 100 fonts, out of 8000000 for 9000
  319 hyphenation exceptions out of 8191
- 91i,16n,120p,1842b,2204s stack positions out of 10000i,1000n,20000p,200000b,200000s
-</usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmbx10.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmbx12.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmex10.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmmi10.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmmi12.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmmi6.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmmi7.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmmi8.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmr10.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmr12.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmr17.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmr6.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmr7.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmr8.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmri12.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmsy10.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmsy6.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmsy8.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/amsfonts/symbols/msbm10.pfb>
-Output written on latex_output/main.pdf (29 pages, 526829 bytes).
+ 91i,16n,120p,1856b,2174s stack positions out of 10000i,1000n,20000p,200000b,200000s
+</usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmbx10.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmbx12.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmex10.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmmi10.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmmi12.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmmi6.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmmi7.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmmi8.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmr10.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmr12.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmr17.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmr6.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmr7.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmr8.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmri12.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmsy10.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmsy6.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmsy8.pfb>
+Output written on latex_output/main.pdf (28 pages, 524688 bytes).
 PDF statistics:
- 479 PDF objects out of 1000 (max. 8388607)
- 398 compressed objects within 4 object streams
- 121 named destinations out of 1000 (max. 500000)
+ 487 PDF objects out of 1000 (max. 8388607)
+ 407 compressed objects within 5 object streams
+ 123 named destinations out of 1000 (max. 500000)
  134 words of extra memory for PDF output out of 10000 (max. 10000000)
 
