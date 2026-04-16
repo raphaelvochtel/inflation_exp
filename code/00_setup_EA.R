@@ -1,6 +1,6 @@
 
 input_data_path      <- paste0(my_dir,'/input_data/ECB CES')
-base_output_path     <- paste0(my_dir,'/output/group_diffs/EA')
+base_output_path     <- paste0(my_dir,'/output')
 
 
 
@@ -29,11 +29,7 @@ df_udf <- core %>%
     round_to_2_5 = ifelse(c1120 != 0 & c1120 %% 2.5 == 0, 1, 0),
     round_to_5 = ifelse(c1120 != 0 & c1120 %% 5 == 0, 1, 0),
     round_to_10 = ifelse(c1120 != 0 & c1120 %% 10 == 0, 1, 0),
-    round_to_20 = ifelse(c1120 != 0 & c1120 %% 20 == 0, 1, 0),
-    inconsistent_bins = ifelse(a0030 <= 30,
-                                ifelse(rowSums(across(starts_with("c1150_")), na.rm = TRUE) == 100, 0, 1),
-                                ifelse(rowSums(across(starts_with("c1152_")), na.rm = TRUE) == 100, 0, 1)
-                                )
+    round_to_20 = ifelse(c1120 != 0 & c1120 %% 20 == 0, 1, 0)
   ) %>%
   rename(
     quint_var = b7040_quintile,
@@ -44,15 +40,21 @@ df_udf <- core %>%
   select(
     a0010, a0020, a0030, wgt, age_var, quint_var, country_var,
     exp_infl_1y_pf, exp_infl_3y_pf, exp_infl_5y_pf,
-    contains("round_to"), inconsistent_bins
+    contains("round_to")
   )
 
+# group assignment for quintile and age based on which it belonged to the most
 df_udf <- df_udf %>%
   group_by(a0010) %>%
-  arrange(a0030) %>%
   mutate(
-    tenure = row_number()
-  )
+    original_quint_var = quint_var,
+    original_age_var   = age_var,
+    quint_var = as.numeric(names(which.max(table(quint_var)))),
+    age_var   = factor(names(which.max(table(age_var))), levels = levels(age_var)),
+    change_age = ifelse(age_var != original_age_var, 1, 0),
+    change_quint = ifelse(quint_var != original_quint_var, 1, 0)
+  ) %>%
+  ungroup()
 
 # background module
 rec_backg <- read.csv(file.path(input_data_path, "ecb.CES_data_background.en.csv"))
@@ -151,9 +153,8 @@ df <- df %>%
     
     infl_tm1_X_FE_tm1 = infl_tm1 * FE_tm1,
     
-    sd_infl_tm1_X_FE_tm1 = sd_infl_tm1 * FE_tm1,
+    sd_infl_tm1_X_FE_tm1 = sd_infl_tm1 * FE_tm1
     
-    tenure_X_FE_tm1 = tenure * FE_tm1
   ) %>%
   filter(!any(swing > swing_threshold, na.rm = TRUE)) %>% # filter out individuals with too big swings
   ungroup()
@@ -169,43 +170,43 @@ non_NA <- complete.cases(
 df <- df[non_NA,]
 
 
-# create hist by nr of observations per individual
-hist_df <- df %>%
+# panel depth: waves per respondent in core, split by whether they survived filtering
+panel_depth_df <- core %>%
   group_by(a0010) %>%
-  summarise(n_obs = n(), .groups = "drop")
+  summarise(n_waves = n(), .groups = "drop") %>%
+  mutate(group = ifelse(a0010 %in% df$a0010, "at least one complete obs", "no complete obs")) %>%
+  count(n_waves, group)
 
-p <- hist_df %>%
-  ungroup() %>%
-  ggplot(aes(x = n_obs)) +
-  geom_histogram(
-    binwidth = 1,
-    boundary = 0.5,
-    closed = "left",
-    fill = "grey80",
-    color = "grey40"
-  ) +
-  geom_vline(xintercept=min_obs_fe-0.5, color="red", lty = 2) +
+p <- panel_depth_df %>%
+  ggplot(aes(x = n_waves, y = n, fill = group)) +
+  geom_col(position = "stack", width = 0.8) +
+  geom_vline(xintercept = min_obs_fe - 0.5, color = "red", lty = 2) +
   scale_x_continuous(
-    breaks = seq(floor(min(hist_df$n_obs)),
-                 ceiling(max(hist_df$n_obs)),
-                 by = 1)
+    breaks = c(1, seq(5, max(panel_depth_df$n_waves), by = 5))
+  ) +
+  scale_fill_manual(
+    values = c("at least one complete obs" = "steelblue", "no complete obs" = "grey80"),
+    breaks = c("at least one complete obs", "no complete obs")
   ) +
   labs(
     y = "respondents",
-    x = "# of useable observations",
-    title = NULL
+    x = "waves in survey",
+    fill = NULL
   ) +
-  theme_minimal()
+  theme_minimal() +
+  theme(legend.position = c(0.97, 0.97),
+        legend.justification = c("right", "top"),
+        legend.background = element_rect(fill = "white", colour = NA))
 
 ggsave(
-  filename = file.path(base_output_path, "longitudinal_potential.png"),
+  filename = file.path(base_output_path, "panel_depth.png"),
   plot = p,
   width = 8,
   height = 5,
   dpi = 300
 )
 
-rm(hist_df, p)
+rm(panel_depth_df, p)
 
 
 df <- df %>%
@@ -218,7 +219,6 @@ df <- df %>%
     infl_tm1_X_lag_exp_infl_dm = infl_tm1_X_lag_exp_infl - mean(infl_tm1_X_lag_exp_infl, na.rm=TRUE),
     infl_tm1_X_FE_tm1_dm = infl_tm1_X_FE_tm1 - mean(infl_tm1_X_FE_tm1, na.rm=TRUE),
     sd_infl_tm1_X_FE_tm1_dm = sd_infl_tm1_X_FE_tm1 - mean(sd_infl_tm1_X_FE_tm1, na.rm=TRUE),
-    tenure_X_FE_tm1_dm = tenure_X_FE_tm1 - mean(tenure_X_FE_tm1, na.rm=TRUE),
     sigma_tilde_pi_sq = var(lag_exp_infl_dm, na.rm = TRUE),
     sigma_tilde_fe_sq = var(FE_tm1_dm, na.rm = TRUE),
     cov_tilde_pi_tilde_fe = cov(lag_exp_infl_dm, FE_tm1_dm),
@@ -235,7 +235,7 @@ rm(non_NA)
 splits = c("gender", "age", "quint", "educ")
 
 
-est_stats_table = data.frame(
+rev_att = data.frame(
   label=character(), split=character(), is_first=logical(),
   gamma_const=numeric(), se_gamma_const=numeric(), p_gamma_const=numeric(),
   gamma_true_const=numeric(), se_gamma_true_const=numeric(), p_gamma_true_const=numeric(),
@@ -245,7 +245,16 @@ est_stats_table = data.frame(
   stringsAsFactors=FALSE
 )
 
-ord_stats_table = data.frame(
+rev_att_fe_comp = data.frame(
+  label=character(), split=character(), is_first=logical(),
+  gamma_cs=numeric(), se_gamma_cs=numeric(), p_gamma_cs=numeric(),
+  gamma_gfe=numeric(), se_gamma_gfe=numeric(), p_gamma_gfe=numeric(),
+  gamma_ife=numeric(), se_gamma_ife=numeric(), p_gamma_ife=numeric(),
+  n=numeric(), individuals=numeric(),
+  stringsAsFactors=FALSE
+)
+
+self_rep_att = data.frame(
   label=character(), split=character(), is_first=logical(), is_ref=logical(),
   beta=numeric(), se_beta=numeric(),
   ame_1=numeric(), ame_2=numeric(), ame_3=numeric(),
@@ -254,10 +263,10 @@ ord_stats_table = data.frame(
   stringsAsFactors=FALSE
 )
 
-desc_stats_table = data.frame(
-  sigma_tilde_pi_sq=NA, sigma_tilde_fe_sq=NA, cov_tilde_pi_tilde_fe=NA, Delta=NA,
-  empty_col=NA, round_to_0_5=NA, round_to_1=NA, round_to_2=NA, round_to_2_5=NA, round_to_5=NA, round_to_10=NA, round_to_20=NA,
-  empty_col2=NA, hat_sigma_xi_sq=NA, hat_sigma_pi_sq=NA, hat_sigma_fe_sq=NA, hat_c=NA
+moment_ident = data.frame(
+  sigma_tilde_pi_sq=numeric(), sigma_tilde_fe_sq=numeric(), cov_tilde_pi_tilde_fe=numeric(), Delta=numeric(),
+  empty_col=numeric(), round_to_0_5=numeric(), round_to_1=numeric(), round_to_2=numeric(), round_to_2_5=numeric(), round_to_5=numeric(), round_to_10=numeric(), round_to_20=numeric(),
+  empty_col2=numeric(), hat_sigma_xi_sq=numeric(), hat_sigma_pi_sq=numeric(), hat_sigma_fe_sq=numeric(), hat_c=numeric()
 )
 
 for (split in splits){
@@ -368,7 +377,7 @@ for (split in splits){
 
   rownames(summary_table) <- split_labels
 
-  desc_stats_table = rbind(desc_stats_table, round(summary_table, 2))
+  moment_ident = rbind(moment_ident, round(summary_table, 2))
 
   #### build struct_params for bias correction ####
   struct_params <- setNames(
@@ -387,7 +396,7 @@ for (split in splits){
   )
 
   #### main estimates ####
-  results_split = conduct_analysis(split, split_labels, data = df_for_split,
+  rev_att_res = conduct_rev_att(split, split_labels, data = df_for_split,
                                    struct_params = struct_params)
   for (i in seq_along(split_labels)) {
     lbl = split_labels[i]
@@ -395,31 +404,56 @@ for (split in splits){
       label               = lbl,
       split               = split,
       is_first            = (i == 1),
-      gamma_const         = as.numeric(results_split[paste0("$\\gamma_\\text{", lbl, "}$"), "const"]),
-      se_gamma_const      = as.numeric(results_split[paste0("se_$\\gamma_\\text{", lbl, "}$"), "const"]),
-      p_gamma_const       = if (i == 1) as.numeric(results_split["p: all $\\gamma$ equal", "const"]) else NA_real_,
+      gamma_const         = as.numeric(rev_att_res[paste0("$\\gamma_\\text{", lbl, "}$"), "const"]),
+      se_gamma_const      = as.numeric(rev_att_res[paste0("se_$\\gamma_\\text{", lbl, "}$"), "const"]),
+      p_gamma_const       = if (i == 1) as.numeric(rev_att_res["p: all $\\gamma$ equal", "const"]) else NA_real_,
       
-      gamma_true_const    = as.numeric(results_split[paste0("$\\gamma^*_\\text{", lbl, "}$"), "const"]),
-      se_gamma_true_const = as.numeric(results_split[paste0("se_$\\gamma^*_\\text{", lbl, "}$"), "const"]),
-      p_gamma_true_const  = if (i == 1) as.numeric(results_split["p: all $\\gamma^*$ equal", "const"]) else NA_real_,
+      gamma_true_const    = as.numeric(rev_att_res[paste0("$\\gamma^*_\\text{", lbl, "}$"), "const"]),
+      se_gamma_true_const = as.numeric(rev_att_res[paste0("se_$\\gamma^*_\\text{", lbl, "}$"), "const"]),
+      p_gamma_true_const  = if (i == 1) as.numeric(rev_att_res["p: all $\\gamma^*$ equal", "const"]) else NA_real_,
 
-      gamma_wrch          = as.numeric(results_split[paste0("$\\gamma_\\text{", lbl, "}$"), "wrch"]),
-      se_gamma_wrch       = as.numeric(results_split[paste0("se_$\\gamma_\\text{", lbl, "}$"), "wrch"]),
-      p_gamma_wrch        = if (i == 1) as.numeric(results_split["p: all $\\gamma$ equal", "wrch"]) else NA_real_,
-      slope_wrch          = as.numeric(results_split[paste0("$\\text{slope}_\\text{", lbl, "}$"), "wrch"]),
-      se_slope_wrch       = as.numeric(results_split[paste0("se_$\\text{slope}_\\text{", lbl, "}$"), "wrch"]),
-      p_slope_wrch        = if (i == 1) as.numeric(results_split["p: all slopes equal", "wrch"]) else NA_real_,
+      gamma_wrch          = as.numeric(rev_att_res[paste0("$\\gamma_\\text{", lbl, "}$"), "wrch"]),
+      se_gamma_wrch       = as.numeric(rev_att_res[paste0("se_$\\gamma_\\text{", lbl, "}$"), "wrch"]),
+      p_gamma_wrch        = if (i == 1) as.numeric(rev_att_res["p: all $\\gamma$ equal", "wrch"]) else NA_real_,
+      slope_wrch          = as.numeric(rev_att_res[paste0("$\\text{slope}_\\text{", lbl, "}$"), "wrch"]),
+      se_slope_wrch       = as.numeric(rev_att_res[paste0("se_$\\text{slope}_\\text{", lbl, "}$"), "wrch"]),
+      p_slope_wrch        = if (i == 1) as.numeric(rev_att_res["p: all slopes equal", "wrch"]) else NA_real_,
       
-      n                   = as.numeric(results_split[paste0("$n_\\text{", lbl, "}$"), "const"]),
-      individuals         = as.numeric(results_split[paste0("$\\text{individuals}_\\text{", lbl, "}$"), "const"]),
+      n                   = as.numeric(rev_att_res[paste0("$n_\\text{", lbl, "}$"), "const"]),
+      individuals         = as.numeric(rev_att_res[paste0("$\\text{individuals}_\\text{", lbl, "}$"), "const"]),
       stringsAsFactors = FALSE
     )
-    est_stats_table = rbind(est_stats_table, new_row)
+    rev_att = rbind(rev_att, new_row)
+  }
+
+
+  #### FE comparison ####
+  rev_att_fe_comp_res = conduct_rev_att_fe_comp(split, split_labels, data = df_for_split)
+  for (i in seq_along(split_labels)) {
+    lbl = split_labels[i]
+    new_row = data.frame(
+      label        = lbl,
+      split        = split,
+      is_first     = (i == 1),
+      gamma_cs     = rev_att_fe_comp_res$gamma_cs[[lbl]],
+      se_gamma_cs  = rev_att_fe_comp_res$se_cs[[lbl]],
+      p_gamma_cs   = if (i == 1) rev_att_fe_comp_res$p_cs  else NA_real_,
+      gamma_gfe    = rev_att_fe_comp_res$gamma_gfe[[lbl]],
+      se_gamma_gfe = rev_att_fe_comp_res$se_gfe[[lbl]],
+      p_gamma_gfe  = if (i == 1) rev_att_fe_comp_res$p_gfe else NA_real_,
+      gamma_ife    = rev_att_fe_comp_res$gamma_ife[[lbl]],
+      se_gamma_ife = rev_att_fe_comp_res$se_ife[[lbl]],
+      p_gamma_ife  = if (i == 1) rev_att_fe_comp_res$p_ife else NA_real_,
+      n            = rev_att_fe_comp_res$n[[lbl]],
+      individuals  = rev_att_fe_comp_res$individuals[[lbl]],
+      stringsAsFactors = FALSE
+    )
+    rev_att_fe_comp = rbind(rev_att_fe_comp, new_row)
   }
 
 
   #### self assessed attention ####
-  results_ord <- conduct_ordinal_analysis(split, split_labels, data = df_for_split)
+  self_rep_att_res <- conduct_self_rep_att(split, split_labels, data = df_for_split)
   for (lbl in split_labels) {
     is_ref  <- (lbl == split_labels[1])
     new_row <- data.frame(
@@ -427,33 +461,39 @@ for (split in splits){
       split    = split,
       is_first = (lbl == split_labels[1]),
       is_ref   = is_ref,
-      beta     = if (!is_ref) results_ord$betas[[lbl]]   else NA_real_,
-      se_beta  = if (!is_ref) results_ord$ses[[lbl]]     else NA_real_,
-      ame_1    = if (!is_ref) results_ord$ames[[lbl]][1] else NA_real_,
-      ame_2    = if (!is_ref) results_ord$ames[[lbl]][2] else NA_real_,
-      ame_3    = if (!is_ref) results_ord$ames[[lbl]][3] else NA_real_,
-      ame_4    = if (!is_ref) results_ord$ames[[lbl]][4] else NA_real_,
-      ame_5    = if (!is_ref) results_ord$ames[[lbl]][5] else NA_real_,
-      n        = results_ord$n[[lbl]],
+      beta     = if (!is_ref) self_rep_att_res$betas[[lbl]]   else NA_real_,
+      se_beta  = if (!is_ref) self_rep_att_res$ses[[lbl]]     else NA_real_,
+      ame_1    = if (!is_ref) self_rep_att_res$ames[[lbl]][1] else NA_real_,
+      ame_2    = if (!is_ref) self_rep_att_res$ames[[lbl]][2] else NA_real_,
+      ame_3    = if (!is_ref) self_rep_att_res$ames[[lbl]][3] else NA_real_,
+      ame_4    = if (!is_ref) self_rep_att_res$ames[[lbl]][4] else NA_real_,
+      ame_5    = if (!is_ref) self_rep_att_res$ames[[lbl]][5] else NA_real_,
+      n        = self_rep_att_res$n[[lbl]],
       stringsAsFactors = FALSE
     )
-    ord_stats_table <- rbind(ord_stats_table, new_row)
+    self_rep_att <- rbind(self_rep_att, new_row)
   }
 
 }
 
-make_main_tex_table(
-  est_stats_table,
+make_rev_att_tex_table(
+  rev_att,
   file = file.path(base_output_path, "revealed_attention.tex")
 )
 
-make_desc_stats_tex_table(
-  desc_stats_table,
-  est_stats_table,
+make_moment_ident_tex_table(
+  moment_ident,
+  rev_att,
   file = file.path(base_output_path, "descriptive_stat_for_estimation.tex")
 )
 
-make_ordinal_tex_table(
-  ord_stats_table,
+make_self_rep_att_tex_table(
+  self_rep_att,
   file = file.path(base_output_path, "self_reported_attention.tex")
 )
+
+make_rev_att_fe_comp_tex_table(
+  rev_att_fe_comp,
+  file = file.path(base_output_path, "fe_comparison.tex")
+)
+

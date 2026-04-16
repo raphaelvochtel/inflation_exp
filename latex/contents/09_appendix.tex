@@ -5,7 +5,8 @@
 
 \section{Estimation Proofs}\label{sec:estimation_proofs}
 
-\textbf{Monotonicity of $\plim(\hat\gamma)$ in $\gamma$} \quad As in the main text, $\plim(\hat\gamma)$ is given by
+\subsection{Monotonicity Proof}\label{sec:monotonicity_proof}
+As in the main text, $\plim(\hat\gamma)$ is given by
 \begin{equation}
     \plim(\hat\gamma) = \frac{\beta_2 + \lambda (\sigma^2_\pi + c)}{\beta_1 - \lambda (\sigma^2_{FE} + c)}.
 \end{equation}
@@ -45,53 +46,36 @@ with finally the strict inequality following from the fact that $\pi^*_{i,t-1|t-
 which proofs that $\plim(\hat\gamma)$ is strictly increasing in $\gamma$.
 
 
-\textbf{Over- or Underestimation of $\plim(\widehat{\Delta\gamma})$ relative to $\Delta\gamma$} \quad We start with the group difference estimator under homogenous-(co-)variances which implies that $H$ and $G$ are identical across groups.
-\begin{align}
-    \plim(\widehat{\Delta\gamma}) &= \plim(\hat\gamma^m) - \plim(\hat\gamma^f) \\
-    &= \frac{\gamma^m(1-G)+G}{1 - H + \gamma^m H} - \frac{\gamma^f(1-G)+G}{1 - H + \gamma^f H}\\
-    &= \frac{1-G-H}{(1 - H + \gamma^m H)(1 - H + \gamma^f H)}\cdot (\gamma^m-\gamma^f),
-\end{align}
-such that we get:
-\begin{equation}
-    \frac{\plim(\widehat{\Delta\gamma})}{\Delta\gamma} = \frac{1-G-H}{(1 - H + \gamma^m H)(1 - H + \gamma^f H)}.
-\end{equation}
-Let us introduce for easier notation $D(\gamma^g):=(1 - H + \gamma^g H)$. Then we can rewrite the previous expression as
-\begin{equation}
-    \frac{\plim(\widehat{\Delta\gamma})}{\Delta\gamma} = \frac{1-G-H}{D(\gamma^m)D(\gamma^f)}.
-\end{equation}
+% \textbf{Over- or Underestimation of $\plim(\widehat{\Delta\gamma})$ relative to $\Delta\gamma$} \quad We start with the group difference estimator under homogenous-(co-)variances which implies that $H$ and $G$ are identical across groups.
+% \begin{align}
+%     \plim(\widehat{\Delta\gamma}) &= \plim(\hat\gamma^m) - \plim(\hat\gamma^f) \\
+%     &= \frac{\gamma^m(1-G)+G}{1 - H + \gamma^m H} - \frac{\gamma^f(1-G)+G}{1 - H + \gamma^f H}\\
+%     &= \frac{1-G-H}{(1 - H + \gamma^m H)(1 - H + \gamma^f H)}\cdot (\gamma^m-\gamma^f),
+% \end{align}
+% such that we get:
+% \begin{equation}
+%     \frac{\plim(\widehat{\Delta\gamma})}{\Delta\gamma} = \frac{1-G-H}{(1 - H + \gamma^m H)(1 - H + \gamma^f H)}.
+% \end{equation}
+% Let us introduce for easier notation $D(\gamma^g):=(1 - H + \gamma^g H)$. Then we can rewrite the previous expression as
+% \begin{equation}
+%     \frac{\plim(\widehat{\Delta\gamma})}{\Delta\gamma} = \frac{1-G-H}{D(\gamma^m)D(\gamma^f)}.
+% \end{equation}
 
-Let us define the attention "location" $\bar\gamma:=\frac{\gamma^m+\gamma^f}{2}$ and the attention "gap" $\delta=\frac{\gamma^m-\gamma^f}{2}$ which allow us to rewrite:
-\begin{align*}
-    D(\gamma^m):=D(\bar\gamma+\delta)=1-H+(\bar\gamma+\delta)H=D(\bar\gamma) + \delta H\\
-    D(\gamma^f):=D(\bar\gamma-\delta)=1-H+(\bar\gamma-\delta)H=D(\bar\gamma) - \delta H
-\end{align*}
-By the binomial formula we get:
-\begin{equation}
-        \frac{\plim(\widehat{\Delta\gamma})}{\Delta\gamma} = \frac{1-G-H}{D(\bar\gamma)^2 - (\delta H)^2},
-\end{equation}
-so whether we have attenuation or overestimation of the true gap depends on the relative size of $1-G-H$ and $D(\bar\gamma)^2 - (\delta H)^2$. If we take (co-)variances as given, there are only two effects left: location and gap. $D(\bar\gamma)$ is increasing in $\bar\gamma$ with $D(1)=1$. The further away $\bar\gamma$ is from full updating at 1, the smaller is $D(\bar\gamma)$ and thus the bigger the ratio which leads to an overestimated gap. Similarly, the bigger the gap $\delta$ is for given $\bar\gamma$, the smaller the denominator and thus the bigger the ratio which again leads to an overestimated gap. Therefore, we have attenuation if $\bar\gamma$ is close to 1 and $\delta$ is small and overestimation if $\bar\gamma$ is far away from 1 and/or $\delta$ is large.
+% Let us define the attention "location" $\bar\gamma:=\frac{\gamma^m+\gamma^f}{2}$ and the attention "gap" $\delta=\frac{\gamma^m-\gamma^f}{2}$ which allow us to rewrite:
+% \begin{align*}
+%     D(\gamma^m):=D(\bar\gamma+\delta)=1-H+(\bar\gamma+\delta)H=D(\bar\gamma) + \delta H\\
+%     D(\gamma^f):=D(\bar\gamma-\delta)=1-H+(\bar\gamma-\delta)H=D(\bar\gamma) - \delta H
+% \end{align*}
+% By the binomial formula we get:
+% \begin{equation}
+%         \frac{\plim(\widehat{\Delta\gamma})}{\Delta\gamma} = \frac{1-G-H}{D(\bar\gamma)^2 - (\delta H)^2},
+% \end{equation}
+% so whether we have attenuation or overestimation of the true gap depends on the relative size of $1-G-H$ and $D(\bar\gamma)^2 - (\delta H)^2$. If we take (co-)variances as given, there are only two effects left: location and gap. $D(\bar\gamma)$ is increasing in $\bar\gamma$ with $D(1)=1$. The further away $\bar\gamma$ is from full updating at 1, the smaller is $D(\bar\gamma)$ and thus the bigger the ratio which leads to an overestimated gap. Similarly, the bigger the gap $\delta$ is for given $\bar\gamma$, the smaller the denominator and thus the bigger the ratio which again leads to an overestimated gap. Therefore, we have attenuation if $\bar\gamma$ is close to 1 and $\delta$ is small and overestimation if $\bar\gamma$ is far away from 1 and/or $\delta$ is large.
 
 
 \section{Survey Question Wording}\label{sec:survey_wording}
-% \textbf{NY Fed's SCE} 
 
-% \noindent The next few questions are about inflation. Over the next 12 months, do you think that there will be inflation or deflation? (Note: deflation is the opposite of inflation) Please choose one.
-
-% \noindent$\rightarrow$
-% \begin{itemize}
-%     \item Inflation
-%     \item Deflation (the opposite of inflation)
-% \end{itemize}
-
-% \noindent What do you expect the rate of [inflation/ deflation] to be over the next 12 months? Please give your best guess. Please enter a number greater than 0 or equal to 0.
-
-% \noindent$\rightarrow$ Over the next 12 months, I expect the rate of [inflation/deflation] to be \underline{\hspace{0.7cm}}.\underline{\hspace{0.3cm}}\%
-
-% \noindent\textit{If the participant wants to skip the question, it says: "Your answers are important to us. Please provide an answer even if you are not sure."}
-
-% \noindent\textbf{ECB's CES}
-
-\noindent \textbf{monthly survey}
+\subsection{Monthly Core Survey}
 \noindent The next few questions are about future changes in prices in general in the country you currently live in. 
 Looking ahead to 12 months from now, what do you think will happen to prices in general? 
 We are interested in even very small changes.
@@ -112,8 +96,9 @@ You can provide a number up to one decimal place.
 \noindent$\rightarrow$ \underline{\hspace{0.7cm}}.\underline{\hspace{0.3cm}}\% 
 \textit{(If the answer to the first question was ``be exactly the same'', the second answer is automatically filled with 0\%. The valid range goes from -100\% to 100\%. Participants have no possibility to skip the question or to answer "don't know".)}
 
-\noindent \textbf{yearly topical module}
+\subsection{Yearly Topical Module}
 \noindent Some people are interested in inflation while others are less interested in this topic. That is some people might pay attention, think, talk and search for information about changes in prices in general regularly while others don’t. Thinking about yourself, how much attention do you currently pay to changes in prices in general in the country you currently live in?
+
 \noindent$\rightarrow$
 \begin{itemize}
     \item Almost no attention
@@ -124,13 +109,13 @@ You can provide a number up to one decimal place.
 \end{itemize}
 
 
-\section{Longitudinal Potential in the Surveys}\label{sec:longitudinal_potential}
+\section{Longitudinal Potential in the Surveys}\label{sec:panel_depth}
 
 \begin{figure}[ht]
 \centering
-\includegraphics[width=\linewidth]{../output/group_diffs/EA/longitudinal_potential.png}
-\caption{Number of respondents with $n$ many complete-non-outlier observations. To have a complete observation, a respondent has to have answered the "12-month ahead expected inflation"-question already 3 months ago such that the respondent has likely participated in 3 more waves than displayed. The vertical dashed line indicates the minimum number of observations required to compute fixed effects and therefore to be included in the actual estimation sample.}
-\label{fig:longitudinal_potential}
+\includegraphics[width=\linewidth]{../output/panel_depth.png}
+\caption{As of April 2026, around 140,000 respondents have participated at some point in the ECB's core Consumer Expectation Survey. Around half of these dropped out of the survey after three or less waves. The blue bars show respondents that have at least one complete observation. Remember that an observation of the raw survey data is complete if (i) the expected 12-month ahead expected inflation rate is within $[-40\%,60\%]$, (ii) the respondent has answered the "12-month ahead expected inflation"-question already in $t-3$ within these bounds and (iii) the change in 12-month ahead expected inflation answer is (in absolute) smaller than 20\% between two subsequent waves. These could theoretically be included in the estimation if one abstracts from the minimum wave constraint that is displayed in red.}
+\label{fig:panel_depth}
 \end{figure}
 
 

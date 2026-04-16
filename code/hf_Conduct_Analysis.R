@@ -1,4 +1,4 @@
-conduct_analysis <- function(split, split_labels, data = NULL, struct_params = NULL){
+conduct_rev_att <- function(split, split_labels, data = NULL, struct_params = NULL){
 
   N <- length(split_labels)
   splits <- 1:length(split_labels)
@@ -165,7 +165,143 @@ conduct_analysis <- function(split, split_labels, data = NULL, struct_params = N
 }
 
 
-conduct_ordinal_analysis <- function(split, split_labels, data = NULL) {
+conduct_rev_att_fe_comp <- function(split, split_labels, data = NULL) {
+
+  N      <- length(split_labels)
+  splits <- seq_along(split_labels)
+
+
+  ##### Helper: joint Wald chi-squared test #####
+
+  wald_test <- function(H_fun, beta, V) {
+    J     <- jacobian(H_fun, beta)
+    if (is.null(dim(J))) J <- matrix(J, nrow = 1)
+    cov_H <- J %*% V %*% t(J)
+    H_val <- H_fun(beta)
+    W     <- as.numeric(t(H_val) %*% solve(cov_H) %*% H_val)
+    pchisq(W, df = length(H_val), lower.tail = FALSE)
+  }
+
+
+  ##### Mutate interaction variables #####
+
+  df_split <- data
+
+  for (i in splits) {
+    lbl <- split_labels[i]
+
+    df_split <- df_split %>% mutate(
+      !!paste0("d_", lbl)               := ifelse(!!sym(paste0(split, "_var")) == i, 1, 0),
+      !!paste0("lag_exp_infl_", lbl)    := lag_exp_infl    * !!sym(paste0("d_", lbl)),
+      !!paste0("FE_tm1_", lbl)          := FE_tm1          * !!sym(paste0("d_", lbl)),
+      !!paste0("lag_exp_infl_dm_", lbl) := lag_exp_infl_dm * !!sym(paste0("d_", lbl)),
+      !!paste0("FE_tm1_dm_", lbl)       := FE_tm1_dm       * !!sym(paste0("d_", lbl))
+    )
+  }
+
+
+  ##### Filter to common support #####
+
+  df_est <- df_split %>% filter(!is.na(wb_wgt))
+
+
+  ##### Observation counts #####
+
+  n_obs <- setNames(
+    sapply(split_labels, function(lbl) sum(df_est[[paste0("d_", lbl)]])),
+    split_labels
+  )
+  n_ind <- setNames(
+    sapply(split_labels, function(lbl) length(unique(df_est$a0010[df_est[[paste0("d_", lbl)]] == 1]))),
+    split_labels
+  )
+
+
+  ##### Cross Section (common intercept) #####
+
+  terms_cs <- unlist(lapply(split_labels, function(lbl)
+    c(paste0("`lag_exp_infl_", lbl, "`"),
+      paste0("`FE_tm1_", lbl, "`"))))
+
+  m_cs    <- lm(as.formula(paste("exp_infl ~", paste(terms_cs, collapse = " + "))),
+                data = df_est, weights = wb_wgt)
+  beta_cs <- m_cs$coefficients
+  V_cs    <- vcovCL(m_cs, cluster = ~ a0010)
+
+  # (Intercept) occupies position 1; for group i: lag at 2i, FE at 2i+1
+  gamma_cs <- setNames(numeric(N), split_labels)
+  se_cs    <- setNames(numeric(N), split_labels)
+  for (i in 1:N) {
+    lag_pos <- 2*i; FE_pos <- 2*i + 1
+    gamma_cs[i] <- beta_cs[FE_pos] / beta_cs[lag_pos]
+    se_cs[i]    <- deltamethod(as.formula(paste0("~ x", FE_pos, " / x", lag_pos)), beta_cs, V_cs)
+  }
+
+  H_fun_cs <- function(b) sapply(2:N, function(i) b[2*i+1] / b[2*i] - b[3] / b[2])
+  p_cs <- wald_test(H_fun_cs, beta_cs, V_cs)
+
+
+  ##### Group FE (one intercept per group, interleaved: d, lag, FE) #####
+
+  terms_gfe <- unlist(lapply(split_labels, function(lbl)
+    c(paste0("`d_", lbl, "`"),
+      paste0("`lag_exp_infl_", lbl, "`"),
+      paste0("`FE_tm1_", lbl, "`"))))
+
+  m_gfe    <- lm(as.formula(paste("exp_infl ~ 0 +", paste(terms_gfe, collapse = " + "))),
+                 data = df_est, weights = wb_wgt)
+  beta_gfe <- m_gfe$coefficients
+  V_gfe    <- vcovCL(m_gfe, cluster = ~ a0010)
+
+  # For group i: d at 3i-2, lag at 3i-1, FE at 3i
+  gamma_gfe <- setNames(numeric(N), split_labels)
+  se_gfe    <- setNames(numeric(N), split_labels)
+  for (i in 1:N) {
+    lag_pos <- 3*i - 1; FE_pos <- 3*i
+    gamma_gfe[i] <- beta_gfe[FE_pos] / beta_gfe[lag_pos]
+    se_gfe[i]    <- deltamethod(as.formula(paste0("~ x", FE_pos, " / x", lag_pos)), beta_gfe, V_gfe)
+  }
+
+  H_fun_gfe <- function(b) sapply(2:N, function(i) b[3*i] / b[3*i-1] - b[3] / b[2])
+  p_gfe <- wald_test(H_fun_gfe, beta_gfe, V_gfe)
+
+
+  ##### Individual FE (within-demeaned, no bias correction) #####
+
+  terms_ife <- unlist(lapply(split_labels, function(lbl)
+    c(paste0("`lag_exp_infl_dm_", lbl, "`"),
+      paste0("`FE_tm1_dm_", lbl, "`"))))
+
+  m_ife    <- lm(as.formula(paste("exp_infl_dm ~ 0 +", paste(terms_ife, collapse = " + "))),
+                 data = df_est, weights = wb_wgt)
+  beta_ife <- m_ife$coefficients
+  V_ife    <- vcovCL(m_ife, cluster = ~ a0010)
+
+  # For group i: lag at 2i-1, FE at 2i
+  gamma_ife <- setNames(numeric(N), split_labels)
+  se_ife    <- setNames(numeric(N), split_labels)
+  for (i in 1:N) {
+    lag_pos <- 2*i - 1; FE_pos <- 2*i
+    gamma_ife[i] <- beta_ife[FE_pos] / beta_ife[lag_pos]
+    se_ife[i]    <- deltamethod(as.formula(paste0("~ x", FE_pos, " / x", lag_pos)), beta_ife, V_ife)
+  }
+
+  H_fun_ife <- function(b) sapply(2:N, function(i) b[2*i] / b[2*i-1] - b[2] / b[1])
+  p_ife <- wald_test(H_fun_ife, beta_ife, V_ife)
+
+
+  ##### Return #####
+
+  list(
+    gamma_cs  = gamma_cs,  se_cs  = se_cs,  p_cs  = p_cs,
+    gamma_gfe = gamma_gfe, se_gfe = se_gfe, p_gfe = p_gfe,
+    gamma_ife = gamma_ife, se_ife = se_ife, p_ife = p_ife,
+    n = n_obs, individuals = n_ind
+  )
+}
+
+
+conduct_self_rep_att <- function(split, split_labels, data = NULL) {
   
   N         <- length(split_labels)
   ref_label <- split_labels[1]
