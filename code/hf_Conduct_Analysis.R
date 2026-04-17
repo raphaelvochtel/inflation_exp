@@ -9,16 +9,15 @@ conduct_rev_att <- function(split, split_labels, data = NULL, struct_params = NU
     paste0("$\\gamma_\\text{",      split_labels, "}$"),
     paste0("se_$\\gamma_\\text{",   split_labels, "}$"),
     "p: all $\\gamma$ equal",
+    "p: linear trend $\\gamma$",
     paste0("$\\gamma^*_\\text{",    split_labels, "}$"),
     paste0("se_$\\gamma^*_\\text{", split_labels, "}$"),
     "p: all $\\gamma^*$ equal",
-    paste0("$\\text{slope}_\\text{",    split_labels, "}$"),
-    paste0("se_$\\text{slope}_\\text{", split_labels, "}$"),
-    "p: all slopes equal",
+    "p: linear trend $\\gamma^*$",
     paste0("$n_\\text{",   split_labels, "}$"),
     paste0("$\\text{individuals}_\\text{", split_labels, "}$")
   )
-  cn <- c("const", "wrch")
+  cn <- c("const")
   
   results <- matrix(NA, length(rn), length(cn), dimnames = list(rn, cn))
   
@@ -63,9 +62,6 @@ conduct_rev_att <- function(split, split_labels, data = NULL, struct_params = NU
   results[paste0("$n_\\text{",   split_labels, "}$"), "const"] <- sapply(split_labels, function(lbl) sum(df_est[[paste0("d_", lbl)]]))
   results[paste0("$\\text{individuals}_\\text{", split_labels, "}$"), "const"] <- sapply(split_labels, function(lbl) length(unique(df_est$a0010[df_est[[paste0("d_", lbl)]] == 1])))
 
-  results[, "wrch"]        <- results[, "const"]
-  
-  
   ##### const #####
   terms <- unlist(lapply(split_labels, function(lbl)
     c(paste0("`lag_exp_infl_dm_", lbl, "`"),
@@ -89,6 +85,11 @@ conduct_rev_att <- function(split, split_labels, data = NULL, struct_params = NU
   results[paste0("$\\gamma_\\text{",      split_labels, "}$"), "const"] <- attn
   results[paste0("se_$\\gamma_\\text{",   split_labels, "}$"), "const"] <- se_attn
   results["p: all $\\gamma$ equal",                      "const"] <- p_val
+
+  scores    <- seq_along(split_labels)
+  wts_trend <- 1 / se_attn^2
+  fit_trend <- lm(attn ~ scores, weights = wts_trend)
+  results["p: linear trend $\\gamma$", "const"] <- summary(fit_trend)$coefficients["scores", "Pr(>|t|)"]
 
   if (!is.null(struct_params)) {
     for (i in 1:N) {
@@ -120,46 +121,14 @@ conduct_rev_att <- function(split, split_labels, data = NULL, struct_params = NU
       })
     }
     results["p: all $\\gamma^*$ equal", "const"] <- wald_test(H_fun_true, beta, V)
+
+    gamma_true_vals <- results[paste0("$\\gamma^*_\\text{", split_labels, "}$"), "const"]
+    se_true_vals    <- results[paste0("se_$\\gamma^*_\\text{", split_labels, "}$"), "const"]
+    wts_true        <- 1 / se_true_vals^2
+    fit_trend_true  <- lm(gamma_true_vals ~ scores, weights = wts_true)
+    results["p: linear trend $\\gamma^*$", "const"] <- summary(fit_trend_true)$coefficients["scores", "Pr(>|t|)"]
   }
 
-
-  ##### wrch #####
-  
-  mean_infl_tm1 <- mean(cpi_data$infl_tm1[cpi_data$a0020 == "compl"])
-  
-  terms <- unlist(lapply(split_labels, function(lbl)
-    c(paste0("`lag_exp_infl_dm_", lbl, "`"),
-      paste0("`FE_tm1_dm_", lbl, "`"),
-      paste0("`infl_tm1_X_FE_tm1_dm_", lbl, "`"))))
-  
-  m    <- lm(as.formula(paste("exp_infl_dm ~ 0 +", paste(terms, collapse = " + "))), data = df_est, weights = wb_wgt)
-  beta <- m$coefficients
-  V    <- vcovCL(m, cluster = ~ a0010)
-
-  attn     <- numeric(N); se_attn  <- numeric(N)
-  slope    <- numeric(N); se_slope <- numeric(N)
-  for (i in 1:N) {
-    lag_pos <- 3*i - 2; FE_pos <- 3*i - 1; int_pos <- 3*i
-    attn[i]    <- beta[FE_pos]/beta[lag_pos] + beta[int_pos]/beta[lag_pos] * mean_infl_tm1
-    se_attn[i] <- deltamethod(as.formula(paste0("~ x", FE_pos, "/x", lag_pos, " + x", int_pos, "/x", lag_pos, " * ", mean_infl_tm1)), beta, V)
-    slope[i]    <- beta[int_pos] / beta[lag_pos]
-    se_slope[i] <- deltamethod(as.formula(paste0("~ x", int_pos, " / x", lag_pos)), beta, V)
-  }
-  
-  H_fun_attn  <- function(b) sapply(2:N, function(i)
-    (b[3*i-1]/b[3*i-2] + b[3*i]/b[3*i-2] * mean_infl_tm1) -
-      (b[2]/b[1]         + b[3]/b[1]         * mean_infl_tm1))
-  H_fun_slope <- function(b) sapply(2:N, function(i) b[3*i]/b[3*i-2] - b[3]/b[1])
-  
-  p_val_attn  <- wald_test(H_fun_attn,  beta, V)
-  p_val_slope <- wald_test(H_fun_slope, beta, V)
-  
-  results[paste0("$\\gamma_\\text{",      split_labels, "}$"),     "wrch"] <- attn
-  results[paste0("se_$\\gamma_\\text{",   split_labels, "}$"),     "wrch"] <- se_attn
-  results[paste0("$\\text{slope}_\\text{",    split_labels, "}$"), "wrch"] <- slope
-  results[paste0("se_$\\text{slope}_\\text{", split_labels, "}$"), "wrch"] <- se_slope
-  results["p: all $\\gamma$ equal",                                "wrch"] <- p_val_attn
-  results["p: all slopes equal",                                   "wrch"] <- p_val_slope
 
   return(results)
 }

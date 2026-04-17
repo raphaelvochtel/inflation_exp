@@ -95,17 +95,17 @@ make_rev_att_tex_table <- function(rev_att, digits_coef = 3, file = NULL) {
   ########################################################
 
   tab <- data.frame(
-    gamma_const        = mapply(make_coef, rev_att$gamma_const,      rev_att$se_gamma_const),
-    p_gamma_const      = ifelse(rev_att$is_first, fmt_p(rev_att$p_gamma_const), ""),
-    gamma_true_const   = mapply(make_coef, rev_att$gamma_true_const, rev_att$se_gamma_true_const),
-    p_gamma_true_const = ifelse(rev_att$is_first, fmt_p(rev_att$p_gamma_true_const), ""),
-    gamma_wrch         = mapply(make_coef, rev_att$gamma_wrch,       rev_att$se_gamma_wrch),
-    p_gamma_wrch       = ifelse(rev_att$is_first, fmt_p(rev_att$p_gamma_wrch),  ""),
-    slope_wrch         = mapply(make_coef, rev_att$slope_wrch,       rev_att$se_slope_wrch),
-    p_slope_wrch       = ifelse(rev_att$is_first, fmt_p(rev_att$p_slope_wrch),  ""),
-    n                  = fmt_int(rev_att$n),
-    individuals        = fmt_int(rev_att$individuals),
-    stringsAsFactors   = FALSE
+    gamma_const         = mapply(make_coef, rev_att$gamma_const,      rev_att$se_gamma_const),
+    p_gamma_const       = ifelse(rev_att$is_first, fmt_p(rev_att$p_gamma_const), ""),
+    p_trend_const       = ifelse(rev_att$is_first & rev_att$split != "gender",
+                                  fmt_p(rev_att$p_trend_const), ""),
+    gamma_true_const    = mapply(make_coef, rev_att$gamma_true_const, rev_att$se_gamma_true_const),
+    p_gamma_true_const  = ifelse(rev_att$is_first, fmt_p(rev_att$p_gamma_true_const), ""),
+    p_trend_true_const  = ifelse(rev_att$is_first & rev_att$split != "gender",
+                                  fmt_p(rev_att$p_trend_true_const), ""),
+    n                   = fmt_int(rev_att$n),
+    individuals         = fmt_int(rev_att$individuals),
+    stringsAsFactors    = FALSE
   )
   rownames(tab) <- rev_att$label
 
@@ -122,14 +122,18 @@ make_rev_att_tex_table <- function(rev_att, digits_coef = 3, file = NULL) {
     caption   = "Revealed Attention Estimates by Demographic Group",
     linesep   = c("", "", "", "", ""),
     col.names = c(
-      "$\\gamma$", "p-value", "$\\gamma^*$", "p-value",
-      "$\\gamma$", "p-value", "$\\text{slope}$", "p-value",
+      "$\\gamma$",
+      "\\makecell{p-value \\\\ (all equal)}",
+      "\\makecell{p-value \\\\ (linear trend)}",
+      "$\\gamma^*$",
+      "\\makecell{p-value \\\\ (all equal)}",
+      "\\makecell{p-value \\\\ (linear trend)}",
       "$n$", "ind."
     ),
-    align = c(rep("c", 10))
+    align = c(rep("c", 8))
   ) |>
     kableExtra::add_header_above(
-      c(" " = 1, "baseline" = 2, "bias-corrected" = 2, "linear attention" = 4, " " = 2),
+      c(" " = 1, "baseline" = 3, "bias-corrected" = 3, " " = 2),
       escape = FALSE
     ) |>
     kableExtra::kable_styling(latex_options = "hold_position") |>
@@ -227,7 +231,7 @@ make_self_rep_att_tex_table <- function(self_rep_att, digits_coef = 3, file = NU
     align = c(rep("c", 7))
   ) |>
     kableExtra::add_header_above(
-      c(" " = 1, "Coeff." = 1, "Avg. Marginal Effect $\\\\Delta P(Y=y)$ vs. Reference" = 5, "Obs." = 1),
+      c(" " = 1, "Coeff." = 1, "$\\\\Delta P(Y=y)$ vs. Reference" = 5, "Obs." = 1),
       escape = FALSE
     ) |>
     kableExtra::kable_styling(latex_options = "hold_position") |>

@@ -1,6 +1,6 @@
 
-input_data_path      <- paste0(my_dir,'/input_data/ECB CES')
-base_output_path     <- paste0(my_dir,'/output')
+input_data_path      <- paste0(my_dir, "/input_data/ECB CES")
+base_output_path     <- paste0(my_dir, "/output")
 
 
 
@@ -11,7 +11,7 @@ years <- 2020:2025
 core_list <- list()
 for (y in years) {
   file_path <- file.path(input_data_path, paste0("ecb.CES_data_", y, "_monthly.en.csv"))
-  
+
   core_list[[as.character(y)]] <- read.csv(file_path)
 }
 core <- do.call(rbind, core_list)
@@ -95,17 +95,17 @@ cpi_data <- cpi_data %>%
   mutate(date = ym(TIME_PERIOD)) %>%
   arrange(date) %>%
   group_modify(~{
-    
+
     df = .x
-    
+
     ts_obj = ts(
       df$cpi,
       frequency = 12,
       start = c(year(min(df$date)), month(min(df$date)))
     )
-    
+
     df$cpi_sa = as.numeric(final(seas(ts_obj)))
-    
+
     df
   }) %>%
   mutate(
@@ -139,24 +139,32 @@ df <- df %>%
   group_by(a0010) %>%
   arrange(a0030) %>%
   mutate(
-    exp_infl_1y_pf = ifelse(exp_infl_1y_pf < winsor_lower | exp_infl_1y_pf > winsor_upper, NA_real_, exp_infl_1y_pf), # filter out outlier observations
-    
+    exp_infl_1y_pf = ifelse(
+      exp_infl_1y_pf < winsor_lower | exp_infl_1y_pf > winsor_upper,
+      NA_real_,
+      exp_infl_1y_pf
+    ),
+
     exp_infl = bring_to_qoq(exp_infl_1y_pf),
-    
-    lag_exp_infl = ifelse(a0030 - dplyr::lag(a0030, 3) == 3, dplyr::lag(exp_infl, 3L), NA_real_),
-    
+
+    lag_exp_infl = ifelse(
+      a0030 - dplyr::lag(a0030, 3) == 3,
+      dplyr::lag(exp_infl, 3L),
+      NA_real_
+    ),
+
     swing = abs(exp_infl - lag_exp_infl),
-    
+
     FE_tm1 = infl_tm1 - lag_exp_infl,
-    
+
     infl_tm1_X_lag_exp_infl = infl_tm1 * lag_exp_infl,
-    
+
     infl_tm1_X_FE_tm1 = infl_tm1 * FE_tm1,
-    
+
     sd_infl_tm1_X_FE_tm1 = sd_infl_tm1 * FE_tm1
-    
+
   ) %>%
-  filter(!any(swing > swing_threshold, na.rm = TRUE)) %>% # filter out individuals with too big swings
+  filter(!any(swing > swing_threshold, na.rm = TRUE)) %>%
   ungroup()
 
 non_NA <- complete.cases(
@@ -170,17 +178,21 @@ non_NA <- complete.cases(
 df <- df[non_NA,]
 
 
-# panel depth: waves per respondent in core, split by whether they survived filtering
+# panel depth
 panel_depth_df <- core %>%
   group_by(a0010) %>%
   summarise(n_waves = n(), .groups = "drop") %>%
-  mutate(group = ifelse(a0010 %in% df$a0010, "at least one complete obs", "no complete obs")) %>%
+  mutate(group = ifelse(
+    a0010 %in% df$a0010,
+    "at least one complete obs",
+    "no complete obs"
+  )
+  ) %>%
   count(n_waves, group)
 
 p <- panel_depth_df %>%
   ggplot(aes(x = n_waves, y = n, fill = group)) +
   geom_col(position = "stack", width = 0.8) +
-  geom_vline(xintercept = min_obs_fe - 0.5, color = "red", lty = 2) +
   scale_x_continuous(
     breaks = c(1, seq(5, max(panel_depth_df$n_waves), by = 5))
   ) +
@@ -237,10 +249,8 @@ splits = c("gender", "age", "quint", "educ")
 
 rev_att = data.frame(
   label=character(), split=character(), is_first=logical(),
-  gamma_const=numeric(), se_gamma_const=numeric(), p_gamma_const=numeric(),
-  gamma_true_const=numeric(), se_gamma_true_const=numeric(), p_gamma_true_const=numeric(),
-  gamma_wrch=numeric(), se_gamma_wrch=numeric(), p_gamma_wrch=numeric(),
-  slope_wrch=numeric(), se_slope_wrch=numeric(), p_slope_wrch=numeric(),
+  gamma_const=numeric(), se_gamma_const=numeric(), p_gamma_const=numeric(), p_trend_const=numeric(),
+  gamma_true_const=numeric(), se_gamma_true_const=numeric(), p_gamma_true_const=numeric(), p_trend_true_const=numeric(),
   n=numeric(), individuals=numeric(),
   stringsAsFactors=FALSE
 )
@@ -322,11 +332,7 @@ for (split in splits){
   df_for_split <- df %>% left_join(df_wb_ind, by = "a0010")
   rm(df_wb_ind)
 
-  # Binder (2017): within-person rounding propensities aggregated via bin-weights.
-  # For each respondent, compute the fraction of their own waves where the response
-  # is a multiple of r. A consistent coarse-rounder has propensity ≈ 1; an accidental
-  # hit gives a value near the base rate. Aggregate to group level using wb_wgt so
-  # the rounding estimate is on the same demographic basis as the attention estimate.
+  # Binder (2017): within-person rounding propensities aggregated via wb_wgt
   rounding_by_group <- df_for_split %>%
     filter(!is.na(wb_wgt)) %>%
     group_by(a0010, !!sym(paste0(split, "_var"))) %>%
@@ -367,8 +373,14 @@ for (split in splits){
     left_join(rounding_by_group, by = paste0(split, "_var")) %>%
     mutate(
       empty_col2      = NA_real_,
-      hat_sigma_xi_sq = (0.25*round_to_0_5 + 0.75*round_to_1 + 3*round_to_2 + 6*round_to_2_5 + 18*round_to_5 + 72*round_to_10 + 300*round_to_20) / 192,
-      hat_sigma_pi_sq = sigma_tilde_pi_sq - hat_sigma_xi_sq,
+      hat_sigma_xi_sq = (round_to_0_5 - round_to_1 - round_to_2_5 + round_to_5) * (bring_to_qoq(0.5)^2/12) +
+                        (round_to_1 - round_to_2 - round_to_5 + round_to_10) * (bring_to_qoq(1)^2/12) +
+                        (round_to_2 - round_to_10) * (bring_to_qoq(2)^2/12) +
+                        (round_to_2_5 - round_to_5) * (bring_to_qoq(2.5)^2/12) +
+                        (round_to_5 - round_to_10) * (bring_to_qoq(5)^2/12) +
+                        (round_to_10 - round_to_20) * (bring_to_qoq(10)^2/12) +
+                        (round_to_20) * (bring_to_qoq(20)^2/12),
+      hat_sigma_pi_sq = sigma_tilde_pi_sq - hat_sigma_xi_sq, 
       hat_sigma_fe_sq = sigma_tilde_fe_sq - hat_sigma_xi_sq,
       hat_c           = cov_tilde_pi_tilde_fe + hat_sigma_xi_sq
     ) %>%
@@ -406,19 +418,14 @@ for (split in splits){
       is_first            = (i == 1),
       gamma_const         = as.numeric(rev_att_res[paste0("$\\gamma_\\text{", lbl, "}$"), "const"]),
       se_gamma_const      = as.numeric(rev_att_res[paste0("se_$\\gamma_\\text{", lbl, "}$"), "const"]),
-      p_gamma_const       = if (i == 1) as.numeric(rev_att_res["p: all $\\gamma$ equal", "const"]) else NA_real_,
-      
+      p_gamma_const       = if (i == 1) as.numeric(rev_att_res["p: all $\\gamma$ equal",         "const"]) else NA_real_,
+      p_trend_const       = if (i == 1) as.numeric(rev_att_res["p: linear trend $\\gamma$",     "const"]) else NA_real_,
+
       gamma_true_const    = as.numeric(rev_att_res[paste0("$\\gamma^*_\\text{", lbl, "}$"), "const"]),
       se_gamma_true_const = as.numeric(rev_att_res[paste0("se_$\\gamma^*_\\text{", lbl, "}$"), "const"]),
-      p_gamma_true_const  = if (i == 1) as.numeric(rev_att_res["p: all $\\gamma^*$ equal", "const"]) else NA_real_,
+      p_gamma_true_const  = if (i == 1) as.numeric(rev_att_res["p: all $\\gamma^*$ equal",       "const"]) else NA_real_,
+      p_trend_true_const  = if (i == 1) as.numeric(rev_att_res["p: linear trend $\\gamma^*$",   "const"]) else NA_real_,
 
-      gamma_wrch          = as.numeric(rev_att_res[paste0("$\\gamma_\\text{", lbl, "}$"), "wrch"]),
-      se_gamma_wrch       = as.numeric(rev_att_res[paste0("se_$\\gamma_\\text{", lbl, "}$"), "wrch"]),
-      p_gamma_wrch        = if (i == 1) as.numeric(rev_att_res["p: all $\\gamma$ equal", "wrch"]) else NA_real_,
-      slope_wrch          = as.numeric(rev_att_res[paste0("$\\text{slope}_\\text{", lbl, "}$"), "wrch"]),
-      se_slope_wrch       = as.numeric(rev_att_res[paste0("se_$\\text{slope}_\\text{", lbl, "}$"), "wrch"]),
-      p_slope_wrch        = if (i == 1) as.numeric(rev_att_res["p: all slopes equal", "wrch"]) else NA_real_,
-      
       n                   = as.numeric(rev_att_res[paste0("$n_\\text{", lbl, "}$"), "const"]),
       individuals         = as.numeric(rev_att_res[paste0("$\\text{individuals}_\\text{", lbl, "}$"), "const"]),
       stringsAsFactors = FALSE

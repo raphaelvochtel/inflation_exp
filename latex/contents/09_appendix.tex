@@ -8,38 +8,38 @@
 \subsection{Monotonicity Proof}\label{sec:monotonicity_proof}
 As in the main text, $\plim(\hat\gamma)$ is given by
 \begin{equation}
-    \plim(\hat\gamma) = \frac{\beta_2 + \lambda (\sigma^2_\pi + c)}{\beta_1 - \lambda (\sigma^2_{FE} + c)}.
+    \plim(\hat\gamma) = \frac{\beta_2 + \mu (\sigma^2_\pi + c)}{\beta_1 - \mu (\sigma^2_{FE} + c)}.
 \end{equation}
-Expanding the numerator and denominator by $1/\beta_1$ and using $\gamma=\beta_2/\beta_1$ as well as $\lambda/\beta_1=\frac{(1-\gamma)\sigma_\xi^2}{\Delta}$ we get
+Expanding the numerator and denominator by $1/\beta_1$ and using $\gamma=\beta_2/\beta_1$ as well as $\mu/\beta_1=\frac{(1-\gamma)\sigma_\xi^2}{\Delta}$ one gets
 \begin{equation}
     \plim(\hat\gamma) = \frac{\gamma + \frac{(1-\gamma)\sigma_\xi^2}{\Delta} (\sigma^2_\pi + c)}{1 - \frac{(1-\gamma)\sigma_\xi^2}{\Delta} (\sigma^2_{FE} + c)}.
 \end{equation}
-Next, let us define for easier notation $G:=\frac{\sigma_\xi^2}{\Delta}(\sigma_\pi^2+c)$ and $H:=\frac{\sigma_\xi^2}{\Delta}(\sigma_{FE}^2+c)$. Rearranging the fraction we get
+Next, let me define for easier notation $G:=\frac{\sigma_\xi^2}{\Delta}(\sigma_\pi^2+c)$ and $H:=\frac{\sigma_\xi^2}{\Delta}(\sigma_{FE}^2+c)$. Rearranging the fraction yields
 \begin{equation}
     \plim(\hat\gamma) = \frac{\gamma(1-G)+G}{1 - H + \gamma H},
 \end{equation}
-whose derivative with respect to $\gamma$ is then
+whose derivative with respect to $\gamma$ is
 \begin{equation}
     \frac{\partial \plim(\hat\gamma)}{\partial\gamma}=\frac{(1-G)\cdot (1-H+\gamma H)-(\gamma (1-G)+G)\cdot H}{(1-H+\gamma H)^2}.
 \end{equation}
-Because the denominator is always positive, we know that $\frac{\partial \plim(\hat\gamma)}{\partial\gamma}>0 \;\iff \;$ the numerator is $>0$ and thus
+Because the denominator is always positive, it follows that $\frac{\partial \plim(\hat\gamma)}{\partial\gamma}>0 \;\iff \;$ the numerator is $>0$ and thus
 \begin{align*}
     (1-G)\cdot (1-H+\gamma H)-(\gamma (1-G)+G)\cdot H&>0\\
     (1-G) - H(1-G) + \gamma H (1-G) &>\gamma H (1-G) + HG\\
     1-G-H&>0\\
     1&>G+H.
 \end{align*}
-Resubstituting our simplifications $G,H$ and in the second step $\Delta$ yields
+Resubstituting the notation simplifications $G,H$ and in the second step $\Delta$ then gives
 \begin{align*}
     1&>\frac{\sigma_\xi^2}{\Delta}(\sigma_\pi^2+\sigma_{FE}^2+2c)\\
     (\sigma_\pi^2+\sigma_\xi^2)\cdot(\sigma_{FE}^2+\sigma_\xi^2)-(c-\sigma_\xi^2)^2 &> \sigma_\xi^2 (\sigma_\pi^2 + \sigma_{FE}^2 + 2c)\\
-    \sigma_\pi^2\sigma_{FE}^2&>c^2,
+    \sigma_\pi^2\sigma_{FE}^2&>c^2.
 \end{align*}
-where we have to remember that $\sigma_\pi^2:=\Var(\pi^*_{i,t-1|t-3})$, $\sigma_{FE}^2:=\Var(FE^*_{i,t-1})$ and $c:=\Cov(\pi^*_{i,t-1|t-3}, FE^*_{i,t-1})$. Under the Cauchy-Schwarz inequality we have
+Remember that $\sigma_\pi^2:=\Var(\pi^*_{i,t-1|t-3})$, $\sigma_{FE}^2:=\Var(FE^*_{i,t-1})$ and $c:=\Cov(\pi^*_{i,t-1|t-3}, FE^*_{i,t-1})$ implying that under the Cauchy-Schwarz inequality one gets
 \begin{equation}
     \sigma_\pi^2\sigma_{FE}^2\ge c^2,
 \end{equation}
-with finally the strict inequality following from the fact that $\pi^*_{i,t-1|t-3}$ and $FE^*_{i,t-1}=\pi_{i,t-1}-\pi^*_{i,t-1|t-3}$ are not perfectly linear dependent, thus
+with the strict inequality following from the fact that $\pi^*_{i,t-1|t-3}$ and $FE^*_{i,t-1}=\pi_{i,t-1}-\pi^*_{i,t-1|t-3}$ are not perfectly linear dependent, thus
 \begin{equation}
     \sigma_\pi^2\sigma_{FE}^2> c^2,
 \end{equation}
@@ -114,7 +114,7 @@ You can provide a number up to one decimal place.
 \begin{figure}[ht]
 \centering
 \includegraphics[width=\linewidth]{../output/panel_depth.png}
-\caption{As of April 2026, around 140,000 respondents have participated at some point in the ECB's core Consumer Expectation Survey. Around half of these dropped out of the survey after three or less waves. The blue bars show respondents that have at least one complete observation. Remember that an observation of the raw survey data is complete if (i) the expected 12-month ahead expected inflation rate is within $[-40\%,60\%]$, (ii) the respondent has answered the "12-month ahead expected inflation"-question already in $t-3$ within these bounds and (iii) the change in 12-month ahead expected inflation answer is (in absolute) smaller than 20\% between two subsequent waves. These could theoretically be included in the estimation if one abstracts from the minimum wave constraint that is displayed in red.}
+\caption{As of April 2026, around 140,000 respondents have participated at some point in the ECB's core Consumer Expectation Survey. Around half of these dropped out of the survey after three or less waves. The blue bars show respondents that have at least one complete observation. Remember that an observation of the raw survey data is complete if (i) the expected 12-month ahead expected inflation rate is within $[-40\%,60\%]$, (ii) the respondent has answered the "12-month ahead expected inflation"-question already in $t-3$ within these bounds and (iii) the change in 12-month ahead expected inflation answer is (in absolute) smaller than 20\% between two subsequent waves.}
 \label{fig:panel_depth}
 \end{figure}
 

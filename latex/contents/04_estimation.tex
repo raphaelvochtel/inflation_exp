@@ -6,17 +6,17 @@ For intuition, let us stick to the gender-split example. To start with, all indi
 \subsection{Revealed Inflation Attention}\label{sec:estimation_revealed_attention}
 In this section I outline why estimates of $\gamma$ are biased if one (i) falsely estimates a cross-sectional model (instead of the within-individual model) or (ii) if one does not account for the noise in survey answers households give. Because the prior belief is directly intertwined with the forecast error and $\gamma$ is identified as the quotient of the two base parameters one gets somewhat non-trivial results eventhough the derivation approach is very standard.
 
-\textbf{Misspecified Cross-Sectional Model} \quad First, let's look at what happens if one falsely estimates the cross-sectional model 
+\textbf{Misspecified Cross-Sectional Model} \quad First, let's look at what happens if one falsely estimates a cross-sectional model on survey answers that are individually biased. The misspecified model is given by
 \begin{equation}
     \tilde\pi_{i,t+2|t} = \alpha+\beta_1 \tilde\pi_{i,t-1|t-3}+\beta_2(\pi_{i,t-1}-\tilde\pi_{i,t-1|t-3})+\eta_{i,t},
 \end{equation}
-even though the true model is:
+and the true expectation updating model by
 \begin{equation}\label{eq:true_expectation_model_x_section}
     \pi_{i,t+2|t}^* = \alpha_i+\beta_1 \pi_{i,t-1|t-3}^*+\beta_2(\pi_{i,t-1}-\pi_{i,t-1|t-3}^*)+u_{i,t}.
 \end{equation}
 Remember that $u_{i,t}=\rho_\pi \gamma\varepsilon_{i,t}$ is the structural error term that arises due to the noisy inflation signal households \emph{receive}. Under the model assumptions $u_{i,t}$ is uncorrelated to the true expectations $\pi_{i,t-1|t-3}^*$, thus causing no bias in the estimation.
 
-Here, $\tilde\pi_{i,t+2|t}$ denotes the indiviually biased inflation expectation that is connected to true expectations via
+The indiviually biased inflation expectation $\tilde\pi_{i,t+2|t}$ is connected to true expectations $\pi_{i,t+2|t}^*$ via
 \begin{equation}
     \tilde\pi_{i,t+2|t}=\pi_{i,t+2|t}^*+b_i,
 \end{equation}
@@ -66,7 +66,7 @@ where $\tilde\Sigma_{XX}$ is the covariance matrix of the observable regressors 
 \sigma_\pi^2 + \sigma_\xi^2 & c - \sigma_\xi^2 \\
 c - \sigma_\xi^2 & \sigma_{FE}^2 + \sigma_\xi^2
 \end{bmatrix}
-\qquad 
+\quad \text{and} \quad
 \tilde Q_{X,\eta} =
 \begin{bmatrix}
 \Cov(\tilde\pi_{i,t-1|t-3}, \eta_{i,t}) \\
@@ -77,12 +77,15 @@ c - \sigma_\xi^2 & \sigma_{FE}^2 + \sigma_\xi^2
 -(\beta_2 - \beta_1)\sigma^2_\xi
 \end{bmatrix}
 \end{equation}
-where I use notation-wise $\sigma_\pi^2:=\Var(\pi^*_{i,t-1|t-3})$ and $\sigma_{FE}^2:=\Var(FE^*_{i,t-1})$ for the \emph{within-individual} variances of the true regressors. Also, $c:=\Cov(\pi^*_{i,t-1|t-3}, FE^*_{i,t-1})=\Cov(\pi^*_{i,t-1|t-3}, \pi_{i,t-1}) - \sigma_\pi^2$ where $\Cov(\pi^*_{i,t-1|t-3}, \pi_{i,t-1})$ is the within-individual covariance between the inflation expectation and realized inflation. Table \ref{tab:descriptive_stats_for_estimation} dispalys the empirical counterparts of the entries of $\tilde\Sigma_{XX}$, but more on that later on.
-%The sign of the off-diagonal elements depends therefore on how well individuals truly "predict" the later realized quarter-on-quarter inflation, how much within variance true inflation expectations exhibit and how noisy the survey answers are.
-
-Moreover, let me also define
+where I use notation-wise
 \begin{equation}
-    \Delta := det(\tilde\Sigma_{XX}) = (\sigma_\pi^2 + \sigma_\xi^2)(\sigma_{FE}^2 + \sigma_\xi^2) - (c - \sigma_\xi^2)^2 \qquad
+    \sigma_\pi^2:=\Var(\pi^*_{i,t-1|t-3}), \qquad \sigma_{FE}^2:=\Var(FE^*_{i,t-1}), \qquad c:=\Cov(\pi^*_{i,t-1|t-3}, FE^*_{i,t-1}),\nonumber
+\end{equation}
+for the \emph{within-individual} (co-) variances of the true regressors. Note that $c=\Cov(\pi^*_{i,t-1|t-3}, \pi_{i,t-1}) - \sigma_\pi^2$ where the first term can be interpreted as the within-individual inflation prediction accuracy. Table \ref{tab:descriptive_stats_for_estimation} dispalys the empirical counterparts of the entries of $\tilde\Sigma_{XX}$, but more on that later on. For further simplification let me also define
+%The sign of the off-diagonal elements depends therefore on how well individuals truly "predict" the later realized quarter-on-quarter inflation, how much within variance true inflation expectations exhibit and how noisy the survey answers are.
+% Also, $c:=\Cov(\pi^*_{i,t-1|t-3}, FE^*_{i,t-1})=\Cov(\pi^*_{i,t-1|t-3}, \pi_{i,t-1}) - \sigma_\pi^2$ where $\Cov(\pi^*_{i,t-1|t-3}, \pi_{i,t-1})$ is the within-individual covariance between the inflation expectation and realized inflation.
+\begin{equation}
+    \Delta := det(\tilde\Sigma_{XX}) = (\sigma_\pi^2 + \sigma_\xi^2)(\sigma_{FE}^2 + \sigma_\xi^2) - (c - \sigma_\xi^2)^2 \quad \text{and} \quad
     \mu := \frac{(\beta_1-\beta_2)\sigma^2_\xi}{\Delta}.\nonumber
 \end{equation}
 As the regressors are not perfectly collinear, $\tilde\Sigma_{XX}$ is positive-definite and thus $\Delta>0$. Moreover, $\gamma=\frac{\beta_2}{\beta_1}<1\iff\beta_1>\beta_2$ and thus $\mu>0$.

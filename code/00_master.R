@@ -1,6 +1,6 @@
-rm(list=ls())
+rm(list = ls())
 
-setwd('/Users/raphaelvochtel/Documents/inflation_exp')
+setwd("/Users/raphaelvochtel/Documents/inflation_exp")
 my_dir                 <- getwd()
 
 
@@ -66,18 +66,20 @@ library(numDeriv)
 
 
 #### Load helper functions ####
-source(paste0(my_dir,'/code/hf_Bring_to_QoQ.R') )
-source(paste0(my_dir,'/code/hf_Conduct_Analysis.R'))
-source(paste0(my_dir,'/code/hf_Make_Tex_Table.R'))
+source(paste0(my_dir, "/code/hf_Bring_to_QoQ.R"))
+source(paste0(my_dir, "/code/hf_Conduct_Analysis.R"))
+source(paste0(my_dir, "/code/hf_Make_Tex_Table.R"))
 
 
 #### Winsorizing thresholds ####
 
-winsor_lower <- -40   # annual %, lower bound for exp_infl_1y_pf
-winsor_upper <-  60   # annual %, upper bound for exp_infl_1y_pf
+winsor_lower <- -40   # lower bound for annual exp_infl_1y_pf
+winsor_upper <-  60   # upper bound for annual exp_infl_1y_pf
 
-swing_threshold <- 20 # annual %, max allowed consecutive-month change in exp_infl_1y_pf per individual
+swing_threshold <- 20 # max swing between waves within individual
 
-min_obs_fe <- 12      # min observations per individual required for FE demeaning
+min_obs_fe <- 12      # min complete observations per individual
 
 set.seed(42)
+
+source(paste0(my_dir, "/code/EA_analysis.R"))
