@@ -62,7 +62,6 @@ conduct_rev_att <- function(split, split_labels, data = NULL, struct_params = NU
   results[paste0("$n_\\text{",   split_labels, "}$"), "const"] <- sapply(split_labels, function(lbl) sum(df_est[[paste0("d_", lbl)]]))
   results[paste0("$\\text{individuals}_\\text{", split_labels, "}$"), "const"] <- sapply(split_labels, function(lbl) length(unique(df_est$a0010[df_est[[paste0("d_", lbl)]] == 1])))
 
-  ##### const #####
   terms <- unlist(lapply(split_labels, function(lbl)
     c(paste0("`lag_exp_infl_dm_", lbl, "`"),
       paste0("`FE_tm1_dm_", lbl, "`"))))

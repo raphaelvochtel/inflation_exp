@@ -3,6 +3,15 @@
 % all reported standard errors are robust with respect to heteroskedasticity and serial correlation
 
 \subsection{Revealed Inflation Attention}\label{sec:results_revealed_attention}
+The baseline and bias-corrected $\gamma$-estimates for each split are reported in Table \ref{tab:baseline_estimation_results}. Besides the estimates themselves, the table also includes the p-values on two tests that are conducted for each split. The first test is on equality of $\gamma^{g}$ across that split's groups. The null is $\gamma^{g_1}=\gamma^{g_2}=...= \gamma^{g_G}$. Even if some pairwise differences might be statistically and economically significant, this is often not enough to reject the combined null of equal attention across all groups.
+
+The second test on linear trends is conducted for the splits with an inherent ordering, namely age, income and education. It tests whether attention is increasing or decreasing along that order, formally estimated by
+\begin{equation*}
+  \hat\gamma^g=\alpha + \beta\cdot {\rank}_g + \varepsilon_g,
+\end{equation*}
+with weights $w_g=\widehat{SE}(\hat\gamma^g)^{-2}$. The null is $\beta=0$. All reported SEs and p-values are robust to heteroeskedasticity and serial-correlation within individuals. Remember that estimates can be interpreted as ceteris paribus, meaning that one compares respondents that only differ with respect to that split.
+
+\afterpage{%
 \clearpage
 \newgeometry{top=1in, bottom=1in, left=0.2in, right=0.2in}
 \begin{landscape}
@@ -10,13 +19,37 @@
 \end{landscape}
 \clearpage
 \restoregeometry
+}
 
+Generally, one sees across all splits that the bias corrected estimates are approximately 1-4bp lower than the baseline ones. There is however no clear tendency whether introducing the bias correction simplifies or impedes rejecting the two proposed nulls.
+
+Let us go through the results chronologically, starting with the gender split. In both specifications one rejects the null of equal attention across men and women at the 1\% level. Females exhibit on average almost 6bp higher attention than their otherwise identical male counterparts. In \%-terms this means that women are 12\% more attentive than men. 
+
+For the age-split there are pairwise differences of similar magnitude, but neither of the nulls can be rejected as attention does not simply increase or decrease with age. The biggest difference is with 9bp and almost 20\% between 50 to 70 year olds and those above 71. Maybe to one's surprise, younger people show infation attention levels comparable to those respondents of more advanced age. Eventhough the sample is still large enough, interpreting the age-split estimates should be done with more caution as both the young and old group samples are trimmed due to the "common support"-requirement.
+
+For income quintiles there is somewhat of an upward trend in attention noticeable. Nevertheless, that is not sufficient to reject the null of no linear trend or the null of equal attention. The biggest difference is between the poorest and richest respondents (in Q1 and Q5) with those at the bottom of the income distribuion outperforming those at the top by 6bp or equivalently 14\%. Attention estimates for quintiles Q2 to Q4 lay somewhat close together. On an unrelated note it is interesting to see that poorer respondents tend to stay longer in the survey than richer ones leading to more individuals of that groups passing the minimum number of observations. Lastly, attention differs less strongly across education levels with at most a 2bp disparity and neither null being rejected.
+
+As I put somewhat of an emphasize of relying only on within-individual variation and the consequences of misspecification in section \ref{sec:estimation} I want to show the relevance of model specification next. Table \ref{tab:fe_comparison} presents attention estimates across the familiar four splits for three different specifications: (i) single intercept for all groups of a split, (ii) group-specific intercept and (iii) individual intercepts. All models are estimated on the same sample that was used for Table \ref{tab:baseline_estimation_results}.
+
+\afterpage{%
 \clearpage
 \input{../output/fe_comparison.tex}
 \clearpage
+}
+
+The first thing one should directly see is the drastic level difference. Whereas the baseline within-individual estimates are located in the 0.45-0.55 range, those of the other two specifications are around 0.10-0.20. Because the goal is to estimates the Kalman-gain which is defined over $(0,1)$ this level difference has significant economic implications. Assume an agent expects apriori a 2\% inflation rate but then receives a signal of a 1\% upward surprise. Cross-sectional estimates would imply that his posterior belief of current inflation is only revised to 2.15\% whereas the within-individual estimate implies a revision to 2.5\%. 
+
+Also note that controling for group specific fixed effects does not change that level gap. Coming back to the derived bias in section \ref{sec:estimation_misspecified}, this implies that persistent \emph{individual} biases rather than group specific biases are relevant for attention estimation.
+
+Moreover, employing cross sectional models leaves much more variance "to use" (compared to focussing exclusively on within-individual variation) thereby making the rejection of nulls easier. This can be seen in \ref{tab:fe_comparison} where p-values for the cross-sectional model are way smaller than those of the baseline model in column three.
+
+Lastly, if attention estimates are squashed to lower levels, group differences are exaggerated in relative terms. In the cross-sectional model for example the gender difference is 46\% (vs. 12\% for ind-FE) or the income difference between Q1 and Q5 respondents is 39\% (vs. 11\% for ind-FE). Content-wise one even gets different results: younger respondents are estimated to have significantly lower attention than their older pears and respondents with lower secondary education are suddenly shown to be significantly more attentive than respondents with more education.
 
 \subsection{Self Reported Inflation Attention}\label{sec:results_self_reported_attention}
-\clearpage
-\input{../output/self_reported_attention.tex}
-\clearpage
+So far we have seen how reavealed attention, measured by repeated inflation expectation updating, differs across groups. The natural follow-up question is then whether revealed and self-assessed attention differences coincide. Because self-assessed attention is by its very nature subjective, comparing it across groups has however no tangible implication. Table \ref{tab:self_reported_attention} summarizes the estimation results for the logit-model. Remember that respondents have to answer from a scale from 1 ("almost no attention") to 5 ("a great deal of attention") on the question of how much attention they currently pay to price changes.\footnote{See again Appendix \ref{sec:survey_wording} for the actual survey-question.} $\beta$ measures the marginal effect of being a member of group $g_i$ (relative to the omitted group) on the latent self-reported attention variable $A_i^*$. $\Delta P(Y=y)$ is the difference in mass on a given interval of $A_i^*$'s distribution (relative to the omitted group). Also, the estimation is performed on the same within-bin weights used throughout the paper making a ceteris-paribus interpretation possible.
 
+\input{../output/self_reported_attention.tex}
+
+Starting again at the top with the gender-split. Eventhough women are objectively more attentive to inflation (according to the estimated revealed measure) they tend to report significantly lower attention when asked about it. Specifically, their $A_i^*$-distribution has less mass on the top two intervals but more on the bottom three. For the age-split, revealed attention was highest among seniors and comparable among the rest. Here, on the other hand, one sees that the youngest and oldest report the lowest self-assesed attention whereas 50-70 year old respondents report the highest. 
+
+Across the income quintiles there is a similar pattern. Eventhough the poorest households have the highest revealed attention, they tend to be more modest in their self-assessment. Respondents of all upper quintiles report slightly higher but not statistically significant inflation attention. Estimates for eduction are almost a mirror image of their revealed-attention counterparts as there is no distinguishable difference.

@@ -1,24 +1,25 @@
 \section{Estimation}\label{sec:estimation}
-Before I go more into detail with respect to actual estimation, lets briefly talk about how one insures that group estimates can be interpreted as ceteris paribus differences in attention across groups. Because each group-split is estimated separately, including individual fixed effects is not sufficient to fully control for differences in the joint-distribution of the remaining characteristics. If one estimates for example the gender-difference model it could be that the men's joint distribution of age, income and education differs strongly from the women's corresponding distribution. In that case, our estimate captures not only the attention difference between men and women but also to some part the difference induced by the remaining characteristics. To adress this problem I introduce a weighting scheme for individuals.
+This section addresses three challenges that arise in our estimation exercise. The first is how to insure that results can be interpreted as ceteris paribus differences across groups. The second challenge is model selection. I show that falsely estimating a cross-sectional model leads to downward biased attention estimates. The third and last challenge is measurement error in survey answers. Even if one estimates correctly an individual fixed effect model, results are biased upwards. To tackle this problem I propose a bias-correction that relies on identfying true moments based on rounding patterns.
 
-For intuition, let us stick to the gender-split example. To start with, all individuals are classified into bins according to the remaining three group characteristics. One then reweights \emph{within} each bin such that men and women have the same within bin weight while keeping the overall relative weight between bins unchanged.\footnote{Specifically, the weight for individual $i$ is given by: number of obs in the bin / (number of obs of group $g_i$ in the bin $\times$ how many groups there are). If for example the bin old-age/ Q5/ higher-education has 200 men and 100 women, the weight for each man in that bin would be $300/(200\cdot2)=3/4$ and for each woman $300/(100\cdot2)=3/2$ such that the total weight contained in that bin is afterall $3/4\cdot 200 + 3/2\cdot 100 = 300 $.} Individuals that fall in bins without common support (so at least one group has no observations in that bin) or bins that lead to extreme weights\footnote{Weights are extreme if they are below $q_{25}-1.5*(q_{75}-q_{25})$ or above $q_{75}+1.5*(q_{75}-q_{25})$, where $q_{25}$ and $q_{75}$ are the 25\%- and 75\%-quartile of weights across all bins.} are dropped from that split's estimation. Especially the latter "filter" excludes many individuals from the age and education analyses. After weighting, all kept bins contribute to "equal shares" to each group's estimate implying that the distribution of the remaining characteristics is the same across the groups analyzed.
+\subsection{Ceteris-Paribus via Equalizing Joint-Distributions}\label{sec:within_bin_weights}
+Eventhough model (\ref{eq:baseline_model_actual_estimation}) is estimated with individual fixed effects this is not sufficient to fully control for differences in the joint-distribution of the remaining characteristics. If one estimates for example the gender-difference model it could be that the men's joint distribution of age, income and education differs strongly from the women's corresponding distribution. In that case, our estimate captures not only the attention difference between men and women but also to some part the difference induced by the remaining characteristics. To adress this problem I introduce a weighting scheme for individuals that is related to the Coarsened Exact Matching literature (\cite{iacus_causal_2012}).
 
-\subsection{Revealed Inflation Attention}\label{sec:estimation_revealed_attention}
-In this section I outline why estimates of $\gamma$ are biased if one (i) falsely estimates a cross-sectional model (instead of the within-individual model) or (ii) if one does not account for the noise in survey answers households give. Because the prior belief is directly intertwined with the forecast error and $\gamma$ is identified as the quotient of the two base parameters one gets somewhat non-trivial results eventhough the derivation approach is very standard.
+For intuition, let us stick to the gender-split example. All individuals are classified into bins spanned by the cartesian product of to the remaining three group characteristics (so for example one bin is old-age/ Q5 income quintile/ higher-education). Then one reweights \emph{within} each bin such that men and women have the same within bin weight while keeping the overall relative weights between bins unchanged.\footnote{Specifically, the weight for individual $i$ is given by: number of obs in the bin / (number of obs of group $g_i$ in the bin $\times$ how many groups there are). If for example the bin old-age/ Q5/ higher-education has 200 men and 100 women, the weight for each man in that bin would be $300/(200\cdot2)=3/4$ and for each woman $300/(100\cdot2)=3/2$ such that the total weight contained in that bin is afterall $3/4\cdot 200 + 3/2\cdot 100 = 300 $.} Individuals that fall in bins without common support (so at least one group has no observations in that bin) or bins that lead to extreme weights\footnote{Weights are extreme if they are below $q_{25}-1.5*(q_{75}-q_{25})$ or above $q_{75}+1.5*(q_{75}-q_{25})$, where $q_{25}$ and $q_{75}$ are the 25\%- and 75\%-quartile of weights across all bins.} are dropped from that split's estimation. Especially the latter "filter" excludes many individuals from the age and education analyses. After weighting, all kept bins contribute to "equal shares" to each group's estimate implying that the distribution of the remaining characteristics is the same across the groups analyzed.
 
-\textbf{Misspecified Cross-Sectional Model} \quad First, let's look at what happens if one falsely estimates a cross-sectional model on survey answers that are individually biased. The misspecified model is given by
+\subsection{Misspecified Model}\label{sec:estimation_misspecified}
+First, let's look at what happens if one falsely estimates a cross-sectional model on survey answers that are individually biased. The cross-sectional model with biased survey answers $\tilde\pi_{i,t+2|t}$ is given by
 \begin{equation}
-    \tilde\pi_{i,t+2|t} = \alpha+\beta_1 \tilde\pi_{i,t-1|t-3}+\beta_2(\pi_{i,t-1}-\tilde\pi_{i,t-1|t-3})+\eta_{i,t},
+    \tilde\pi_{i,t+2|t} = \alpha+\beta_1 \tilde\pi_{i,t-1|t-3}+\beta_2(\pi_{i,t-1}-\tilde\pi_{i,t-1|t-3})+\eta_{i,t},\nonumber
 \end{equation}
-and the true expectation updating model by
+whereas the true expectation updating model by
 \begin{equation}\label{eq:true_expectation_model_x_section}
     \pi_{i,t+2|t}^* = \alpha_i+\beta_1 \pi_{i,t-1|t-3}^*+\beta_2(\pi_{i,t-1}-\pi_{i,t-1|t-3}^*)+u_{i,t}.
 \end{equation}
-Remember that $u_{i,t}=\rho_\pi \gamma\varepsilon_{i,t}$ is the structural error term that arises due to the noisy inflation signal households \emph{receive}. Under the model assumptions $u_{i,t}$ is uncorrelated to the true expectations $\pi_{i,t-1|t-3}^*$, thus causing no bias in the estimation.
+Since true expectations $\pi_{i,t+2|t}^*$ are not persistently biased one gets $\alpha_i=\alpha$. Moreover, remember that $u_{i,t}=\rho_\pi \gamma\varepsilon_{i,t}$ is the structural error term that arises due to the noisy inflation signal households \emph{receive}. Under the model assumptions $u_{i,t}$ is uncorrelated to the true expectations $\pi_{i,t-1|t-3}^*$, thus causing no bias in the estimation.
 
 The indiviually biased inflation expectation $\tilde\pi_{i,t+2|t}$ is connected to true expectations $\pi_{i,t+2|t}^*$ via
 \begin{equation}
-    \tilde\pi_{i,t+2|t}=\pi_{i,t+2|t}^*+b_i,
+    \tilde\pi_{i,t+2|t}=\pi_{i,t+2|t}^*+b_i,\nonumber
 \end{equation}
 where $b_i$ is independent of $\pi_{i,t+2|t}$ and the structural error $u_{i,t}$.
 
@@ -26,27 +27,28 @@ If one now replaces $\pi_{i,t+2|t}^*$ with $\tilde\pi_{i,t+2|t}-b_i$ in the mode
 \begin{equation}
     \tilde\pi_{i,t+2|t} = \alpha+\beta_1 \tilde\pi_{i,t-1|t-3}+\beta_2(\pi_{i,t-1}-\tilde\pi_{i,t-1|t-3})+\underbrace{(1-\beta_1+\beta_2)b_i+u_{i,t}}_{\eta_{i,t}},   
 \end{equation}
-thus giving us a closed form expression for the observable model's composite error term $\eta_{i,t}$. Because $\eta_{i,t}$ is correlated with the $\tilde\pi_{i,t-1|t-3}$ and $\widetilde{FE}_{i,t-1}$ via $b_i$, cross-sectional OLS estimation of the observable model will yield biased estimates for $\beta_1$ and $\beta_2$. As $\beta_1=\rho_\pi$ and $\beta_2=\rho_\pi\gamma$, one can simplify $1-\beta_1+\beta_2=1-\rho_\pi(1-\gamma)$ which in turn is bigger than 0 due to $0<\rho_\pi<1$ and $\gamma<1$. Note that $\Cov(\tilde\pi_{i,t-1|t-3}, \eta_{i,t})=\sigma_b^2$ and $\Cov(\widetilde{FE}_{i,t-1}, \eta_{i,t})=-\sigma_b^2$, where $\sigma_b^2$ is the cross-sectional variance in individul inflation bias. With the simplifiying notation $\lambda:= (1-\rho_\pi (1-\gamma))\cdot \sigma_b^2$, the asymptotic bias formula then gives
+thus giving us a closed form expression for the observable model's composite error term $\eta_{i,t}$. Because $\eta_{i,t}$ is correlated with $\tilde\pi_{i,t-1|t-3}$ and $\widetilde{FE}_{i,t-1}$ via $b_i$, cross-sectional OLS estimation of the observable model will yield biased estimates for $\beta_1$ and $\beta_2$. As $\beta_1=\rho_\pi$ and $\beta_2=\rho_\pi\gamma$, one can simplify $1-\beta_1+\beta_2=1-\rho_\pi(1-\gamma)$ which in turn is bigger than 0 due to $0<\rho_\pi<1$ and $0<\gamma<1$. Note that $\Cov(\tilde\pi_{i,t-1|t-3}, \eta_{i,t})=\big(1-\rho(1-\gamma)\big)\cdot\sigma_b^2$ and $\Cov(\widetilde{FE}_{i,t-1}, \eta_{i,t})=-\big(1-\rho(1-\gamma)\big)\cdot\sigma_b^2$, where $\sigma_b^2$ is the cross-sectional variance in persistent individul inflation biases. With the simplifiying notation $\lambda:= \big(1-\rho_\pi (1-\gamma)\big)\cdot \sigma_b^2$, the asymptotic bias formula then gives
 \begin{align}
-    \plim(\hat\beta_1^\text{pooled})-\beta_1 &= \frac{\lambda}{\Var(\tilde \pi_{i,t|t-1})}>0 \\
-    \plim(\hat\beta_2^\text{pooled})-\beta_2 &= -\frac{\lambda}{\Var(\widetilde{FE}_{i,t-1})}<0,
+    \plim(\hat\beta_1^\text{pooled})-\beta_1 &= \frac{\lambda}{\Var(\tilde \pi_{i,t|t-1})}>0 \nonumber\\
+    \plim(\hat\beta_2^\text{pooled})-\beta_2 &= -\frac{\lambda}{\Var(\widetilde{FE}_{i,t-1})}<0, \nonumber
 \end{align}
-implying that $\beta_1$ is biased upward and $\beta_2$ biased downward. Because inflation attention is the qutient of the two it is pushed down "from both sides" according to
+implying that $\beta_1$ is biased upward and $\beta_2$ biased downward. Because inflation attention is the quotient of the two it is pushed down "from both sides" according to
 \begin{align}
     \plim(\hat\gamma^\text{pooled})-\gamma&=\frac{\plim(\hat\beta_2^\text{pooled})}{\plim(\hat\beta_1^\text{pooled})}-\frac{\beta_2}{\beta_1} \nonumber\\
     &= \frac{\beta_2 - \frac{\lambda}{\Var(\tilde \pi_{i,t|t-1})}}{\beta_1 + \frac{\lambda}{\Var(\widetilde{FE}_{i,t-1})}} - \frac{\beta_2}{\beta_1} <0 .
 \end{align}
-It is immediately visible that the bias increases in the cross-sectional variance of individul inflation biases. 
+Evidently, the bias increases in the cross-sectional variance of persistent individul inflation biases $\sigma_b^2$. In Section 5 I will show that the size of the bias is economically very significant with cross-sectional attention estimates being only a quarter of their within-individual counterparts.
 
-Taking stock, this means that the attention estimate is dominated by heterogenous inflation biases that result from diverse inflation environments and past experiences. What does this now mean for quantifying group differences in attention? Even if one allows each group its own intercept this only controls for the average bias of that group, thereby leaving differences in cross-sectional bias variance unchecked. In Section \ref{sec:results} I will show that individual bias variance is more relevant than group specific bias variance.
+This means that the attention estimate is dominated by variation in persistent inflation biases. If one now estiamtes the group-difference model (\ref{eq:group_differences}) with a group-specific intercept, each groups true attention $\gamma^{g_i}$ is biased downward to different extents. If for example individual biases vary more in one groups than in another, their attention estimate is more strongly downward biased. So, not only will the level of the attention estimate be misleading but also cross-group comparison will be unreliable.
 
-\textbf{Measurement Error in Survey Answers} \quad Now, let us assume one estimates the correct model based on within-individual variation. However, because this analysis is based on survey data that is prone to rounding and other types of measurement error in quantitative variables, in reality one is stuck with the model of observables that leads to biased estimates all on its own. 
+\subsection{Measurement Error in Survey Answers}
+Now, let us assume one estimates the correct model based on within-individual variation. Because this analysis is based on survey data that is prone to rounding and other types of measurement error in quantitative variables, in reality one is stuck with the model of observables that leads to biased estimates all on its own. 
 
 One starts with the very same steps as above but now observable expectations $\tilde\pi_{i,t+2|t}$ are related to true expectations $\pi_{i,t+2|t}^*$ via
 \begin{equation}
     \tilde \pi_{i,t+2|t} = \pi_{i,t+2|t}^* + \xi_{i,t},
 \end{equation}
-where $\xi_{i,t}$ is the respondents' measurement error. It captures that survey answers that households \emph{give} are also prone to noise. This can be due to rounding, lack of attention when answering the survey or lack of understanding the question that lead to a noisy measurement of the true expectation $\pi_{i,t+2|t}^*$. $\xi_{i,t}$ is mean-zero with constant variance $\sigma_\xi^2$. Moreover, it is independent of the true expectation $\pi_{i,t+2|t}^*$, the structural error term $u_{i,t}$ and across time. Especially the latter two assumptions can be contested for sure as it is plausible that noise in inflation signals also influences noise in survey answers (\cite{binder_measuring_2017}) or that measurement errors are serially correlated within individuals over time. Also note that I assume $\pi_{i,t-1}$ to be measured without error as it is the official inflation rate published by statistical agencies.
+where $\xi_{i,t}$ is the respondents' measurement error. It captures that survey answers that households \emph{give} are also prone to noise. Rounding, lack of attention when answering the survey or lack of understanding the question can all lead to a noisy measurement of the true expectation $\pi_{i,t+2|t}^*$. $\xi_{i,t}$ is mean-zero with constant variance $\sigma_\xi^2$. Moreover, it is independent of the true expectation $\pi_{i,t+2|t}^*$, the structural error term $u_{i,t}$ and across time. Especially the latter two assumptions can be contested for sure as it is plausible that noise in inflation signals also influences noise in survey answers (\cite{binder_measuring_2017}) or that measurement errors are serially correlated within individuals over time. Also note that I assume $\pi_{i,t-1}$ to be measured without error as it is the official inflation rate published by statistical agencies.
 
 Again replacing $\pi_{i,t+2|t}^*$ with $\tilde\pi_{i,t+2|t}-\xi_{i,t}$ in the true model gives
 \begin{equation}
@@ -81,7 +83,7 @@ where I use notation-wise
 \begin{equation}
     \sigma_\pi^2:=\Var(\pi^*_{i,t-1|t-3}), \qquad \sigma_{FE}^2:=\Var(FE^*_{i,t-1}), \qquad c:=\Cov(\pi^*_{i,t-1|t-3}, FE^*_{i,t-1}),\nonumber
 \end{equation}
-for the \emph{within-individual} (co-) variances of the true regressors. Note that $c=\Cov(\pi^*_{i,t-1|t-3}, \pi_{i,t-1}) - \sigma_\pi^2$ where the first term can be interpreted as the within-individual inflation prediction accuracy. Table \ref{tab:descriptive_stats_for_estimation} dispalys the empirical counterparts of the entries of $\tilde\Sigma_{XX}$, but more on that later on. For further simplification let me also define
+for the \emph{true within-individual} (co-) variances. Note that $c=\Cov(\pi^*_{i,t-1|t-3}, \pi_{i,t-1}) - \sigma_\pi^2$ where the first term can be interpreted as the within-individual inflation prediction accuracy. Table \ref{tab:descriptive_stats_for_estimation} dispalys the empirical counterparts of the entries of $\tilde\Sigma_{XX}$, but more on that later on. For further simplification let me also define
 %The sign of the off-diagonal elements depends therefore on how well individuals truly "predict" the later realized quarter-on-quarter inflation, how much within variance true inflation expectations exhibit and how noisy the survey answers are.
 % Also, $c:=\Cov(\pi^*_{i,t-1|t-3}, FE^*_{i,t-1})=\Cov(\pi^*_{i,t-1|t-3}, \pi_{i,t-1}) - \sigma_\pi^2$ where $\Cov(\pi^*_{i,t-1|t-3}, \pi_{i,t-1})$ is the within-individual covariance between the inflation expectation and realized inflation.
 \begin{equation}
@@ -92,10 +94,10 @@ As the regressors are not perfectly collinear, $\tilde\Sigma_{XX}$ is positive-d
 
 With this one can derive the bias for the estimated base parameters to be
 \begin{align}
-    \plim(\hat\beta_1) - \beta_1 &= - \mu \cdot(\sigma^2_{FE} + c) < 0 \\
-    \plim(\hat\beta_2) - \beta_2 &= \mu\cdot (\sigma^2_\pi + c) > 0,
+    \plim(\hat\beta_1) - \beta_1 &= - \mu \cdot(\sigma^2_{FE} + c) < 0 \nonumber\\
+    \plim(\hat\beta_2) - \beta_2 &= \mu\cdot (\sigma^2_\pi + c) > 0, \nonumber
 \end{align}
-where signs rely on the relatively harmless true-parameter assumptions (i) $c\ge -\sigma_\pi^2$, (ii) $c\ge -\sigma_{FE}^2$ and (iii) $\gamma<1$. Maybe surprisingly, this is qualitatively the complete opposite of the case above. Specifically, $\hat\gamma$ is now pushed \emph{upwards} "from both sides yielding
+where signs rely on the relatively harmless true-parameter assumptions (i) $c\ge -\sigma_\pi^2$,\footnote{Note that this condition is equivalent to $\Cov(\pi^*_{i,t-1|t-3}, \pi_{i,t-1})>0$, so that households' forecasts are not negatively correlated with realized inflation.} (ii) $c\ge -\sigma_{FE}^2$ and (iii) $\gamma<1$. Maybe surprisingly, this is qualitatively the complete opposite of the case above. Specifically, $\hat\gamma$ is now pushed \emph{upwards} "from both sides" yielding
 \begin{align}
     \plim(\hat\gamma) -\gamma &= \frac{\plim(\hat\beta_2)}{\plim(\hat\beta_1)} -\frac{\beta_2}{\beta_1} \nonumber\\
     &= \frac{\beta_2 + \mu (\sigma^2_\pi + c)}{\beta_1 - \mu (\sigma^2_{FE} + c)} - \frac{\beta_2}{\beta_1} > 0
@@ -114,25 +116,26 @@ Quantitatively, on the other hand, Section \ref{sec:results} indicates that this
 % Because groups are mutually exclusive and exhaustive, the grouped regression is numerically equivalent to running the baseline regression separately for each group, implying that there is no cross-group "contamination" in OLS estimates. Ultimately this means that the bias analysis above applies within each group independently, such that we only have to replace theoretical parameters with their group-specific counterparts $\beta_1^g, \beta_2^g, \sigma_{\pi,g}^2, \sigma_{FE,g}^2, c^g$ and $\sigma_{\xi,g}^2$.
 % Of course, one could stick to the very strong assumption of homogenous-(co-)variances across groups, such that the derived monotonicity of $\plim(\hat\gamma)$ in $\gamma$ insures correct identification of the direction of group differences in attention. But even under this strict set of assumptions it is still possible to get either over- or underestimation of the true gap depending on the location of and gap between $\gamma^m$ and $\gamma^f$.\footnote{The full derivation is in Appendix \ref{sec:estimation_proofs}. We tend to get overestimation if the average of $\gamma^m$ and $\gamma^f$ is far away from full updating at 1 and/or if the gap between the true $\gamma^m$ and $\gamma^f$ is big. The "location effect" dominates the "gap effect", so for the empirically relevant case where both are relatively far away from 1 but the gap is small, we overestimate the true gap.}
 
-However, this monotonicity proof crucially relies on a "homogenous (co-)variances across groups"-assumption requiring the true regressor moments $\sigma_\pi^2$, $\sigma_{FE}^2$ and $c$ as well as the measurement error variance to be identical in all groups. Without this far-reaching assumption one gets for the bias of the pairwise group-difference estimator
+However, this monotonicity proof crucially relies on a "homogenous (co-)variances across groups"-assumption requiring the true regressor moments $\sigma_\pi^2$, $\sigma_{FE}^2$ and $c$ as well as the measurement error variance $\sigma^2_\xi$ to be identical in all groups. Without this far-reaching assumption one gets for the bias of the pairwise group-difference estimator
 \begin{align}
     \plim(\widehat{\Delta\gamma})-\Delta\gamma 
-    &= \left(\plim(\hat\gamma^{g1})-\gamma^{g1}\right)-\left(\plim(\hat\gamma^{g2})-\gamma^{g2}\right)\\
+    &= \left(\plim(\hat\gamma^{g1})-\gamma^{g1}\right)-\left(\plim(\hat\gamma^{g2})-\gamma^{g2}\right)\nonumber\\
     &=\frac{\beta^{g1}_2 + \mu^{g1} (\sigma^2_{\pi,g1} + c_{g1})}{\beta_1^{g1}- \mu^{g1} (\sigma^2_{FE,g1} + c_{g1})} - \frac{\beta^{g2}_2 + \mu^{g2} (\sigma^2_{\pi,g2} + c_{g2})}{\beta_1^{g2} - \mu^{g2} (\sigma^2_{FE,g2} + c_{g2})} - \Delta\gamma.
 \end{align}
+
 The group-difference estimate captures therefore not only the difference in attention but also differences in signal and noise (co-)variances between the two groups.\footnote{Note that signal in this context means the regressors' variance and not the inflation signal households receive.} To be able to compute a bias-corrected estimator for $\gamma^g$ and $\Delta\gamma$ one has to identify the true moments $\sigma_\xi^2$, $\sigma_\pi^2$, $\sigma_{FE}^2$ and $c$ for each group separately. The starting point is that the observable $\tilde\Sigma_{XX}$ implicitly contains three equations for four unknowns
-\begin{align}
+\begin{align*}
     \sigma_\pi^2 + \sigma_\xi^2 &= \tilde\Sigma_{11}\\
     \sigma_{FE}^2 + \sigma_\xi^2 &= \tilde\Sigma_{22}\\
     c - \sigma_\xi^2 &= \tilde\Sigma_{12}.
-\end{align}
-By identifying the measurement error variance $\sigma_\xi^2$ through propensities to round one can then conclude in the second step on the remaining three true moments. The underlying assumption for this approach is that measurement error is mainly rooted in rounding.
+\end{align*}
+By identifying the measurement error variance $\sigma_\xi^2$ through propensities to round one can then conclude in the second step on the remaining three true moments. The identifying assumption for this approach is that rounding is the single cause of measurement error. While this is of course not the case it is sufficiently close for this exercise.
 
-To quantify rounding behavior, I follow the approach of \textcite{binder_measuring_2017}. Because we have for each respondent a relatively large number of observations (at least 12), we can compute for each respondent the share of responses that he or she rounded to multiples of 0.5\%, 1\%, 2\%, 2.5\%, 5\%, 10\% and 20\%.\footnote{Zero-answers are excluded as they result automatically from respondents' answers to the previous general inflation/ deflation question (for more detail see the exact question wording in Appendix \ref{sec:survey_wording}).} Using the weights derived above the individual rounding-distributions are then aggregated to the group-specific rounding-distribution. This implies that derived rounding propensities and inferred true moments can be interpreted as comparing two individuals that only differ in the respective split but are otherwise similar. If a respondent were to always round to the nearest multiple of $k$, his measurement error would be uniformly distributed on the interval $[-k/2, k/2]$ with variance $\sigma_\xi^2=k^2/12$. One can then estimate a group's measurement error variance by
+To quantify rounding behavior, I follow the approach of \textcite{binder_measuring_2017}. Because we have for each respondent a relatively large number of observations (at least 15), we can compute for each respondent the share of responses that he or she rounded to multiples of 0.5\%, 1\%, 2\%, 2.5\%, 5\%, 10\% and 20\%.\footnote{Zero-answers are excluded as they result automatically from respondents' answers to the previous general inflation/ deflation question (for more detail see the exact question wording in Appendix \ref{sec:survey_wording}).} Using the within-bin-weights derived in \ref{sec:within_bin_weights}, the individual rounding-distributions are then aggregated to the group-specific rounding-distribution. This implies that derived rounding propensities and inferred true moments can be interpreted as comparing two individuals that only differ in the respective split but are otherwise similar. If a respondent were to always round to the nearest multiple of $k$, his measurement error would be uniformly distributed on the interval $[-k/2, k/2]$ with variance $\sigma_\xi^2=k^2/12$. One can then estimate a group's measurement error variance by
 \begin{equation}
     \hat\sigma_{\xi,g}^2 = \sum_{k} \tilde p_{k,g} \cdot \frac{k^2}{12},
 \end{equation}
-where $\tilde p_{k,g}$ denotes the group's "corrected" propensity to round to the nearest multiple of $k$ which accounts for doubles.\footnote{The intuition for their computation is that one substracts the rounding-share that is already accounted for by another, bigger $k$. If one substracts elements twice one has to add one back. Formally:
+where $\tilde p_{k,g}$ denotes the group's "corrected" propensity to round to the nearest multiple of $k$ which accounts for doubles.\footnote{The intuition for the computation is that one substracts the rounding-share that is already accounted for by another, bigger $k$. If one substracts elements twice one has to add one back. Formally:
 \begin{align}
 \tilde p_{20}   &= p_{20}
 &\quad &\text{for } (-40, -20, 20, 40, 60) \nonumber\\
@@ -149,7 +152,7 @@ where $\tilde p_{k,g}$ denotes the group's "corrected" propensity to round to th
 \tilde p_{0.5}  &= p_{0.5} - p_{1} - p_{2.5} + p_{5}
 &\quad &\text{for } (\dots, 0.5, 1.5, 3.5, 4.5, \dots) \nonumber
 \end{align}
-} An implicit assumption is that a respondent which rounded to e.g. multiples of 20\% did so conciously and not just that he actually wanted to round to the nearest multiple of 5\% which then coincided with a multiple of 20\%. While this can in principle lead to overestimation of the rounding induced measurement error, the problem is limited as there are at least 12 observations per respondent implying that the probability of many answers falling on multiples of a larger denominator by chance is low. Non-corrected rounding propensities as well as the inferred true moments are displayed in Table \ref{tab:descriptive_stats_for_estimation}.
+} An implicit assumption is that a respondent which rounded to e.g. multiples of 20\% did so conciously and not just that he actually wanted to round to the nearest multiple of 5\% which then coincided with a multiple of 20\%. While this can in principle lead to overestimation of the rounding induced measurement error, the problem is limited as there are at least 15 observations per respondent implying that the probability of many answers falling on multiples of a larger denominator by chance is low. Non-corrected rounding propensities as well as the inferred true moments are displayed in Table \ref{tab:descriptive_stats_for_estimation}.
 
 \afterpage{%
     \clearpage
@@ -161,29 +164,26 @@ where $\tilde p_{k,g}$ denotes the group's "corrected" propensity to round to th
     \clearpage
 }
 
-Already for the non-corrected rounding propensities one can spot some notable differences. Women round more than men and to lesser extents old more than young, poor more than rich and higher educated more than less educated which partly contrasts results from \textcite{binder_measuring_2017}. This translates to significant differences in measurement error variances. Female's have a 40\% higher error variance than their otherwise similar male counterparts. For the age-split, the biggest difference is 55\% between either the youngest or oldest and their middle aged comparison group. In case of income quintiles one can see that the lowest quintile has even 60\% higher error variance than those in the highest quintile. For the education split estimates lie relatively close together with the biggest difference being 27\% between lower and higher secondary education. Furthermore, we can see that rounding alone accounts for up to 10\% of the within-variance in observable expectations and 5\% of the variance in observable forecast errors.
+Already for the non-corrected rounding propensities one can spot some notable differences. Women round more than men and to lesser extents middle-aged more than young and old, poor more than rich and higher educated more than less educated which partly contrasts results from \textcite{binder_measuring_2017}. This translates to significant differences in measurement error variances. Female's have a 40\% higher error variance than their otherwise similar male counterparts. For the age-split, the biggest difference is more than 80\% between either the oldest and their middle aged comparison group. In case of income quintiles one can see that the lowest quintile has even 55\% higher error variance than those in the highest quintile. For the education split estimates lie relatively close together with the biggest difference being 30\% between lower and higher secondary education. Furthermore, we can see that rounding alone accounts for up to 10\% of the within-individual variance in observable expectations $\sigma_\pi^2+\sigma_\xi^2$ and 5\% of the variance in observable forecast errors $\sigma_{FE}^2 + \sigma_\xi^2$.
 
-Given these estimates of true moments, let's now look at how one can compute the bias-corrected estimator $\gamma^{g,*}$. Starting once more with the bias matrix formula for $\beta_1$ and $\beta_2$ one gets
-\begin{align}
+Given these estimates of true moments, let us now look at how one can compute the bias-corrected estimator $\gamma^{g,*}$. Starting once more with the bias matrix formula for $\beta_1$ and $\beta_2$ one gets
+\begin{align*}
     \plim(\hat\beta) - \beta^* &= \Sigma^{-1}_{XX}Q_{X\eta} = \frac{(\beta_2^*-\beta_1^*)\hat\sigma_\xi^2}{\Delta}
     \begin{pmatrix}\hat\sigma_{FE}^2 + \hat c \\ - (\hat\sigma_\pi^2+ \hat c)\end{pmatrix}\\
     \iff \plim(\hat\beta) &= \beta^* + \frac{(\beta_2^*-\beta_1^*)\hat\sigma_\xi^2}{\Delta}
     \begin{pmatrix}\hat\sigma_{FE}^2 + \hat c \\ - (\hat\sigma_\pi^2+ \hat c)\end{pmatrix}.
-\end{align}
+\end{align*}
 Define: $a:=\frac{\hat\sigma_\xi^2}{\Delta}(\hat\sigma_{FE}^2 + \hat c)$ and $b:=\frac{\hat\sigma_\xi^2}{\Delta}(\hat\sigma_\pi^2 + \hat c)$. Then one can rewrite the previous expression as
 \begin{equation}
-    \begin{pmatrix}\plim(\hat\beta_1) \\ \plim(\hat\beta_2)\end{pmatrix} = \underbrace{\begin{pmatrix} 1-a & a \\ b & 1-b \end{pmatrix}}_{:=M} \cdot \begin{pmatrix} \beta_1^* \\ \beta_2^* \end{pmatrix}.
+    \begin{pmatrix}\plim(\hat\beta_1) \\ \plim(\hat\beta_2)\end{pmatrix} = \underbrace{\begin{pmatrix} 1-a & a \\ b & 1-b \end{pmatrix}}_{:=M} \cdot \begin{pmatrix} \beta_1^* \\ \beta_2^* \end{pmatrix}. \nonumber
 \end{equation}
 Next, one inverts the matrix $M$ to get a closed form expression for the bias-corrected parameters $\beta^*_1$ and $\beta^*_2$ as a function of the probability limit of OLS estimates and the identified moments
 \begin{equation}
-    \begin{pmatrix} \beta_1^* \\ \beta_2^* \end{pmatrix} = M^{-1} \cdot \begin{pmatrix}\plim(\hat\beta_1) \\ \plim(\hat\beta_2)\end{pmatrix} = \frac{1}{1-a-b} \cdot \begin{pmatrix} 1-b & -a \\ -b & 1-a \end{pmatrix} \cdot \begin{pmatrix}\plim(\hat\beta_1) \\ \plim(\hat\beta_2)\end{pmatrix}.
+    \begin{pmatrix} \beta_1^* \\ \beta_2^* \end{pmatrix} = M^{-1} \cdot \begin{pmatrix}\plim(\hat\beta_1) \\ \plim(\hat\beta_2)\end{pmatrix} = \frac{1}{1-a-b} \cdot \begin{pmatrix} 1-b & -a \\ -b & 1-a \end{pmatrix} \cdot \begin{pmatrix}\plim(\hat\beta_1) \\ \plim(\hat\beta_2)\end{pmatrix}. \nonumber
 \end{equation}
 
-Because there are very large $n$ for all analyses one can use without worry the simplification $\plim(\hat\beta_i)=\hat\beta_i$, yielding
+Because all samples have large $n$ one can use without worry the simplification $\plim(\hat\beta_i)=\hat\beta_i$, yielding
 \begin{equation}
     \gamma^* = \frac{(1-a)\hat\beta_2 - b \hat\beta_1}{(1-b)\hat\beta_1 - a \hat\beta_2}.
 \end{equation}
 As the bias correction is done separately for each group, one can then simply transfer the bias-corrected $\gamma^*$-estimator to the pairwise group-difference estimator $\Delta\gamma^*=\gamma^{g1,*}-\gamma^{g2,*}$, which now isolates true attention differences. Note that the reported uncertainty for the $\gamma^{g,*}$-estimates in Section \ref{sec:results_revealed_attention} understates the true uncertainty as it takes the inferred moments as given. 
-
-
-\subsection{Self Reported Inflation Attention}\label{sec:estimation_self_reported_attention}

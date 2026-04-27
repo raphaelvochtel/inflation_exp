@@ -116,7 +116,7 @@ make_rev_att_tex_table <- function(rev_att, digits_coef = 3, file = NULL) {
   k <- kableExtra::kbl(
     tab,
     format    = "latex",
-    label     = "estimation_results",
+    label     = "baseline_estimation_results",
     booktabs  = TRUE,
     escape    = FALSE,
     caption   = "Revealed Attention Estimates by Demographic Group",
@@ -124,10 +124,10 @@ make_rev_att_tex_table <- function(rev_att, digits_coef = 3, file = NULL) {
     col.names = c(
       "$\\gamma$",
       "\\makecell{p-value \\\\ (all equal)}",
-      "\\makecell{p-value \\\\ (linear trend)}",
+      "\\makecell{p-value \\\\ (no linear trend)}",
       "$\\gamma^*$",
       "\\makecell{p-value \\\\ (all equal)}",
-      "\\makecell{p-value \\\\ (linear trend)}",
+      "\\makecell{p-value \\\\ (no linear trend)}",
       "$n$", "ind."
     ),
     align = c(rep("c", 8))

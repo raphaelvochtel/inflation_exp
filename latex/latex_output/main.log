@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.3.18)  17 APR 2026 18:35
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.3.18)  27 APR 2026 19:17
 entering extended mode
  restricted \write18 enabled.
  file:line:error style messages enabled.
@@ -894,34 +894,69 @@ LaTeX Font Info:    External font `lmex10' loaded for size
 pdfTeX warning (ext4): destination with the same identifier (name{page.1}) has been already used, duplicate ignored
 <to be read again> 
                    \relax 
-l.9 T
-     he estimation strategy proceeds in three steps. First, I outline the de... [1{/usr/local/texlive/2026basic/texmf-dist/fonts/enc/dvips/lm/lm-mathit.enc}{/usr/local/texlive/2026basic/texmf-dist/fonts/enc/dvips/lm/lm-mathsy.enc}{/usr/local/texlive/2026basic/texmf-dist/fonts/enc/dvips/lm/lm-rm.enc}] [2{/usr/local/texlive/2026basic/texmf-dist/fonts/enc/dvips/lm/lm-mathex.enc}] [3] [4]) (./contents/02_model.tex [5] [6]) (./contents/03_data.tex [7] [8]) (./contents/04_estimation.tex [9] [10] [11] [12]
-Overfull \hbox (28.82198pt too wide) in paragraph at lines 83--87
-\T1/lmr/m/n/12 for the \T1/lmr/m/it/12 within-individual \T1/lmr/m/n/12 (co-) vari-ances of the true re-gres-sors. Note that $\OML/lmm/m/it/12 c \OT1/lmr/m/n/12 = [](\OML/lmm/m/it/12 ^^Y[]; ^^Y[]\OT1/lmr/m/n/12 ) \OMS/lmsy/m/n/12 ^^@
- []
-
-[13
-pdfTeX warning (ext4): destination with the same identifier (name{equation.21}) has been already used, duplicate ignored
+l.8 
+     [1{/usr/local/texlive/2026basic/texmf-dist/fonts/enc/dvips/lm/lm-mathit.enc}{/usr/local/texlive/2026basic/texmf-dist/fonts/enc/dvips/lm/lm-mathsy.enc}{/usr/local/texlive/2026basic/texmf-dist/fonts/enc/dvips/lm/lm-rm.enc}] [2{/usr/local/texlive/2026basic/texmf-dist/fonts/enc/dvips/lm/lm-mathex.enc}] [3] [4]) (./contents/02_model.tex [5] [6]) (./contents/03_data.tex [7] [8]
+pdfTeX warning (ext4): destination with the same identifier (name{equation.8}) has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.9 \begin{equation}
+                     \label{eq:baseline_model_actual_estimation}
+pdfTeX warning (ext4): destination with the same identifier (name{equation.8}) has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.9 \begin{equation}
+                     \label{eq:baseline_model_actual_estimation}
+pdfTeX warning (ext4): destination with the same identifier (name{equation.8}) has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.9 \begin{equation}
+                     \label{eq:baseline_model_actual_estimation}
+pdfTeX warning (ext4): destination with the same identifier (name{equation.8}) has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.9 \begin{equation}
+                     \label{eq:baseline_model_actual_estimation}) (./contents/04_estimation.tex [9] [10] [11
+pdfTeX warning (ext4): destination with the same identifier (name{equation.9}) has been already used, duplicate ignored
 <argument> ...shipout:D \box_use:N \l_shipout_box 
                                                   \__shipout_drop_firstpage_...
-l.102 \end{align}
-                 
-pdfTeX warning (ext4): destination with the same identifier (name{equation.21}) has been already used, duplicate ignored
+l.39 \end{align}
+                
+pdfTeX warning (ext4): destination with the same identifier (name{equation.10}) has been already used, duplicate ignored
 <argument> ...shipout:D \box_use:N \l_shipout_box 
                                                   \__shipout_drop_firstpage_...
-l.102 \end{align}
-                 
-pdfTeX warning (ext4): destination with the same identifier (name{equation.21}) has been already used, duplicate ignored
+l.39 \end{align}
+                ] [12] [13
+pdfTeX warning (ext4): destination with the same identifier (name{equation.15}) has been already used, duplicate ignored
 <argument> ...shipout:D \box_use:N \l_shipout_box 
                                                   \__shipout_drop_firstpage_...
-l.102 \end{align}
-                 ] [14] [15] (../output/descriptive_stat_for_estimation.tex) [16
+l.101 \begin{align}
+                   
+pdfTeX warning (ext4): destination with the same identifier (name{equation.15}) has been already used, duplicate ignored
+<argument> ...shipout:D \box_use:N \l_shipout_box 
+                                                  \__shipout_drop_firstpage_...
+l.101 \begin{align}
+                   ]
+pdfTeX warning (ext4): destination with the same identifier (name{equation.15}) has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.104 \end{align}
+                  [14] [15] (../output/descriptive_stat_for_estimation.tex) [16
 
 
 ]) (./contents/05_results.tex [17
 
 
-] [18]
+
+pdfTeX warning (ext4): destination with the same identifier (name{equation.18}) has been already used, duplicate ignored
+<argument> ...shipout:D \box_use:N \l_shipout_box 
+                                                  \__shipout_drop_firstpage_...
+l.1 \section
+            {Results}\label{sec:results}
+pdfTeX warning (ext4): destination with the same identifier (name{equation.18}) has been already used, duplicate ignored
+<argument> ...shipout:D \box_use:N \l_shipout_box 
+                                                  \__shipout_drop_firstpage_...
+l.1 \section
+            {Results}\label{sec:results}] [18]
 *geometry* verbose mode - [ newgeometry ] result:
 * driver: pdftex
 * paper: <default>
@@ -958,54 +993,55 @@ l.102 \end{align}
 
 LaTeX Warning: `!h' float specifier changed to `!ht'.
 
-) [19] (../output/fe_comparison.tex) [20
+) [19] [20
 
 
 
 
 
 
+] (../output/fe_comparison.tex) [21
 
-] [21
+] (../output/self_reported_attention.tex
 
-] (../output/self_reported_attention.tex) [22
+LaTeX Warning: `!h' float specifier changed to `!ht'.
 
-]) (./contents/06_discussion.tex) (./contents/07_conclusion.tex) (./contents/08_references.tex [23
+)) (./contents/06_discussion.tex [22
 
-] [24
+] [23]) (./contents/07_conclusion.tex) (./contents/08_references.tex [24] [25
 
-]) (./contents/09_appendix.tex [25] [26
+]) (./contents/09_appendix.tex [26] [27
 
-] [27]
-<../output/panel_depth.png, id=368, 578.16pt x 361.35pt>
+] [28]
+<../output/panel_depth.png, id=378, 578.16pt x 361.35pt>
 File: ../output/panel_depth.png Graphic file (type png)
 <use ../output/panel_depth.png>
 Package pdftex.def Info: ../output/panel_depth.png  used on input line 116.
 (pdftex.def)             Requested size: 469.75502pt x 293.59616pt.
-) [28] [29 <../output/panel_depth.png>] (latex_output/main.aux)
+) [29] [30 <../output/panel_depth.png>] (latex_output/main.aux)
  ***********
 LaTeX2e <2025-11-01>
 L3 programming layer <2026-01-19>
  ***********
 Package rerunfilecheck Info: File `main.out' has not changed.
-(rerunfilecheck)             Checksum: 4F3E69C7BF62E7B69CDEF1CAADBF1F69;2920.
+(rerunfilecheck)             Checksum: FD11A60E98C0498807CB8A5E802C8AED;3197.
 Package logreq Info: Writing requests to 'main.run.xml'.
 \openout1 = `main.run.xml'.
 
  ) 
 Here is how much of TeX's memory you used:
  28732 strings out of 469006
- 570409 string characters out of 5454813
- 1394531 words of memory out of 5000000
- 56913 multiletter control sequences out of 15000+600000
+ 570530 string characters out of 5454813
+ 1395707 words of memory out of 5000000
+ 56923 multiletter control sequences out of 15000+600000
  721298 words of font info for 101 fonts, out of 8000000 for 9000
  319 hyphenation exceptions out of 8191
- 91i,16n,120p,1856b,2174s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 91i,16n,120p,1856b,2179s stack positions out of 10000i,1000n,20000p,200000b,200000s
 </usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmbx10.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmbx12.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmex10.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmmi10.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmmi12.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmmi6.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmmi7.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmmi8.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmr10.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmr12.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmr17.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmr6.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmr7.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmr8.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmri12.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmsy10.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmsy6.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmsy7.pfb></usr/local/texlive/2026basic/texmf-dist/fonts/type1/public/lm/lmsy8.pfb>
-Output written on latex_output/main.pdf (30 pages, 505073 bytes).
+Output written on latex_output/main.pdf (31 pages, 518307 bytes).
 PDF statistics:
- 509 PDF objects out of 1000 (max. 8388607)
- 425 compressed objects within 5 object streams
- 124 named destinations out of 1000 (max. 500000)
- 158 words of extra memory for PDF output out of 10000 (max. 10000000)
+ 518 PDF objects out of 1000 (max. 8388607)
+ 433 compressed objects within 5 object streams
+ 114 named destinations out of 1000 (max. 500000)
+ 166 words of extra memory for PDF output out of 10000 (max. 10000000)
 

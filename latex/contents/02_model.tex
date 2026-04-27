@@ -13,7 +13,7 @@ where $\pi_{i,LR}$ is the long-run mean inflation, $\pi_{i,t}$ the inflation in 
 \end{equation}
 where $\varepsilon_{i,t}\overset{iid.}\sim N(0,\sigma_\varepsilon^2)$ is independent of $\nu_t$. Optimal updating for this linear Gaussian state-space model is given by the (steady state) Kalman filter.
 
-The agent is in period $t$ and forms expectations about $\pi_{i,t+1}$. To do so, he first has to determine where he thinks current inflation $\pi_{t}$ is as it is also not directly observable. Instead it is given by his posterior belief
+The agent is in period $t$ and forms expectations about $\pi_{i,t+1}$. To do so, he first has to determine where he thinks current inflation $\pi_{t}$ is. His or her posterior belief is formed according to
 \begin{equation}\label{eq:posterior_current_inflation}
     \pi_{i,t|t}=\pi_{i,t|t-1} + \gamma (s_{i,t}-\pi_{i,t|t-1}),
 \end{equation}
@@ -30,7 +30,7 @@ which yields the updating equation used throughout the paper:
 \begin{equation}\label{eq:kalman_updating}
     \pi_{i,t+1|t} = (1-\rho_\pi)\pi_{i,LR}+\rho_\pi \pi_{i,t|t-1} + \rho_\pi \gamma (\pi_{i,t}-\pi_{i,t|t-1}) + u_{i,t}
 \end{equation}
-This expression shows that expectations evolve as a combination of (i) mean reversion, (ii) persistence in prior beliefs, and (iii) a response to forecast errors scaled by the Kalman gain/ inflation attention. The structural error $u_{i,t}$ is just a scaled version of the signal noise $\varepsilon_{i,t}$. To grasp the intuition for why $\gamma$ can be interpreted as a measure of revealed inflation attention it might be more helpful to look at the updating equation (\ref{eq:posterior_current_inflation}) than at the final model.
+This expression shows that expectations evolve as a combination of (i) mean reversion, (ii) persistence in prior beliefs, and (iii) a response to forecast errors scaled by the Kalman gain/ inflation attention. The structural error $u_{i,t}$ is just a scaled version of the signal noise $\varepsilon_{i,t}$. The $i$ subscript on $\pi_{i,LR}$ can either capture country differences in long-run mean inflation or persistent individual biases.
 
 \textbf{Baseline Model} \quad Given survey answers on inflation expectations, one can estimate equation (\ref{eq:kalman_updating}) by OLS as follows
 \begin{equation}\label{eq:baseline_model}
@@ -48,20 +48,20 @@ with the model counterparts $\alpha_i= (1-\rho_\pi)\pi_{i,LR}$, $\beta_1=\rho_\p
 % \end{equation}
 % Now, the attention estimate is given by $\hat\gamma(\pi_t)=\frac{\hat\beta_2}{\hat\beta_1}+\frac{\hat\beta_3}{\hat\beta_1}\pi_t$. Generally, it is of course possible to introduce even more interactions (for example with realized growth or unemployment).
 
-\textbf{Group-Difference Model} \quad To investigate whether there are differences in attention across groups, I extend the previous standard model to estimating group specific $\gamma^g$ (and slopes).
+\textbf{Group-Difference Model} \quad To investigate whether there are differences in attention across groups $g$ in split $G$, I extend the previous standard model to estimating group specific $\gamma^g$ (and slopes).
 \begin{equation}\label{eq:group_differences}
     \pi_{i,t+1|t} = \alpha_i + \sum_{g\in G}\mathbf{1}_{\{g_i=g\}} \cdot \left[\beta_1^g \pi_{i,t|t-1} + \beta_2^g (\pi_t - \pi_{i,t|t-1})\right] + u_{i,t}
 \end{equation}
 Estimated attention for group $g$ is then given by $\hat\gamma^g=\frac{\hat\beta_2^g}{\hat\beta_1^g}$. Because groups are mutually exclusive and exhaustive (meaning that each respondent belongs to one and only one group) this approach is equivalent to estimating separate models for each group.
 
-This whole estimation approach for revealed attention is based on how a given individual updates their expectations in response to the inflation signal they received and therefore the forecast error they personally made — not whether people who tend to make large forecast errors also tend to revise more. As we will show in sections \ref{sec:estimation} and \ref{sec:results}, estimating the baseline model (\ref{eq:baseline_model}) with a common intercept for all individuals leads to between-individual variation in bias dominating the attention estimate. The individual fixed effects remove this confound by restricting identification to within-individual variation over time: did \emph{this person} revise more in periods when their own forecast error was larger?
+This whole estimation approach for revealed attention is based on how a given individual updates their expectations in response to the inflation signal they received and therefore the forecast error they personally made - not whether people who tend to make large forecast errors also tend to revise more. As we will show in sections \ref{sec:estimation} and \ref{sec:results}, estimating the baseline model (\ref{eq:baseline_model}) with a common intercept for all individuals leads to between-individual variation in bias dominating the attention estimate. The individual fixed effects remove this confound by restricting identification to within-individual variation over time: did \emph{this person} revise more in periods when their own forecast error was larger?
 
 \subsection{Self Reported Inflation Attention}\label{sec:model_self_reported_attention}
 Another more direct way to measure inflation attention is to ask people about how much attention they pay. Given that respondents can only choose among five categories from "almost no attention" to "a great deal of attention" (more detailed description in section \ref{sec:data} and in Appendix \ref{sec:survey_wording}), I estimate an ordered logit model. That is, one assumes that there is a continuous latent variable $A^*_{i}$ following
-\begin{equation}
-    A^*_{i} = \beta_0 + D_i^T\beta + \zeta_i,
+\begin{equation}\label{eq:ordered_logit}
+    A^*_{i} = \beta_0 + G_i^T\beta + \zeta_i,
 \end{equation}
-where $D_i$ is a vector of group dummies (with the reference group being omitted) and $\zeta_i$ is the random error term that follows a logistic distribution. There are four cut points $\tau_1<\tau_2<\tau_3<\tau_4$ that map the latent variable $A_i^*$ to the observed categories of self reported attention $A_i$ by
+where $G_i$ is a vector of group dummies (with the reference group being omitted) and $\zeta_i$ is the random error term that follows a logistic distribution. There are four cut points $\tau_1<\tau_2<\tau_3<\tau_4$ that map the latent variable $A_i^*$ to the observed categories of self reported attention $A_i$ by
 \begin{equation}
     A_i = \begin{cases}
     1 & \text{if } A^*_{i} \leq \tau_1\\
@@ -69,7 +69,9 @@ where $D_i$ is a vector of group dummies (with the reference group being omitted
     3 & \text{if } \tau_2 < A^*_{i} \leq \tau_3\\
     4 & \text{if } \tau_3 < A^*_{i} \leq \tau_4\\
     5 & \text{if } A^*_{i} > \tau_4
-    \end{cases}
+    \end{cases}\nonumber
 \end{equation}
 
-The ordered logit model is estimated separately for each group-split. All groups of a split share the common thresholds $\tau_k$ but may differ in their distribution over the five bins. While the size of $\beta^g$ has no directly interpretable meaning, its sign indicates whether group $g$ is more or less likely to report higher attention than the omitted reference group.
+The ordered logit model is estimated separately for each split. All groups of that split therefore share the common thresholds $\tau_k$ but may differ in their distribution over the five bins. While the size of $\beta^g$ has no directly interpretable meaning, its sign indicates whether group $g\in G$ is more or less likely to report higher attention than the omitted reference group.
+
+% To grasp the intuition for why $\gamma$ can be interpreted as a measure of revealed inflation attention it might be more helpful to look at the updating equation (\ref{eq:posterior_current_inflation}) than at the final model.
