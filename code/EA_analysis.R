@@ -6,7 +6,7 @@ base_output_path     <- paste0(my_dir, "/output")
 
 #### Load Data ####
 # core monthly
-years <- 2020:2025
+years <- 2020:2026
 
 core_list <- list()
 for (y in years) {
@@ -132,6 +132,18 @@ df <- df_udf %>%
 
 rm(df_udf, top_cb, rec_backg)
 
+# Collapse age: 71+ (code 4) → 50+ (code 3)
+df <- df %>%
+  mutate(age_var = factor(
+    ifelse(as.integer(age_var) == 4L, 3L, as.integer(age_var)),
+    levels = 1:3
+  ))
+
+# Collapse education: higher secondary (code 2) → secondary education (code 1),
+# recode higher education from 3 → 2 to keep codes sequential
+df <- df %>%
+  mutate(educ_var = ifelse(educ_var == 2L, 1L, ifelse(educ_var == 3L, 2L, educ_var)))
+
 
 
 #### Prepare Data for Analysis ####
@@ -202,24 +214,31 @@ p <- panel_depth_df %>%
   ) +
   labs(
     y = "respondents",
-    x = "waves in survey",
+    x = "total waves participated in",
     fill = NULL
   ) +
   theme_minimal() +
   theme(legend.position = c(0.97, 0.97),
         legend.justification = c("right", "top"),
-        legend.background = element_rect(fill = "white", colour = NA))
+        legend.background = element_rect(fill = "white", colour = NA),
+        axis.title = element_text(size = 14),
+        axis.text  = element_text(size = 12))
 
 ggsave(
   filename = file.path(base_output_path, "panel_depth.png"),
   plot = p,
-  width = 8,
-  height = 5,
+  width = 6,
+  height = 4,
   dpi = 300
 )
 
 rm(panel_depth_df, p)
 
+
+#### MIN-OBS SENSITIVITY ####
+
+conduct_min_obs_sensitivity(df, output_path = base_output_path,
+                            chosen_min_obs = min_obs_fe, min_obs_range = 6:24)
 
 df <- df %>%
   group_by(a0010) %>%
@@ -246,6 +265,29 @@ rm(non_NA)
 
 splits = c("gender", "age", "quint", "educ")
 
+dropped_bins_list = list()
+
+cov_labels_map <- c(age_var = "Age", gender_var = "Gender",
+                    quint_var = "Income", educ_var = "Education")
+
+all_var_labels <- list(
+  gender_var = setNames(
+    c("male", "female"),
+    as.character(sort(unique(na.omit(as.character(df$gender_var)))))
+  ),
+  age_var = setNames(
+    c("18-34", "35-49", "50+"),
+    as.character(sort(unique(na.omit(as.character(df$age_var)))))
+  ),
+  quint_var = setNames(
+    c("Q1", "Q2", "Q3", "Q4", "Q5"),
+    as.character(sort(unique(na.omit(df$quint_var))))
+  ),
+  educ_var = setNames(
+    c("secondary education", "higher education"),
+    as.character(sort(unique(na.omit(df$educ_var))))
+  )
+)
 
 rev_att = data.frame(
   label=character(), split=character(), is_first=logical(),
@@ -281,9 +323,9 @@ moment_ident = data.frame(
 
 for (split in splits){
   if (split == "gender") { split_labels = c("male", "female") }
-  if (split == "age") { split_labels = c("18-34", "35-49", "50-70", "71 plus") }
+  if (split == "age") { split_labels = c("18-34", "35-49", "50+") }
   if (split == "quint") { split_labels = c("Q1", "Q2", "Q3", "Q4", "Q5") }
-  if (split == "educ") { split_labels = c("lower secondary", "higher secondary", "higher education")  }
+  if (split == "educ") { split_labels = c("secondary education", "higher education") }
 
   # --- Within-bin weights (ceteris paribus reweighting) ---
   # Bins = Cartesian product of the three covariates NOT being split on.
@@ -302,7 +344,7 @@ for (split in splits){
     select(a0010, all_of(c(split_var, cov_vars)))
   df_wb_ind$bin <- apply(df_wb_ind[, cov_vars, drop = FALSE], 1, paste, collapse = "|")
 
-  df_wb_ind <- df_wb_ind %>%
+  df_wb_ind_full <- df_wb_ind %>%
     group_by(bin, !!sym(split_var)) %>%
     mutate(n_grp = n()) %>%
     group_by(bin) %>%
@@ -324,8 +366,52 @@ for (split in splits){
       has_outlier = any(wb_wgt < lower | wb_wgt > upper, na.rm = TRUE),
       wb_wgt = if_else(has_outlier, NA_real_, wb_wgt)
     ) %>%
-    ungroup() %>%
-    select(a0010, wb_wgt)
+    ungroup()
+
+  dropped_bin_ids <- df_wb_ind_full %>%
+    filter(is.na(wb_wgt)) %>%
+    distinct(bin) %>%
+    pull(bin)
+
+  if (length(dropped_bin_ids) > 0) {
+    all_grp_codes <- as.character(sort(unique(df[[split_var]])))
+
+    bin_counts <- df_wb_ind_full %>%
+      filter(bin %in% dropped_bin_ids) %>%
+      mutate(grp_code = as.character(!!sym(split_var))) %>%
+      distinct(bin, grp_code, n_grp) %>%
+      tidyr::complete(bin, grp_code = all_grp_codes,
+                      fill = list(n_grp = 0L)) %>%
+      mutate(grp_label = factor(all_var_labels[[split_var]][grp_code],
+                                levels = split_labels))
+
+    bin_wide <- bin_counts %>%
+      select(bin, grp_label, n_grp) %>%
+      tidyr::pivot_wider(names_from  = grp_label,
+                         values_from = n_grp,
+                         values_fill = 0L) %>%
+      mutate(Total = rowSums(across(all_of(split_labels)), na.rm = TRUE))
+
+    parts_mat    <- do.call(rbind, strsplit(bin_wide$bin, "\\|"))
+    bin_parts_df <- as.data.frame(parts_mat, stringsAsFactors = FALSE)
+    colnames(bin_parts_df) <- cov_vars
+    for (v in cov_vars) {
+      bin_parts_df[[v]] <- all_var_labels[[v]][bin_parts_df[[v]]]
+    }
+    colnames(bin_parts_df) <- cov_labels_map[cov_vars]
+
+    result_df <- cbind(
+      bin_parts_df,
+      bin_wide[, c(split_labels, "Total"), drop = FALSE]
+    )
+    result_df <- result_df[do.call(order, as.list(bin_parts_df)), ]
+    rownames(result_df) <- NULL
+
+    dropped_bins_list[[split]] <- result_df
+  }
+
+  df_wb_ind <- df_wb_ind_full %>% select(a0010, wb_wgt)
+  rm(df_wb_ind_full)
   
   
 
@@ -483,6 +569,7 @@ for (split in splits){
 
 }
 
+
 make_rev_att_tex_table(
   rev_att,
   file = file.path(base_output_path, "revealed_attention.tex")
@@ -502,5 +589,10 @@ make_self_rep_att_tex_table(
 make_rev_att_fe_comp_tex_table(
   rev_att_fe_comp,
   file = file.path(base_output_path, "fe_comparison.tex")
+)
+
+make_dropped_bins_tex_table(
+  dropped_bins_list,
+  file = file.path(base_output_path, "dropped_bins.tex")
 )
 

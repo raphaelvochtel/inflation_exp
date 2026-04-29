@@ -267,6 +267,77 @@ make_self_rep_att_tex_table <- function(self_rep_att, digits_coef = 3, file = NU
 }
 
 
+make_dropped_bins_tex_table <- function(dropped_bins_list, file = NULL) {
+
+  split_titles <- c(
+    gender = "Dropped Bins: Gender Split",
+    age    = "Dropped Bins: Age Split",
+    quint  = "Dropped Bins: Income Quintile Split",
+    educ   = "Dropped Bins: Education Split"
+  )
+
+  all_output <- character(0)
+
+  for (split in names(dropped_bins_list)) {
+
+    df_split   <- dropped_bins_list[[split]]
+    n_cov      <- 3L
+    n_all      <- ncol(df_split)
+    n_grp      <- n_all - n_cov - 1L  # group count cols (excl. Total)
+    n_data_rows <- nrow(df_split)
+
+    # format count columns as integer strings
+    tab <- df_split
+    tab[, (n_cov + 1L):n_all] <- lapply(
+      tab[, (n_cov + 1L):n_all, drop = FALSE],
+      function(x) as.character(as.integer(x))
+    )
+
+    # total row
+    col_totals <- colSums(
+      df_split[, (n_cov + 1L):n_all, drop = FALSE], na.rm = TRUE
+    )
+    total_row <- c(
+      rep("", n_cov - 1L), "\\textit{Total}",
+      as.character(as.integer(col_totals))
+    )
+    tab <- rbind(tab, setNames(as.list(total_row), colnames(tab)))
+
+    k <- kableExtra::kbl(
+      tab,
+      format    = "latex",
+      label     = paste0("dropped_bins_", split),
+      booktabs  = TRUE,
+      escape    = FALSE,
+      caption   = split_titles[[split]],
+      linesep   = "",
+      align     = c(rep("l", n_cov), rep("c", n_grp + 1L)),
+      row.names = FALSE
+    ) |>
+      kableExtra::add_header_above(
+        c(" " = n_cov, "Individuals" = n_grp, " " = 1L),
+        escape = FALSE
+      ) |>
+      kableExtra::kable_styling(latex_options = "hold_position") |>
+      kableExtra::row_spec(n_data_rows,
+                           extra_latex_after = "\\midrule") |>
+      kableExtra::footnote(
+        general = paste0(
+          "\\\\textit{Note:}"
+        ),
+        general_title = "",
+        escape        = FALSE
+      )
+
+    all_output <- c(all_output, k)
+  }
+
+  out <- paste(all_output, collapse = "\n\n")
+  if (!is.null(file)) cat(out, file = file)
+  invisible(out)
+}
+
+
 make_rev_att_fe_comp_tex_table <- function(rev_att_fe_comp, digits_coef = 3, file = NULL) {
 
   make_coef <- function(beta, se) {

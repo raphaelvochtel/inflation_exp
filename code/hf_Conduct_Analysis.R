@@ -311,3 +311,68 @@ conduct_self_rep_att <- function(split, split_labels, data = NULL) {
   list(ref_label = ref_label, non_ref = non_ref,
        betas = betas, ses = ses, ames = ames_list, n = n_per_group)
 }
+
+
+conduct_min_obs_sensitivity <- function(data, output_path, chosen_min_obs, min_obs_range = 3:24) {
+
+  results <- data.frame(
+    min_obs  = integer(),
+    gamma    = numeric(),
+    se_gamma = numeric(),
+    n_obs    = numeric(),
+    n_ind    = numeric()
+  )
+
+  for (thr in min_obs_range) {
+
+    df_iter <- data %>%
+      group_by(a0010) %>%
+      filter(n() >= thr) %>%
+      mutate(
+        exp_infl_dm     = exp_infl     - mean(exp_infl,     na.rm = TRUE),
+        lag_exp_infl_dm = lag_exp_infl - mean(lag_exp_infl, na.rm = TRUE),
+        FE_tm1_dm       = FE_tm1       - mean(FE_tm1,       na.rm = TRUE)
+      ) %>%
+      ungroup() %>%
+      filter(!is.na(exp_infl_dm) & !is.na(lag_exp_infl_dm) & !is.na(FE_tm1_dm))
+
+    m    <- lm(exp_infl_dm ~ 0 + lag_exp_infl_dm + FE_tm1_dm, data = df_iter)
+    V    <- vcovCL(m, cluster = ~a0010)
+    beta <- coef(m)
+
+    results <- rbind(results, data.frame(
+      min_obs  = thr,
+      gamma    = as.numeric(beta["FE_tm1_dm"] / beta["lag_exp_infl_dm"]),
+      se_gamma = as.numeric(deltamethod(~x2/x1, beta, V)),
+      n_obs    = nrow(df_iter),
+      n_ind    = length(unique(df_iter$a0010))
+    ))
+  }
+
+  p <- results %>%
+    ggplot(aes(x = min_obs)) +
+    geom_ribbon(aes(ymin = gamma - 1.96 * se_gamma, ymax = gamma + 1.96 * se_gamma),
+                fill = "steelblue", alpha = 0.2) +
+    geom_line(aes(y = gamma), color = "steelblue", linewidth = 0.8) +
+    geom_vline(xintercept = chosen_min_obs, linetype = "dashed", color = "grey50") +
+    scale_x_continuous(breaks = min_obs_range) +
+    labs(
+      x = "minimum observations per individual",
+      y = "attention estimate"
+    ) +
+    theme_minimal() +
+    theme(
+      axis.title = element_text(size = 14),
+      axis.text  = element_text(size = 12)
+    )
+
+  ggsave(
+    filename = file.path(output_path, "min_obs_sensitivity.png"),
+    plot     = p,
+    width    = 7,
+    height   = 4,
+    dpi      = 300
+  )
+
+  invisible(results)
+}

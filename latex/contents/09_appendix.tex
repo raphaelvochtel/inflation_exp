@@ -7,21 +7,21 @@
 
 \subsection{Monotonicity Proof}\label{sec:monotonicity_proof}
 As in the main text, $\plim(\hat\gamma)$ is given by
-\begin{equation}
+\begin{equation*}
     \plim(\hat\gamma) = \frac{\beta_2 + \mu (\sigma^2_\pi + c)}{\beta_1 - \mu (\sigma^2_{FE} + c)}.
-\end{equation}
+\end{equation*}
 Expanding the numerator and denominator by $1/\beta_1$ and using $\gamma=\beta_2/\beta_1$ as well as $\mu/\beta_1=\frac{(1-\gamma)\sigma_\xi^2}{\Delta}$ one gets
-\begin{equation}
+\begin{equation*}
     \plim(\hat\gamma) = \frac{\gamma + \frac{(1-\gamma)\sigma_\xi^2}{\Delta} (\sigma^2_\pi + c)}{1 - \frac{(1-\gamma)\sigma_\xi^2}{\Delta} (\sigma^2_{FE} + c)}.
-\end{equation}
+\end{equation*}
 Next, let me define for easier notation $G:=\frac{\sigma_\xi^2}{\Delta}(\sigma_\pi^2+c)$ and $H:=\frac{\sigma_\xi^2}{\Delta}(\sigma_{FE}^2+c)$. Rearranging the fraction yields
-\begin{equation}
+\begin{equation*}
     \plim(\hat\gamma) = \frac{\gamma(1-G)+G}{1 - H + \gamma H},
-\end{equation}
+\end{equation*}
 whose derivative with respect to $\gamma$ is
-\begin{equation}
+\begin{equation*}
     \frac{\partial \plim(\hat\gamma)}{\partial\gamma}=\frac{(1-G)\cdot (1-H+\gamma H)-(\gamma (1-G)+G)\cdot H}{(1-H+\gamma H)^2}.
-\end{equation}
+\end{equation*}
 Because the denominator is always positive, it follows that $\frac{\partial \plim(\hat\gamma)}{\partial\gamma}>0 \;\iff \;$ the numerator is $>0$ and thus
 \begin{align*}
     (1-G)\cdot (1-H+\gamma H)-(\gamma (1-G)+G)\cdot H&>0\\
@@ -36,14 +36,37 @@ Resubstituting the notation simplifications $G,H$ and in the second step $\Delta
     \sigma_\pi^2\sigma_{FE}^2&>c^2.
 \end{align*}
 Remember that $\sigma_\pi^2:=\Var(\pi^*_{i,t-1|t-3})$, $\sigma_{FE}^2:=\Var(FE^*_{i,t-1})$ and $c:=\Cov(\pi^*_{i,t-1|t-3}, FE^*_{i,t-1})$ implying that under the Cauchy-Schwarz inequality one gets
-\begin{equation}
+\begin{equation*}
     \sigma_\pi^2\sigma_{FE}^2\ge c^2,
-\end{equation}
+\end{equation*}
 with the strict inequality following from the fact that $\pi^*_{i,t-1|t-3}$ and $FE^*_{i,t-1}=\pi_{i,t-1}-\pi^*_{i,t-1|t-3}$ are not perfectly linear dependent, thus
-\begin{equation}
+\begin{equation*}
     \sigma_\pi^2\sigma_{FE}^2> c^2,
-\end{equation}
+\end{equation*}
 which proofs that $\plim(\hat\gamma)$ is strictly increasing in $\gamma$.
+
+\subsection{Unbiased Estimator Derivation}\label{sec:unbiased_estimator}
+Starting once more with the bias matrix formula for $\beta_1$ and $\beta_2$ one gets
+\begin{align*}
+    \plim(\hat\beta) - \beta^* &= \Sigma^{-1}_{XX}Q_{X\eta} = \frac{(\beta_2^*-\beta_1^*)\hat\sigma_\xi^2}{\Delta}
+    \begin{pmatrix}\hat\sigma_{FE}^2 + \hat c \\ - (\hat\sigma_\pi^2+ \hat c)\end{pmatrix}\\
+    \iff \plim(\hat\beta) &= \beta^* + \frac{(\beta_2^*-\beta_1^*)\hat\sigma_\xi^2}{\Delta}
+    \begin{pmatrix}\hat\sigma_{FE}^2 + \hat c \\ - (\hat\sigma_\pi^2+ \hat c)\end{pmatrix}.
+\end{align*}
+Define: $a:=\frac{\hat\sigma_\xi^2}{\Delta}(\hat\sigma_{FE}^2 + \hat c)$ and $b:=\frac{\hat\sigma_\xi^2}{\Delta}(\hat\sigma_\pi^2 + \hat c)$. Then one can rewrite the previous expression as
+\begin{equation}
+    \begin{pmatrix}\plim(\hat\beta_1) \\ \plim(\hat\beta_2)\end{pmatrix} = \underbrace{\begin{pmatrix} 1-a & a \\ b & 1-b \end{pmatrix}}_{:=M} \cdot \begin{pmatrix} \beta_1^* \\ \beta_2^* \end{pmatrix}. \nonumber
+\end{equation}
+Next, one inverts the matrix $M$ to get a closed form expression for the bias-corrected parameters $\beta^*_1$ and $\beta^*_2$ as a function of the probability limit of OLS estimates and the identified moments
+\begin{equation}
+    \begin{pmatrix} \beta_1^* \\ \beta_2^* \end{pmatrix} = M^{-1} \cdot \begin{pmatrix}\plim(\hat\beta_1) \\ \plim(\hat\beta_2)\end{pmatrix} = \frac{1}{1-a-b} \cdot \begin{pmatrix} 1-b & -a \\ -b & 1-a \end{pmatrix} \cdot \begin{pmatrix}\plim(\hat\beta_1) \\ \plim(\hat\beta_2)\end{pmatrix}. \nonumber
+\end{equation}
+
+Because all samples have large $n$ one can use without worry the simplification $\plim(\hat\beta_k)=\hat\beta_k$, yielding
+\begin{equation}
+    \gamma^* = \frac{(1-a)\hat\beta_2 - b \hat\beta_1}{(1-b)\hat\beta_1 - a \hat\beta_2}.
+\end{equation}
+
 
 
 % \textbf{Over- or Underestimation of $\plim(\widehat{\Delta\gamma})$ relative to $\Delta\gamma$} \quad We start with the group difference estimator under homogenous-(co-)variances which implies that $H$ and $G$ are identical across groups.
@@ -73,7 +96,7 @@ which proofs that $\plim(\hat\gamma)$ is strictly increasing in $\gamma$.
 % so whether we have attenuation or overestimation of the true gap depends on the relative size of $1-G-H$ and $D(\bar\gamma)^2 - (\delta H)^2$. If we take (co-)variances as given, there are only two effects left: location and gap. $D(\bar\gamma)$ is increasing in $\bar\gamma$ with $D(1)=1$. The further away $\bar\gamma$ is from full updating at 1, the smaller is $D(\bar\gamma)$ and thus the bigger the ratio which leads to an overestimated gap. Similarly, the bigger the gap $\delta$ is for given $\bar\gamma$, the smaller the denominator and thus the bigger the ratio which again leads to an overestimated gap. Therefore, we have attenuation if $\bar\gamma$ is close to 1 and $\delta$ is small and overestimation if $\bar\gamma$ is far away from 1 and/or $\delta$ is large.
 
 
-\section{Survey Question Wording}\label{sec:survey_wording}
+\section{CES Survey Question Wording}\label{sec:survey_wording}
 
 \subsection{Monthly Core Survey}
 \noindent The next few questions are about future changes in prices in general in the country you currently live in. 
@@ -99,24 +122,34 @@ You can provide a number up to one decimal place.
 \subsection{Yearly Topical Module}
 \noindent Some people are interested in inflation while others are less interested in this topic. That is some people might pay attention, think, talk and search for information about changes in prices in general regularly while others don’t. Thinking about yourself, how much attention do you currently pay to changes in prices in general in the country you currently live in?
 
-\noindent$\rightarrow$
+\noindent$\rightarrow$ I pay
 \begin{itemize}
-    \item Almost no attention
-    \item A little attention
-    \item Some attention
-    \item Much attention
-    \item A great deal of attention
+    \item almost no attention
+    \item a little attention
+    \item some attention
+    \item much attention
+    \item a great deal of attention
 \end{itemize}
 
+\section{CES Data}
 
-\section{Longitudinal Potential in the Surveys}\label{sec:panel_depth}
-
+\subsection{Longitudinal Potential in the Surveys}\label{sec:panel_depth}
 \begin{figure}[ht]
 \centering
 \includegraphics[width=\linewidth]{../output/panel_depth.png}
-\caption{As of April 2026, around 140,000 respondents have participated at some point in the ECB's core Consumer Expectation Survey. Around half of these dropped out of the survey after three or less waves. The blue bars show respondents that have at least one complete observation. Remember that an observation of the raw survey data is complete if (i) the expected 12-month ahead expected inflation rate is within $[-40\%,60\%]$, (ii) the respondent has answered the "12-month ahead expected inflation"-question already in $t-3$ within these bounds and (iii) the change in 12-month ahead expected inflation answer is (in absolute) smaller than 20\% between two subsequent waves.}
+\caption{Number of respondents and in how many waves they have participated}
 \label{fig:panel_depth}
 \end{figure}
+As of April 2026, around 145,000 respondents have participated at some point in the ECB's core Consumer Expectation Survey. Around half of these dropped out of the survey after three or less waves. The blue bars show respondents that have at least one complete observation. Remember that an observation of the raw survey data is complete if (i) the expected 12-month ahead expected inflation rate is within $[-40\%,60\%]$, (ii) the respondent has answered the "12-month ahead expected inflation"-question already in $t-3$ within these bounds and (iii) the change in 12-month ahead expected inflation answer is (in absolute) smaller than 20\% between two subsequent waves.
 
 
-% add figure with all observations
+\subsection{Estimates for Different Minimum Observations per Respondent}\label{sec:min_obs_sensitivity}
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{../output/min_obs_sensitivity.png}
+\caption{}
+\label{fig:min_obs}
+\end{figure}
+
+\subsection{Dropped Bins}\label{sec:dropped_bins}
+\input{../output/dropped_bins.tex}
