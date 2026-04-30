@@ -133,23 +133,29 @@ You can provide a number up to one decimal place.
 
 \section{CES Data}
 
-\subsection{Longitudinal Potential in the Surveys}\label{sec:panel_depth}
+\subsection{Useable Observations}\label{sec:useable_obs}
 \begin{figure}[ht]
 \centering
 \includegraphics[width=\linewidth]{../output/panel_depth.png}
 \caption{Number of respondents and in how many waves they have participated}
 \label{fig:panel_depth}
 \end{figure}
-As of April 2026, around 145,000 respondents have participated at some point in the ECB's core Consumer Expectation Survey. Around half of these dropped out of the survey after three or less waves. The blue bars show respondents that have at least one complete observation. Remember that an observation of the raw survey data is complete if (i) the expected 12-month ahead expected inflation rate is within $[-40\%,60\%]$, (ii) the respondent has answered the "12-month ahead expected inflation"-question already in $t-3$ within these bounds and (iii) the change in 12-month ahead expected inflation answer is (in absolute) smaller than 20\% between two subsequent waves.
+% As of April 2026, around 145,000 respondents have participated at some point in the ECB's core Consumer Expectation Survey. Around half of these dropped out of the survey after three or less waves. The blue bars show respondents that have at least one complete observation. Remember that an observation of the raw survey data is complete if (i) the expected 12-month ahead expected inflation rate is within $[-40\%,60\%]$, (ii) the respondent has answered the "12-month ahead expected inflation"-question already in $t-3$ within these bounds and (iii) the change in 12-month ahead expected inflation answer is (in absolute) smaller than 20\% between two subsequent waves.
 
-
-\subsection{Estimates for Different Minimum Observations per Respondent}\label{sec:min_obs_sensitivity}
 \begin{figure}[ht]
 \centering
-\includegraphics[width=\linewidth]{../output/min_obs_sensitivity.png}
+\includegraphics[width=\linewidth]{../output/rolling_window_sensitivity.png}
 \caption{}
 \label{fig:min_obs}
 \end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{../output/obs_per_wave.png}
+\caption{}
+\label{fig:obs_per_wave}
+\end{figure}
+
 
 \subsection{Dropped Bins}\label{sec:dropped_bins}
 \input{../output/dropped_bins.tex}

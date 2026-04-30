@@ -13,3 +13,5 @@ We study heterogeneity in household inflation attention across sociodemographic 
 - Investigate whether the Bracha & Tang methodology can be applied to the CES data
 - Check whether attention estimates are consistent with self-reported inflation salience in the CES
 - Write up the full paper in LaTeX
+
+cpi-data: https://doi.org/10.2908/PRC_HICP_MINR

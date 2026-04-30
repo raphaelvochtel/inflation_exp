@@ -86,7 +86,7 @@ top_cb <- top_cb %>%
 
 
 #### Load CPI Date ####
-cpi_data <- read.csv(file.path(input_data_path, "cpi_data.csv"))
+cpi_data <- read.csv(file.path(input_data_path, "prc_hicp_minr_page_linear_2_0.csv"))
 
 cpi_data <- cpi_data %>%
   rename(a0020 := "geo",
@@ -190,56 +190,16 @@ non_NA <- complete.cases(
 df <- df[non_NA,]
 
 
-# panel depth
-panel_depth_df <- core %>%
-  group_by(a0010) %>%
-  summarise(n_waves = n(), .groups = "drop") %>%
-  mutate(group = ifelse(
-    a0010 %in% df$a0010,
-    "at least one complete obs",
-    "no complete obs"
-  )
-  ) %>%
-  count(n_waves, group)
-
-p <- panel_depth_df %>%
-  ggplot(aes(x = n_waves, y = n, fill = group)) +
-  geom_col(position = "stack", width = 0.8) +
-  scale_x_continuous(
-    breaks = c(1, seq(5, max(panel_depth_df$n_waves), by = 5))
-  ) +
-  scale_fill_manual(
-    values = c("at least one complete obs" = "steelblue", "no complete obs" = "grey80"),
-    breaks = c("at least one complete obs", "no complete obs")
-  ) +
-  labs(
-    y = "respondents",
-    x = "total waves participated in",
-    fill = NULL
-  ) +
-  theme_minimal() +
-  theme(legend.position = c(0.97, 0.97),
-        legend.justification = c("right", "top"),
-        legend.background = element_rect(fill = "white", colour = NA),
-        axis.title = element_text(size = 14),
-        axis.text  = element_text(size = 12))
-
-ggsave(
-  filename = file.path(base_output_path, "panel_depth.png"),
-  plot = p,
-  width = 6,
-  height = 4,
-  dpi = 300
-)
-
-rm(panel_depth_df, p)
+#### Check panel depth ####
+plot_panel_depth(core, df, base_output_path)
 
 
-#### MIN-OBS SENSITIVITY ####
+#### ROLLING WINDOW SENSITIVITY ####
 
-conduct_min_obs_sensitivity(df, output_path = base_output_path,
-                            chosen_min_obs = min_obs_fe, min_obs_range = 6:24)
+conduct_rolling_window(df, output_path = base_output_path)
 
+
+#### Continue Analysis ####
 df <- df %>%
   group_by(a0010) %>%
   filter(n() >= min_obs_fe) %>%
@@ -257,7 +217,22 @@ df <- df %>%
   ) %>%
   ungroup()
 
-rm(non_NA)
+#### OBS PER WAVE ####
+obs_per_wave <- df %>%
+  count(a0030) %>%
+  mutate(date = ym("2020-01") + months(a0030 - 1))
+
+p_obs_wave <- ggplot(obs_per_wave, aes(x = date, y = n)) +
+  geom_col(fill = "steelblue", width = 20) +
+  scale_x_date(breaks = seq(ym("2020-07"), max(obs_per_wave$date), by = "6 months"),
+               date_labels = "%b %Y") +
+  labs(x = NULL, y = "used observations") +
+  theme_minimal() +
+  theme(axis.text.x  = element_text(angle = 45, hjust = 1, size = 12),
+        axis.title   = element_text(size = 14),
+        axis.text.y  = element_text(size = 12))
+
+ggsave(file.path(base_output_path, "obs_per_wave.png"), plot = p_obs_wave, width = 10, height = 4, dpi = 300)
 
 
 

@@ -1,3 +1,46 @@
+plot_panel_depth <- function(core, df, output_path) {
+  panel_depth_df <- core %>%
+    group_by(a0010) %>%
+    summarise(n_waves = n(), .groups = "drop") %>%
+    mutate(group = ifelse(
+      a0010 %in% df$a0010,
+      "at least one complete obs",
+      "no complete obs"
+    )) %>%
+    count(n_waves, group)
+
+  p <- panel_depth_df %>%
+    ggplot(aes(x = n_waves, y = n, fill = group)) +
+    geom_col(position = "stack", width = 0.8) +
+    scale_x_continuous(
+      breaks = c(1, seq(5, max(panel_depth_df$n_waves), by = 5))
+    ) +
+    scale_fill_manual(
+      values = c("at least one complete obs" = "steelblue", "no complete obs" = "grey80"),
+      breaks = c("at least one complete obs", "no complete obs")
+    ) +
+    labs(
+      y = "respondents",
+      x = "total waves participated in",
+      fill = NULL
+    ) +
+    theme_minimal() +
+    theme(legend.position = c(0.97, 0.97),
+          legend.justification = c("right", "top"),
+          legend.background = element_rect(fill = "white", colour = NA),
+          axis.title = element_text(size = 14),
+          axis.text  = element_text(size = 12))
+
+  ggsave(
+    filename = file.path(output_path, "panel_depth.png"),
+    plot = p,
+    width = 6,
+    height = 4,
+    dpi = 300
+  )
+}
+
+
 conduct_rev_att <- function(split, split_labels, data = NULL, struct_params = NULL){
 
   N <- length(split_labels)
@@ -313,21 +356,24 @@ conduct_self_rep_att <- function(split, split_labels, data = NULL) {
 }
 
 
-conduct_min_obs_sensitivity <- function(data, output_path, chosen_min_obs, min_obs_range = 3:24) {
+
+
+conduct_rolling_window <- function(data, output_path, window_size = 3, min_obs_start = 6, max_obs = 24) {
 
   results <- data.frame(
-    min_obs  = integer(),
-    gamma    = numeric(),
-    se_gamma = numeric(),
-    n_obs    = numeric(),
-    n_ind    = numeric()
+    window_lo = integer(),
+    gamma     = numeric(),
+    se_gamma  = numeric(),
+    n_obs     = integer(),
+    n_ind     = integer()
   )
 
-  for (thr in min_obs_range) {
+  for (lo in min_obs_start:(max_obs - window_size + 1)) {
+    hi <- lo + window_size - 1
 
     df_iter <- data %>%
       group_by(a0010) %>%
-      filter(n() >= thr) %>%
+      filter(n() >= lo & n() <= hi) %>%
       mutate(
         exp_infl_dm     = exp_infl     - mean(exp_infl,     na.rm = TRUE),
         lag_exp_infl_dm = lag_exp_infl - mean(lag_exp_infl, na.rm = TRUE),
@@ -336,28 +382,31 @@ conduct_min_obs_sensitivity <- function(data, output_path, chosen_min_obs, min_o
       ungroup() %>%
       filter(!is.na(exp_infl_dm) & !is.na(lag_exp_infl_dm) & !is.na(FE_tm1_dm))
 
+    n_ind <- length(unique(df_iter$a0010))
+    if (nrow(df_iter) < 10 || n_ind < 5) next
+
     m    <- lm(exp_infl_dm ~ 0 + lag_exp_infl_dm + FE_tm1_dm, data = df_iter)
     V    <- vcovCL(m, cluster = ~a0010)
     beta <- coef(m)
 
     results <- rbind(results, data.frame(
-      min_obs  = thr,
-      gamma    = as.numeric(beta["FE_tm1_dm"] / beta["lag_exp_infl_dm"]),
-      se_gamma = as.numeric(deltamethod(~x2/x1, beta, V)),
-      n_obs    = nrow(df_iter),
-      n_ind    = length(unique(df_iter$a0010))
+      window_lo = lo,
+      gamma     = as.numeric(beta["FE_tm1_dm"] / beta["lag_exp_infl_dm"]),
+      se_gamma  = as.numeric(deltamethod(~x2/x1, beta, V)),
+      n_obs     = nrow(df_iter),
+      n_ind     = n_ind
     ))
   }
 
   p <- results %>%
-    ggplot(aes(x = min_obs)) +
+    ggplot(aes(x = window_lo)) +
     geom_ribbon(aes(ymin = gamma - 1.96 * se_gamma, ymax = gamma + 1.96 * se_gamma),
                 fill = "steelblue", alpha = 0.2) +
     geom_line(aes(y = gamma), color = "steelblue", linewidth = 0.8) +
-    geom_vline(xintercept = chosen_min_obs, linetype = "dashed", color = "grey50") +
-    scale_x_continuous(breaks = min_obs_range) +
+    scale_x_continuous(breaks = seq(min(results$window_lo), max(results$window_lo), by = 2)) +
+    coord_cartesian(ylim = c(-0.5, 1.5)) +
     labs(
-      x = "minimum observations per individual",
+      x = paste0(" complete obs window (width = ", window_size, ")"),
       y = "attention estimate"
     ) +
     theme_minimal() +
@@ -367,7 +416,7 @@ conduct_min_obs_sensitivity <- function(data, output_path, chosen_min_obs, min_o
     )
 
   ggsave(
-    filename = file.path(output_path, "min_obs_sensitivity.png"),
+    filename = file.path(output_path, "rolling_window_sensitivity.png"),
     plot     = p,
     width    = 7,
     height   = 4,
