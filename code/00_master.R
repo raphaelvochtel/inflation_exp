@@ -64,6 +64,20 @@ if ("numDeriv" %in% rownames(installed.packages()) == FALSE) {
 }
 library(numDeriv)
 
+if ("showtext" %in% rownames(installed.packages()) == FALSE) {
+  install.packages("showtext", repos = "https://cloud.r-project.org")
+}
+library(showtext)
+font_add(
+  "LM Roman",
+  regular    = "/usr/local/texlive/2026basic/texmf-dist/fonts/opentype/public/lm/lmroman10-regular.otf",
+  bold       = "/usr/local/texlive/2026basic/texmf-dist/fonts/opentype/public/lm/lmroman10-bold.otf",
+  italic     = "/usr/local/texlive/2026basic/texmf-dist/fonts/opentype/public/lm/lmroman10-italic.otf",
+  bolditalic = "/usr/local/texlive/2026basic/texmf-dist/fonts/opentype/public/lm/lmroman10-bolditalic.otf"
+)
+showtext_auto()
+showtext_opts(dpi = 300)
+
 
 #### Load helper functions ####
 source("code/hf_Bring_to_QoQ.R")

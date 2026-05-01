@@ -3,7 +3,7 @@
 % Appendix: A1, A2, B1, B2 subsection numbering (no dot)
 \renewcommand{\thesubsection}{\thesection\arabic{subsection}}
 
-\section{Estimation Proofs}\label{sec:estimation_proofs}
+\section{Estimation Derivations}\label{sec:estimation_proofs}
 
 \subsection{Monotonicity Proof}\label{sec:monotonicity_proof}
 As in the main text, $\plim(\hat\gamma)$ is given by
@@ -44,6 +44,27 @@ with the strict inequality following from the fact that $\pi^*_{i,t-1|t-3}$ and 
     \sigma_\pi^2\sigma_{FE}^2> c^2,
 \end{equation*}
 which proofs that $\plim(\hat\gamma)$ is strictly increasing in $\gamma$.
+
+\subsection{Corrected Rounding Propensities}\label{sec:cor_rounding_prop}
+The intuition for the computation is that one substracts the rounding-share that is already accounted for by another, bigger $k$. Also, if one substracts a set twice one has to add one back. Formally:
+\begin{align}
+\tilde p_{20}   &= p_{20}
+&\quad &\text{for } (-40, -20, 20, 40, 60) \nonumber\\
+\tilde p_{10}   &= p_{10} - p_{20}
+&\quad &\text{for } (-30, -10, 10, 30, 50) \nonumber\\
+\tilde p_{5}    &= p_{5} - p_{10}
+&\quad &\text{for } (\dots, 5, 15, 25, 35, \dots) \nonumber\\
+\tilde p_{2.5}  &= p_{2.5} - p_{5}
+&\quad &\text{for } (\dots, 2.5, 7.5, 12.5, \dots) \nonumber\\
+\tilde p_{2}    &= p_{2} - p_{10}
+&\quad &\text{for } (\dots, 2, 4, 6, 8, 12, \dots) \nonumber\\
+\tilde p_{1}    &= p_{1} - p_{2} - p_{5} + p_{10}
+&\quad &\text{for } (\dots, 1, 3, 7, 9, 11, \dots) \nonumber\\
+\tilde p_{0.5}  &= p_{0.5} - p_{1} - p_{2.5} + p_{5}
+&\quad &\text{for } (\dots, 0.5, 1.5, 3.5, 4.5, \dots) \nonumber
+\end{align}
+
+An implicit assumption is that a respondent which rounded to e.g. multiples of 20\% did so conciously and not just that he actually wanted to round to the nearest multiple of 5\% which then coincided with a multiple of 20\%. While this can in principle lead to overestimation of the rounding induced measurement error, the problem is limited as there are at least 15 observations per respondent implying that the probability of many answers falling on multiples of a larger denominator by chance is low.
 
 \subsection{Unbiased Estimator Derivation}\label{sec:unbiased_estimator}
 Starting once more with the bias matrix formula for $\beta_1$ and $\beta_2$ one gets
@@ -95,7 +116,7 @@ Because all samples have large $n$ one can use without worry the simplification 
 % \end{equation}
 % so whether we have attenuation or overestimation of the true gap depends on the relative size of $1-G-H$ and $D(\bar\gamma)^2 - (\delta H)^2$. If we take (co-)variances as given, there are only two effects left: location and gap. $D(\bar\gamma)$ is increasing in $\bar\gamma$ with $D(1)=1$. The further away $\bar\gamma$ is from full updating at 1, the smaller is $D(\bar\gamma)$ and thus the bigger the ratio which leads to an overestimated gap. Similarly, the bigger the gap $\delta$ is for given $\bar\gamma$, the smaller the denominator and thus the bigger the ratio which again leads to an overestimated gap. Therefore, we have attenuation if $\bar\gamma$ is close to 1 and $\delta$ is small and overestimation if $\bar\gamma$ is far away from 1 and/or $\delta$ is large.
 
-
+\clearpage
 \section{CES Survey Question Wording}\label{sec:survey_wording}
 
 \subsection{Monthly Core Survey}
@@ -104,7 +125,7 @@ Looking ahead to 12 months from now, what do you think will happen to prices in 
 We are interested in even very small changes.
 
 \noindent$\rightarrow$ prices will
-\begin{itemize}
+\begin{itemize}\topsep0pt\partopsep0pt\parskip0pt\itemsep0pt
     \item increase a lot
     \item decrease a lot
     \item increase a little
@@ -123,7 +144,7 @@ You can provide a number up to one decimal place.
 \noindent Some people are interested in inflation while others are less interested in this topic. That is some people might pay attention, think, talk and search for information about changes in prices in general regularly while others don’t. Thinking about yourself, how much attention do you currently pay to changes in prices in general in the country you currently live in?
 
 \noindent$\rightarrow$ I pay
-\begin{itemize}
+\begin{itemize}\topsep0pt\partopsep0pt\parskip0pt\itemsep0pt
     \item almost no attention
     \item a little attention
     \item some attention
@@ -131,6 +152,7 @@ You can provide a number up to one decimal place.
     \item a great deal of attention
 \end{itemize}
 
+\clearpage
 \section{CES Data}
 
 \subsection{Useable Observations}\label{sec:useable_obs}
@@ -157,5 +179,6 @@ You can provide a number up to one decimal place.
 \end{figure}
 
 
+\clearpage
 \subsection{Dropped Bins}\label{sec:dropped_bins}
 \input{../output/dropped_bins.tex}

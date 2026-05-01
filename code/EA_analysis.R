@@ -190,16 +190,14 @@ non_NA <- complete.cases(
 df <- df[non_NA,]
 
 
-#### Check panel depth ####
+# Check panel depth
 plot_panel_depth(core, df, base_output_path)
 
 
-#### ROLLING WINDOW SENSITIVITY ####
-
+# Rolling Window Sensitivity
 conduct_rolling_window(df, output_path = base_output_path)
 
-
-#### Continue Analysis ####
+# filter for min obs
 df <- df %>%
   group_by(a0010) %>%
   filter(n() >= min_obs_fe) %>%
@@ -217,22 +215,8 @@ df <- df %>%
   ) %>%
   ungroup()
 
-#### OBS PER WAVE ####
-obs_per_wave <- df %>%
-  count(a0030) %>%
-  mutate(date = ym("2020-01") + months(a0030 - 1))
-
-p_obs_wave <- ggplot(obs_per_wave, aes(x = date, y = n)) +
-  geom_col(fill = "steelblue", width = 20) +
-  scale_x_date(breaks = seq(ym("2020-07"), max(obs_per_wave$date), by = "6 months"),
-               date_labels = "%b %Y") +
-  labs(x = NULL, y = "used observations") +
-  theme_minimal() +
-  theme(axis.text.x  = element_text(angle = 45, hjust = 1, size = 12),
-        axis.title   = element_text(size = 14),
-        axis.text.y  = element_text(size = 12))
-
-ggsave(file.path(base_output_path, "obs_per_wave.png"), plot = p_obs_wave, width = 10, height = 4, dpi = 300)
+# Obs per Wave
+plot_obs_per_wave(df, base_output_path)
 
 
 
@@ -259,7 +243,7 @@ all_var_labels <- list(
     as.character(sort(unique(na.omit(df$quint_var))))
   ),
   educ_var = setNames(
-    c("secondary education", "higher education"),
+    c("secondary", "higher"),
     as.character(sort(unique(na.omit(df$educ_var))))
   )
 )
@@ -300,7 +284,7 @@ for (split in splits){
   if (split == "gender") { split_labels = c("male", "female") }
   if (split == "age") { split_labels = c("18-34", "35-49", "50+") }
   if (split == "quint") { split_labels = c("Q1", "Q2", "Q3", "Q4", "Q5") }
-  if (split == "educ") { split_labels = c("secondary education", "higher education") }
+  if (split == "educ") { split_labels = c("secondary", "higher") }
 
   # --- Within-bin weights (ceteris paribus reweighting) ---
   # Bins = Cartesian product of the three covariates NOT being split on.
@@ -333,8 +317,8 @@ for (split in splits){
       Q1  = quantile(wb_wgt, 0.25, na.rm = TRUE),
       Q3  = quantile(wb_wgt, 0.75, na.rm = TRUE),
       IQR = Q3 - Q1,
-      lower = Q1 - 1.5 * IQR,
-      upper = Q3 + 1.5 * IQR
+      lower = Q1 - 3 * IQR,
+      upper = Q3 + 3 * IQR
     ) %>%
     group_by(bin) %>%
     mutate(
@@ -433,19 +417,29 @@ for (split in splits){
     ) %>%
     left_join(rounding_by_group, by = paste0(split, "_var")) %>%
     mutate(
-      empty_col2      = NA_real_,
-      hat_sigma_xi_sq = (round_to_0_5 - round_to_1 - round_to_2_5 + round_to_5) * (bring_to_qoq(0.5)^2/12) +
-                        (round_to_1 - round_to_2 - round_to_5 + round_to_10) * (bring_to_qoq(1)^2/12) +
-                        (round_to_2 - round_to_10) * (bring_to_qoq(2)^2/12) +
-                        (round_to_2_5 - round_to_5) * (bring_to_qoq(2.5)^2/12) +
-                        (round_to_5 - round_to_10) * (bring_to_qoq(5)^2/12) +
-                        (round_to_10 - round_to_20) * (bring_to_qoq(10)^2/12) +
-                        (round_to_20) * (bring_to_qoq(20)^2/12),
-      hat_sigma_pi_sq = sigma_tilde_pi_sq - hat_sigma_xi_sq, 
+      empty_col2  = NA_real_,
+      # corrected (exclusive) rounding propensities: P(rounds to grid k but not coarser)
+      corr_0_5    = round_to_0_5 - round_to_1 - round_to_2_5 + round_to_5,
+      corr_1      = round_to_1   - round_to_2  - round_to_5   + round_to_10,
+      corr_2      = round_to_2   - round_to_10,
+      corr_2_5    = round_to_2_5 - round_to_5,
+      corr_5      = round_to_5   - round_to_10,
+      corr_10     = round_to_10  - round_to_20,
+      corr_20     = round_to_20,
+      hat_sigma_xi_sq = corr_0_5 * (bring_to_qoq(0.5)^2/12) +
+                        corr_1   * (bring_to_qoq(1)^2/12) +
+                        corr_2   * (bring_to_qoq(2)^2/12) +
+                        corr_2_5 * (bring_to_qoq(2.5)^2/12) +
+                        corr_5   * (bring_to_qoq(5)^2/12) +
+                        corr_10  * (bring_to_qoq(10)^2/12) +
+                        corr_20  * (bring_to_qoq(20)^2/12),
+      hat_sigma_pi_sq = sigma_tilde_pi_sq - hat_sigma_xi_sq,
       hat_sigma_fe_sq = sigma_tilde_fe_sq - hat_sigma_xi_sq,
       hat_c           = cov_tilde_pi_tilde_fe + hat_sigma_xi_sq
     ) %>%
-    select(-!!sym(paste0(split, "_var"))) %>%
+    select(sigma_tilde_pi_sq, sigma_tilde_fe_sq, cov_tilde_pi_tilde_fe, Delta,
+           empty_col, corr_0_5, corr_1, corr_2, corr_2_5, corr_5, corr_10, corr_20,
+           empty_col2, hat_sigma_xi_sq, hat_sigma_pi_sq, hat_sigma_fe_sq, hat_c) %>%
     as.data.frame()
 
   rownames(summary_table) <- split_labels

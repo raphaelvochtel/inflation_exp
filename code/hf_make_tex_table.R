@@ -6,7 +6,7 @@ make_moment_ident_tex_table <- function(total_summary_table, rev_att, file = NUL
 
   splits           <- unique(rev_att$split)
   split_labels_map <- c(gender = "Gender", age = "Age",
-                        quint  = "Income Quintile", educ = "Education")
+                        quint  = "Income", educ = "Education")
 
   first_rows <- sapply(splits, function(s) min(which(rev_att$split == s)))
   last_rows  <- sapply(splits, function(s) max(which(rev_att$split == s)))
@@ -20,8 +20,8 @@ make_moment_ident_tex_table <- function(total_summary_table, rev_att, file = NUL
     caption   = "Descriptive Stats for Estimation Bias",
     linesep   = c("", "", "", "", ""),
     col.names = c("",
-                  "$\\sigma_{\\pi}^2+\\sigma_{\\xi}^2$", "$\\sigma_{FE}^2+\\sigma_{\\xi}^2$",
-                  "$c - \\sigma_{\\xi}^2$", "$\\Delta$",
+                  "$\\tilde{\\Sigma}_{11}$", "$\\tilde{\\Sigma}_{22}$",
+                  "$\\tilde{\\Sigma}_{12}$", "$\\Delta$",
                   "", "0.5", "1", "2", "2.5", "5", "10", "20",
                   "", "$\\hat{\\sigma}_{\\xi}^2$", "$\\hat{\\sigma}_{\\pi}^2$",
                   "$\\hat{\\sigma}_{FE}^2$", "$\\hat{c}$"),
@@ -29,13 +29,16 @@ make_moment_ident_tex_table <- function(total_summary_table, rev_att, file = NUL
   ) |>
     kableExtra::add_header_above(
       c(" " = 1, "Observable Moments" = 4, " " = 1,
-        "Rounding Propensities" = 7, " " = 1,
+        "Corrected Rounding Propensities" = 7, " " = 1,
         "Inferred True Moments" = 4),
       escape = FALSE
     ) |>
     kableExtra::kable_styling(latex_options = "hold_position") |>
+    kableExtra::column_spec(1,     width = "3cm") |>
+    kableExtra::column_spec(2:5,   width = "0.9cm") |>
+    kableExtra::column_spec(15:18, width = "0.9cm") |>
     kableExtra::footnote(
-      general       = "\\\\textit{Note:} ",
+      general       = "\\\\textit{Note:} $\\\\tilde{\\\\Sigma}_{11} = \\\\sigma_{\\\\pi}^2 + \\\\sigma_{\\\\xi}^2$, $\\\\tilde{\\\\Sigma}_{22} = \\\\sigma_{FE}^2 + \\\\sigma_{\\\\xi}^2$, $\\\\tilde{\\\\Sigma}_{12} = c - \\\\sigma_{\\\\xi}^2$.",
       general_title = "",
       escape        = FALSE
     )
@@ -123,11 +126,11 @@ make_rev_att_tex_table <- function(rev_att, digits_coef = 3, file = NULL) {
     linesep   = c("", "", "", "", ""),
     col.names = c(
       "$\\gamma$",
-      "\\makecell{p-value \\\\ (all equal)}",
-      "\\makecell{p-value \\\\ (no linear trend)}",
+      "p: all equal",
+      "p: not linear",
       "$\\gamma^*$",
-      "\\makecell{p-value \\\\ (all equal)}",
-      "\\makecell{p-value \\\\ (no linear trend)}",
+      "p: all equal",
+      "p: not linear",
       "$n$", "ind."
     ),
     align = c(rep("c", 8))
@@ -137,8 +140,10 @@ make_rev_att_tex_table <- function(rev_att, digits_coef = 3, file = NULL) {
       escape = FALSE
     ) |>
     kableExtra::kable_styling(latex_options = "hold_position") |>
+    kableExtra::column_spec(1,          width = "3cm") |>
+    kableExtra::column_spec(c(3,4,6,7), width = "1.3cm") |>
     kableExtra::footnote(
-      general       = "\\\\textit{Note:} ",
+      general       = "\\\\textit{Note:} * $p<0.10$, ** $p<0.05$, *** $p<0.01$.",
       general_title = "",
       escape        = FALSE
     )
@@ -149,7 +154,7 @@ make_rev_att_tex_table <- function(rev_att, digits_coef = 3, file = NULL) {
 
   splits           <- unique(rev_att$split)
   split_labels_map <- c(gender = "Gender", age = "Age",
-                        quint  = "Income Quintile", educ = "Education")
+                        quint  = "Income", educ = "Education")
 
   first_rows <- sapply(splits, function(s) min(which(rev_att$split == s)))
   last_rows  <- sapply(splits, function(s) max(which(rev_att$split == s)))
@@ -196,7 +201,7 @@ make_self_rep_att_tex_table <- function(self_rep_att, digits_coef = 3, file = NU
   }
 
   fmt_ame <- function(x) {
-    ifelse(is.na(x), "", sprintf(paste0("%.", digits_coef, "f"), x))
+    ifelse(is.na(x), "", sprintf("%.1f", x * 100))
   }
 
   fmt_int <- function(x) {
@@ -231,19 +236,21 @@ make_self_rep_att_tex_table <- function(self_rep_att, digits_coef = 3, file = NU
     align = c(rep("c", 7))
   ) |>
     kableExtra::add_header_above(
-      c(" " = 1, "Coeff." = 1, "$\\\\Delta P(Y=y)$ vs. Reference" = 5, "Obs." = 1),
+      c(" " = 1, "Coeff." = 1, "$\\\\Delta P(Y=y)$ vs. Reference (in \\\\%)" = 5, "Obs." = 1),
       escape = FALSE
     ) |>
+    kableExtra::column_spec(1,   width = "3cm") |>
+    kableExtra::column_spec(3:7, width = "1.0cm") |>
     kableExtra::kable_styling(latex_options = "hold_position") |>
     kableExtra::footnote(
-      general       = "\\\\textit{Note:} ",
+      general       = "\\\\textit{Note:} * $p<0.10$, ** $p<0.05$, *** $p<0.01$.",
       general_title = "",
       escape        = FALSE
     )
 
   splits           <- unique(self_rep_att$split)
   split_labels_map <- c(gender = "Gender", age = "Age",
-                        quint  = "Income Quintile", educ = "Education")
+                        quint  = "Income", educ = "Education")
 
   first_rows <- sapply(splits, function(s) min(which(self_rep_att$split == s)))
   last_rows  <- sapply(splits, function(s) max(which(self_rep_att$split == s)))
@@ -272,7 +279,7 @@ make_dropped_bins_tex_table <- function(dropped_bins_list, file = NULL) {
   split_titles <- c(
     gender = "Dropped Bins: Gender Split",
     age    = "Dropped Bins: Age Split",
-    quint  = "Dropped Bins: Income Quintile Split",
+    quint  = "Dropped Bins: Income Split",
     educ   = "Dropped Bins: Education Split"
   )
 
@@ -387,9 +394,9 @@ make_rev_att_fe_comp_tex_table <- function(rev_att_fe_comp, digits_coef = 3, fil
     caption   = "Revealed Attention: Fixed Effects Comparison",
     linesep   = c("", "", "", "", ""),
     col.names = c(
-      "$\\gamma$", "p-value",
-      "$\\gamma$", "p-value",
-      "$\\gamma$", "p-value",
+      "$\\gamma$", "p: all equal",
+      "$\\gamma$", "p: all equal",
+      "$\\gamma$", "p: all equal",
       "$n$", "ind."
     ),
     align = c(rep("c", 8))
@@ -399,15 +406,17 @@ make_rev_att_fe_comp_tex_table <- function(rev_att_fe_comp, digits_coef = 3, fil
       escape = FALSE
     ) |>
     kableExtra::kable_styling(latex_options = "hold_position") |>
+    kableExtra::column_spec(1,        width = "3cm") |>
+    kableExtra::column_spec(c(3,5,7), width = "1.2cm") |>
     kableExtra::footnote(
-      general       = "\\\\textit{Note:} ",
+      general       = "\\\\textit{Note:} * $p<0.10$, ** $p<0.05$, *** $p<0.01$.",
       general_title = "",
       escape        = FALSE
     )
 
   splits           <- unique(rev_att_fe_comp$split)
   split_labels_map <- c(gender = "Gender", age = "Age",
-                        quint  = "Income Quintile", educ = "Education")
+                        quint  = "Income", educ = "Education")
 
   first_rows <- sapply(splits, function(s) min(which(rev_att_fe_comp$split == s)))
   last_rows  <- sapply(splits, function(s) max(which(rev_att_fe_comp$split == s)))

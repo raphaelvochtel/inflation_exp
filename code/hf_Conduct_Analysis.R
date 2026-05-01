@@ -16,7 +16,7 @@ plot_panel_depth <- function(core, df, output_path) {
       breaks = c(1, seq(5, max(panel_depth_df$n_waves), by = 5))
     ) +
     scale_fill_manual(
-      values = c("at least one complete obs" = "steelblue", "no complete obs" = "grey80"),
+      values = c("at least one complete obs" = "#006FB4", "no complete obs" = "#707070"),
       breaks = c("at least one complete obs", "no complete obs")
     ) +
     labs(
@@ -24,7 +24,7 @@ plot_panel_depth <- function(core, df, output_path) {
       x = "total waves participated in",
       fill = NULL
     ) +
-    theme_minimal() +
+    theme_minimal(base_family = "LM Roman") +
     theme(legend.position = c(0.97, 0.97),
           legend.justification = c("right", "top"),
           legend.background = element_rect(fill = "white", colour = NA),
@@ -33,10 +33,11 @@ plot_panel_depth <- function(core, df, output_path) {
 
   ggsave(
     filename = file.path(output_path, "panel_depth.png"),
-    plot = p,
-    width = 6,
-    height = 4,
-    dpi = 300
+    plot     = p,
+    device   = "png",
+    width    = 7,
+    height   = 4,
+    dpi      = 300
   )
 }
 
@@ -128,10 +129,14 @@ conduct_rev_att <- function(split, split_labels, data = NULL, struct_params = NU
   results[paste0("se_$\\gamma_\\text{",   split_labels, "}$"), "const"] <- se_attn
   results["p: all $\\gamma$ equal",                      "const"] <- p_val
 
-  scores    <- seq_along(split_labels)
-  wts_trend <- 1 / se_attn^2
-  fit_trend <- lm(attn ~ scores, weights = wts_trend)
-  results["p: linear trend $\\gamma$", "const"] <- summary(fit_trend)$coefficients["scores", "Pr(>|t|)"]
+  if (N == 2) {
+    results["p: linear trend $\\gamma$", "const"] <- p_val
+  } else {
+    scores    <- seq_along(split_labels)
+    wts_trend <- 1 / se_attn^2
+    fit_trend <- lm(attn ~ scores, weights = wts_trend)
+    results["p: linear trend $\\gamma$", "const"] <- summary(fit_trend)$coefficients["scores", "Pr(>|t|)"]
+  }
 
   if (!is.null(struct_params)) {
     for (i in 1:N) {
@@ -162,13 +167,18 @@ conduct_rev_att <- function(split, split_labels, data = NULL, struct_params = NU
         (b[FE_pos]*(1 - a_i) - b_i*b[lag_pos]) / (b[lag_pos]*(1 - b_i) - a_i*b[FE_pos]) - gamma_1
       })
     }
-    results["p: all $\\gamma^*$ equal", "const"] <- wald_test(H_fun_true, beta, V)
+    p_val_true <- wald_test(H_fun_true, beta, V)
+    results["p: all $\\gamma^*$ equal", "const"] <- p_val_true
 
-    gamma_true_vals <- results[paste0("$\\gamma^*_\\text{", split_labels, "}$"), "const"]
-    se_true_vals    <- results[paste0("se_$\\gamma^*_\\text{", split_labels, "}$"), "const"]
-    wts_true        <- 1 / se_true_vals^2
-    fit_trend_true  <- lm(gamma_true_vals ~ scores, weights = wts_true)
-    results["p: linear trend $\\gamma^*$", "const"] <- summary(fit_trend_true)$coefficients["scores", "Pr(>|t|)"]
+    if (N == 2) {
+      results["p: linear trend $\\gamma^*$", "const"] <- p_val_true
+    } else {
+      gamma_true_vals <- results[paste0("$\\gamma^*_\\text{", split_labels, "}$"), "const"]
+      se_true_vals    <- results[paste0("se_$\\gamma^*_\\text{", split_labels, "}$"), "const"]
+      wts_true        <- 1 / se_true_vals^2
+      fit_trend_true  <- lm(gamma_true_vals ~ scores, weights = wts_true)
+      results["p: linear trend $\\gamma^*$", "const"] <- summary(fit_trend_true)$coefficients["scores", "Pr(>|t|)"]
+    }
   }
 
 
@@ -401,15 +411,15 @@ conduct_rolling_window <- function(data, output_path, window_size = 3, min_obs_s
   p <- results %>%
     ggplot(aes(x = window_lo)) +
     geom_ribbon(aes(ymin = gamma - 1.96 * se_gamma, ymax = gamma + 1.96 * se_gamma),
-                fill = "steelblue", alpha = 0.2) +
-    geom_line(aes(y = gamma), color = "steelblue", linewidth = 0.8) +
+                fill = "#006FB4", alpha = 0.2) +
+    geom_line(aes(y = gamma), color = "#006FB4", linewidth = 0.8) +
     scale_x_continuous(breaks = seq(min(results$window_lo), max(results$window_lo), by = 2)) +
     coord_cartesian(ylim = c(-0.5, 1.5)) +
     labs(
       x = paste0(" complete obs window (width = ", window_size, ")"),
       y = "attention estimate"
     ) +
-    theme_minimal() +
+    theme_minimal(base_family = "LM Roman") +
     theme(
       axis.title = element_text(size = 14),
       axis.text  = element_text(size = 12)
@@ -418,10 +428,35 @@ conduct_rolling_window <- function(data, output_path, window_size = 3, min_obs_s
   ggsave(
     filename = file.path(output_path, "rolling_window_sensitivity.png"),
     plot     = p,
+    device   = "png",
     width    = 7,
     height   = 4,
     dpi      = 300
   )
 
   invisible(results)
+}
+
+
+plot_obs_per_wave <- function(df, output_path) {
+  obs_per_wave <- df %>%
+    mutate(country_grp = ifelse(a0020 %in% c("DE", "ES", "FR", "IT"), a0020, "Others")) %>%
+    count(country_grp, a0030) %>%
+    mutate(date = ym("2020-01") + months(a0030 - 1))
+
+  p <- ggplot(obs_per_wave, aes(x = date, y = n, fill = country_grp)) +
+    geom_col(width = 20) +
+    scale_x_date(breaks = seq(ym("2020-07"), max(obs_per_wave$date), by = "6 months"),
+                 date_labels = "%b %Y") +
+    labs(x = NULL, y = "used observations", fill = "Country") +
+    scale_fill_manual(values = c("DE" = "#006FB4", "ES" = "#F29527", "FR" = "#467A39",
+                                 "IT" = "#DA2131", "Others" = "#707070")) +
+    theme_minimal(base_family = "LM Roman") +
+    theme(axis.text.x  = element_text(angle = 45, hjust = 1, size = 12),
+          axis.title   = element_text(size = 14),
+          axis.text.y  = element_text(size = 12),
+          legend.position = "bottom")
+
+  ggsave(file.path(output_path, "obs_per_wave.png"), plot = p, device = "png",
+         width = 7, height = 4, dpi = 300)
 }

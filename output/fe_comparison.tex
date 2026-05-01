@@ -3,34 +3,34 @@
 \caption{\label{tab:fe_comparison}Revealed Attention: Fixed Effects Comparison}
 \centering
 \begin{adjustbox}{center}
-\begin{tabular}[t]{lcccccccc}
+\begin{tabular}[t]{>{\raggedright\arraybackslash}p{3cm}c>{\centering\arraybackslash}p{1.2cm}c>{\centering\arraybackslash}p{1.2cm}c>{\centering\arraybackslash}p{1.2cm}cc}
 \toprule
 \multicolumn{1}{c}{ } & \multicolumn{2}{c}{Cross Section} & \multicolumn{2}{c}{Group FE} & \multicolumn{2}{c}{Individual FE} & \multicolumn{2}{c}{ } \\
 \cmidrule(l{3pt}r{3pt}){2-3} \cmidrule(l{3pt}r{3pt}){4-5} \cmidrule(l{3pt}r{3pt}){6-7}
-  & $\gamma$ & p-value & $\gamma$ & p-value & $\gamma$ & p-value & $n$ & ind.\\
+  & $\gamma$ & p: all equal & $\gamma$ & p: all equal & $\gamma$ & p: all equal & $n$ & ind.\\
 \midrule
 \addlinespace[0.4em]
 \multicolumn{9}{l}{\textbf{Gender}}\\
-\hspace{1em}male & \makecell{0.128*** \\ (0.006)} & $<$0.001 & \makecell{0.151*** \\ (0.005)} & 0.008 & \makecell{0.489*** \\ (0.012)} & 0.017 & 284,440 & 13,245\\
-\hspace{1em}female & \makecell{0.190*** \\ (0.005)} &  & \makecell{0.170*** \\ (0.005)} &  & \makecell{0.529*** \\ (0.011)} &  & 274,434 & 12,655\\
+\hspace{1em}male & \makecell{0.135*** \\ (0.005)} & $<$0.001 & \makecell{0.154*** \\ (0.004)} & 0.009 & \makecell{0.478*** \\ (0.010)} & 0.003 & 340,976 & 15,847\\
+\hspace{1em}female & \makecell{0.188*** \\ (0.005)} &  & \makecell{0.171*** \\ (0.005)} &  & \makecell{0.521*** \\ (0.011)} &  & 304,932 & 14,074\\
 \addlinespace[0.4em]
 \multicolumn{9}{l}{\textbf{Age}}\\
-\hspace{1em}18-34 & \makecell{0.120*** \\ (0.010)} & $<$0.001 & \makecell{0.149*** \\ (0.010)} & 0.152 & \makecell{0.472*** \\ (0.025)} & 0.113 & 98,891 & 4,641\\
-\hspace{1em}35-49 & \makecell{0.176*** \\ (0.006)} &  & \makecell{0.171*** \\ (0.006)} &  & \makecell{0.516*** \\ (0.012)} &  & 228,348 & 10,553\\
-\hspace{1em}50+ & \makecell{0.178*** \\ (0.007)} &  & \makecell{0.163*** \\ (0.006)} &  & \makecell{0.531*** \\ (0.014)} &  & 179,153 & 8,276\\
+\hspace{1em}18-34 & \makecell{0.120*** \\ (0.009)} & $<$0.001 & \makecell{0.144*** \\ (0.009)} & 0.143 & \makecell{0.455*** \\ (0.022)} & 0.053 & 110,454 & 5,183\\
+\hspace{1em}35-49 & \makecell{0.170*** \\ (0.006)} &  & \makecell{0.165*** \\ (0.005)} &  & \makecell{0.509*** \\ (0.011)} &  & 261,672 & 12,099\\
+\hspace{1em}50+ & \makecell{0.172*** \\ (0.006)} &  & \makecell{0.161*** \\ (0.006)} &  & \makecell{0.516*** \\ (0.013)} &  & 210,494 & 9,717\\
 \addlinespace[0.4em]
-\multicolumn{9}{l}{\textbf{Income Quintile}}\\
-\hspace{1em}Q1 & \makecell{0.205*** \\ (0.011)} & $<$0.001 & \makecell{0.179*** \\ (0.011)} & 0.150 & \makecell{0.557*** \\ (0.022)} & 0.369 & 88,565 & 4,160\\
-\hspace{1em}Q2 & \makecell{0.156*** \\ (0.010)} &  & \makecell{0.146*** \\ (0.010)} &  & \makecell{0.512*** \\ (0.020)} &  & 89,892 & 4,171\\
-\hspace{1em}Q3 & \makecell{0.147*** \\ (0.010)} &  & \makecell{0.149*** \\ (0.009)} &  & \makecell{0.516*** \\ (0.022)} &  & 85,790 & 3,969\\
-\hspace{1em}Q4 & \makecell{0.153*** \\ (0.010)} &  & \makecell{0.160*** \\ (0.009)} &  & \makecell{0.508*** \\ (0.023)} &  & 84,079 & 3,887\\
-\hspace{1em}Q5 & \makecell{0.141*** \\ (0.011)} &  & \makecell{0.166*** \\ (0.009)} &  & \makecell{0.500*** \\ (0.022)} &  & 71,194 & 3,301\\
+\multicolumn{9}{l}{\textbf{Income}}\\
+\hspace{1em}Q1 & \makecell{0.191*** \\ (0.010)} & 0.021 & \makecell{0.164*** \\ (0.010)} & 0.500 & \makecell{0.532*** \\ (0.019)} & 0.468 & 112,409 & 5,267\\
+\hspace{1em}Q2 & \makecell{0.163*** \\ (0.009)} &  & \makecell{0.155*** \\ (0.008)} &  & \makecell{0.510*** \\ (0.016)} &  & 113,969 & 5,276\\
+\hspace{1em}Q3 & \makecell{0.154*** \\ (0.009)} &  & \makecell{0.156*** \\ (0.008)} &  & \makecell{0.522*** \\ (0.019)} &  & 112,032 & 5,171\\
+\hspace{1em}Q4 & \makecell{0.150*** \\ (0.009)} &  & \makecell{0.160*** \\ (0.008)} &  & \makecell{0.491*** \\ (0.018)} &  & 111,740 & 5,162\\
+\hspace{1em}Q5 & \makecell{0.151*** \\ (0.010)} &  & \makecell{0.174*** \\ (0.008)} &  & \makecell{0.495*** \\ (0.018)} &  & 100,216 & 4,628\\
 \addlinespace[0.4em]
 \multicolumn{9}{l}{\textbf{Education}}\\
-\hspace{1em}secondary education & \makecell{0.174*** \\ (0.006)} & 0.001 & \makecell{0.167*** \\ (0.006)} & 0.075 & \makecell{0.507*** \\ (0.013)} & 0.601 & 215,033 & 9,961\\
-\hspace{1em}higher education & \makecell{0.145*** \\ (0.006)} &  & \makecell{0.153*** \\ (0.006)} &  & \makecell{0.516*** \\ (0.013)} &  & 245,818 & 11,417\\
+\hspace{1em}secondary & \makecell{0.172*** \\ (0.005)} & 0.003 & \makecell{0.167*** \\ (0.005)} & 0.062 & \makecell{0.509*** \\ (0.012)} & 0.660 & 252,943 & 11,725\\
+\hspace{1em}higher & \makecell{0.147*** \\ (0.006)} &  & \makecell{0.153*** \\ (0.005)} &  & \makecell{0.516*** \\ (0.012)} &  & 294,501 & 13,658\\
 \bottomrule
-\multicolumn{9}{l}{\rule{0pt}{1em}\textit{Note:} }\\
+\multicolumn{9}{l}{\rule{0pt}{1em}\textit{Note:} * $p<0.10$, ** $p<0.05$, *** $p<0.01$.}\\
 \end{tabular}
 \end{adjustbox}
 \end{table}
