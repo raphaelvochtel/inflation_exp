@@ -4,12 +4,14 @@ make_moment_ident_tex_table <- function(total_summary_table, rev_att, file = NUL
   cn <- colnames(tab)
   tab[cn] <- lapply(tab[cn], function(x) ifelse(is.na(x), "", x))
 
-  splits           <- unique(rev_att$split)
+  # moment_ident has no population row, so exclude it before computing positions
+  rev_att_splits   <- rev_att[rev_att$split != "population", ]
+  splits           <- unique(rev_att_splits$split)
   split_labels_map <- c(gender = "Gender", age = "Age",
                         quint  = "Income", educ = "Education")
 
-  first_rows <- sapply(splits, function(s) min(which(rev_att$split == s)))
-  last_rows  <- sapply(splits, function(s) max(which(rev_att$split == s)))
+  first_rows <- sapply(splits, function(s) min(which(rev_att_splits$split == s)))
+  last_rows  <- sapply(splits, function(s) max(which(rev_att_splits$split == s)))
 
   k <- kableExtra::kbl(
     tab,
@@ -62,7 +64,9 @@ make_moment_ident_tex_table <- function(total_summary_table, rev_att, file = NUL
 }
 
 
-make_rev_att_tex_table <- function(rev_att, digits_coef = 3, file = NULL) {
+make_rev_att_tex_table <- function(rev_att, digits_coef = 3, file = NULL,
+                                   caption = "Revealed Attention Estimates by Demographic Group",
+                                   label   = "baseline_estimation_results") {
 
   ########################################################
   # helper: combine estimate + SE into \makecell
@@ -119,10 +123,10 @@ make_rev_att_tex_table <- function(rev_att, digits_coef = 3, file = NULL) {
   k <- kableExtra::kbl(
     tab,
     format    = "latex",
-    label     = "baseline_estimation_results",
+    label     = label,
     booktabs  = TRUE,
     escape    = FALSE,
-    caption   = "Revealed Attention Estimates by Demographic Group",
+    caption   = caption,
     linesep   = c("", "", "", "", ""),
     col.names = c(
       "$\\gamma$",
@@ -156,6 +160,19 @@ make_rev_att_tex_table <- function(rev_att, digits_coef = 3, file = NULL) {
   split_labels_map <- c(gender = "Gender", age = "Age",
                         quint  = "Income", educ = "Education")
 
+  # Population row (if present): add header before sorting out named splits
+  pop_rows <- which(rev_att$split == "population")
+  if (length(pop_rows) > 0) {
+    k <- k |> kableExtra::pack_rows(
+      "Population",
+      start_row       = min(pop_rows),
+      end_row         = max(pop_rows),
+      bold            = TRUE,
+      latex_gap_space = "0.4em"
+    )
+  }
+
+  splits <- splits[splits != "population"]
   first_rows <- sapply(splits, function(s) min(which(rev_att$split == s)))
   last_rows  <- sapply(splits, function(s) max(which(rev_att$split == s)))
 
@@ -418,6 +435,18 @@ make_rev_att_fe_comp_tex_table <- function(rev_att_fe_comp, digits_coef = 3, fil
   split_labels_map <- c(gender = "Gender", age = "Age",
                         quint  = "Income", educ = "Education")
 
+  pop_rows <- which(rev_att_fe_comp$split == "population")
+  if (length(pop_rows) > 0) {
+    k <- k |> kableExtra::pack_rows(
+      "Population",
+      start_row       = min(pop_rows),
+      end_row         = max(pop_rows),
+      bold            = TRUE,
+      latex_gap_space = "0.4em"
+    )
+  }
+
+  splits <- splits[splits != "population"]
   first_rows <- sapply(splits, function(s) min(which(rev_att_fe_comp$split == s)))
   last_rows  <- sapply(splits, function(s) max(which(rev_att_fe_comp$split == s)))
 

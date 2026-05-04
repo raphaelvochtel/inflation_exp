@@ -6,16 +6,19 @@ base_output_path     <- paste0(my_dir, "/output")
 
 #### Load Data ####
 # core monthly
-years <- 2020:2026
 
-core_list <- list()
-for (y in years) {
-  file_path <- file.path(input_data_path, paste0("ecb.CES_data_", y, "_monthly.en.csv"))
-
-  core_list[[as.character(y)]] <- read.csv(file_path)
+if (("core" %in% ls()) == FALSE ){
+  years <- 2020:2026
+  
+  core_list <- list()
+  for (y in years) {
+    file_path <- file.path(input_data_path, paste0("ecb.CES_data_", y, "_monthly.en.csv"))
+    
+    core_list[[as.character(y)]] <- read.csv(file_path)
+  }
+  core <- do.call(rbind, core_list)
+  rm(core_list, years, y)
 }
-core <- do.call(rbind, core_list)
-rm(core_list, years, y)
 
 
 df_udf <- core %>%
@@ -111,7 +114,7 @@ cpi_data <- cpi_data %>%
   mutate(
     a0030 = interval(lubridate::ym("2020-01"), date) %/% months(1) + 1,
     a0020 = ifelse(a0020 == "EA19", "compl", a0020),
-    infl_t = (cpi_sa - dplyr::lag(cpi_sa,3))/dplyr::lag(cpi_sa,3) * 100, # qoq inflation
+    infl_t = (cpi_sa - dplyr::lag(cpi_sa, 3L))/dplyr::lag(cpi_sa, 3L) * 100, # qoq inflation
     infl_tm1 = ifelse(a0020 == dplyr::lag(a0020, 1L), dplyr::lag(infl_t, 1L), NA_real_),
     infl_tm2 = ifelse(a0020 == dplyr::lag(a0020, 2L), dplyr::lag(infl_t, 2L), NA_real_),
     infl_tm3 = ifelse(a0020 == dplyr::lag(a0020, 3L), dplyr::lag(infl_t, 3L), NA_real_),
@@ -132,18 +135,21 @@ df <- df_udf %>%
 
 rm(df_udf, top_cb, rec_backg)
 
-# Collapse age: 71+ (code 4) → 50+ (code 3)
-df <- df %>%
-  mutate(age_var = factor(
-    ifelse(as.integer(age_var) == 4L, 3L, as.integer(age_var)),
-    levels = 1:3
-  ))
-
-# Collapse education: higher secondary (code 2) → secondary education (code 1),
+# Collapse 
+# age: 71+ (code 4) → 50+ (code 3) and
+# education: higher secondary (code 2) → secondary education (code 1),
 # recode higher education from 3 → 2 to keep codes sequential
 df <- df %>%
-  mutate(educ_var = ifelse(educ_var == 2L, 1L, ifelse(educ_var == 3L, 2L, educ_var)))
-
+  mutate(
+    age_var = factor(
+      ifelse(as.integer(age_var) == 4L, 3L, as.integer(age_var)),
+      levels = 1:3
+      ),
+    educ_var = ifelse(
+      educ_var == 2L, 1L, 
+      ifelse(educ_var == 3L, 2L, 
+             educ_var))
+    )
 
 
 #### Prepare Data for Analysis ####
@@ -215,6 +221,14 @@ df <- df %>%
   ) %>%
   ungroup()
 
+# Tenure: sequential observation number within each individual's estimation sample
+df <- df %>%
+  arrange(a0010, a0030) %>%
+  group_by(a0010) %>%
+  mutate(tenure = row_number()) %>%
+  ungroup()
+
+
 # Obs per Wave
 plot_obs_per_wave(df, base_output_path)
 
@@ -274,11 +288,135 @@ self_rep_att = data.frame(
   stringsAsFactors=FALSE
 )
 
+rev_att_tenure = data.frame(
+  label=character(), split=character(), is_first=logical(),
+  gamma_const=numeric(), se_gamma_const=numeric(), p_gamma_const=numeric(), p_trend_const=numeric(),
+  gamma_true_const=numeric(), se_gamma_true_const=numeric(), p_gamma_true_const=numeric(), p_trend_true_const=numeric(),
+  n=numeric(), individuals=numeric(),
+  stringsAsFactors=FALSE
+)
+
 moment_ident = data.frame(
   sigma_tilde_pi_sq=numeric(), sigma_tilde_fe_sq=numeric(), cov_tilde_pi_tilde_fe=numeric(), Delta=numeric(),
   empty_col=numeric(), round_to_0_5=numeric(), round_to_1=numeric(), round_to_2=numeric(), round_to_2_5=numeric(), round_to_5=numeric(), round_to_10=numeric(), round_to_20=numeric(),
   empty_col2=numeric(), hat_sigma_xi_sq=numeric(), hat_sigma_pi_sq=numeric(), hat_sigma_fe_sq=numeric(), hat_c=numeric()
 )
+
+
+#### Population-level estimate (no split, no weighting) ####
+{
+  pop_r_ind <- df %>%
+    group_by(a0010) %>%
+    summarise(
+      p_0_5 = mean(round_to_0_5, na.rm = TRUE),
+      p_1   = mean(round_to_1,   na.rm = TRUE),
+      p_2   = mean(round_to_2,   na.rm = TRUE),
+      p_2_5 = mean(round_to_2_5, na.rm = TRUE),
+      p_5   = mean(round_to_5,   na.rm = TRUE),
+      p_10  = mean(round_to_10,  na.rm = TRUE),
+      p_20  = mean(round_to_20,  na.rm = TRUE),
+      .groups = "drop"
+    )
+  pop_r <- colMeans(pop_r_ind[, -1], na.rm = TRUE)
+
+  pop_mom <- df %>%
+    distinct(a0010, sigma_tilde_pi_sq, sigma_tilde_fe_sq, cov_tilde_pi_tilde_fe, Delta) %>%
+    summarise(
+      sigma_tilde_pi_sq     = mean(sigma_tilde_pi_sq,     na.rm = TRUE),
+      sigma_tilde_fe_sq     = mean(sigma_tilde_fe_sq,     na.rm = TRUE),
+      cov_tilde_pi_tilde_fe = mean(cov_tilde_pi_tilde_fe, na.rm = TRUE),
+      Delta                 = mean(Delta,                  na.rm = TRUE)
+    )
+
+  pop_corr_0_5 <- pop_r["p_0_5"] - pop_r["p_1"]   - pop_r["p_2_5"] + pop_r["p_5"]
+  pop_corr_1   <- pop_r["p_1"]   - pop_r["p_2"]   - pop_r["p_5"]   + pop_r["p_10"]
+  pop_corr_2   <- pop_r["p_2"]   - pop_r["p_10"]
+  pop_corr_2_5 <- pop_r["p_2_5"] - pop_r["p_5"]
+  pop_corr_5   <- pop_r["p_5"]   - pop_r["p_10"]
+  pop_corr_10  <- pop_r["p_10"]  - pop_r["p_20"]
+  pop_corr_20  <- pop_r["p_20"]
+
+  pop_hat_xi_sq <- pop_corr_0_5 * (bring_to_qoq(0.5)^2 / 12) +
+                   pop_corr_1   * (bring_to_qoq(1)^2   / 12) +
+                   pop_corr_2   * (bring_to_qoq(2)^2   / 12) +
+                   pop_corr_2_5 * (bring_to_qoq(2.5)^2 / 12) +
+                   pop_corr_5   * (bring_to_qoq(5)^2   / 12) +
+                   pop_corr_10  * (bring_to_qoq(10)^2  / 12) +
+                   pop_corr_20  * (bring_to_qoq(20)^2  / 12)
+  pop_hat_pi_sq <- pop_mom$sigma_tilde_pi_sq     - pop_hat_xi_sq
+  pop_hat_fe_sq <- pop_mom$sigma_tilde_fe_sq     - pop_hat_xi_sq
+  pop_hat_c     <- pop_mom$cov_tilde_pi_tilde_fe + pop_hat_xi_sq
+
+  a_pop <- pop_hat_xi_sq * (pop_hat_fe_sq + pop_hat_c) / pop_mom$Delta
+  b_pop <- pop_hat_xi_sq * (pop_hat_pi_sq + pop_hat_c) / pop_mom$Delta
+
+  m_pop    <- lm(exp_infl_dm ~ 0 + lag_exp_infl_dm + FE_tm1_dm, data = df)
+  beta_pop <- coef(m_pop)
+  V_pop    <- vcovCL(m_pop, cluster = ~a0010)
+
+  gamma_pop    <- beta_pop["FE_tm1_dm"] / beta_pop["lag_exp_infl_dm"]
+  se_gamma_pop <- deltamethod(~x2/x1, beta_pop, V_pop)
+
+  gamma_true_pop <- (beta_pop["FE_tm1_dm"] * (1 - a_pop) - b_pop * beta_pop["lag_exp_infl_dm"]) /
+                    (beta_pop["lag_exp_infl_dm"] * (1 - b_pop) - a_pop * beta_pop["FE_tm1_dm"])
+  se_true_pop    <- deltamethod(
+    as.formula(paste0(
+      "~(x2*(1-", a_pop, ")-", b_pop, "*x1)/",
+      "(x1*(1-", b_pop, ")-", a_pop, "*x2)"
+    )),
+    beta_pop, V_pop
+  )
+
+  m_cs_pop    <- lm(exp_infl ~ lag_exp_infl + FE_tm1, data = df)
+  beta_cs_pop <- coef(m_cs_pop)
+  V_cs_pop    <- vcovCL(m_cs_pop, cluster = ~a0010)
+  gamma_cs_pop <- beta_cs_pop["FE_tm1"] / beta_cs_pop["lag_exp_infl"]
+  se_cs_pop    <- deltamethod(~x3/x2, beta_cs_pop, V_cs_pop)
+
+  rev_att <- rbind(rev_att, data.frame(
+    label               = "combined",
+    split               = "population",
+    is_first            = TRUE,
+    gamma_const         = as.numeric(gamma_pop),
+    se_gamma_const      = as.numeric(se_gamma_pop),
+    p_gamma_const       = NA_real_,
+    p_trend_const       = NA_real_,
+    gamma_true_const    = as.numeric(gamma_true_pop),
+    se_gamma_true_const = as.numeric(se_true_pop),
+    p_gamma_true_const  = NA_real_,
+    p_trend_true_const  = NA_real_,
+    n                   = nrow(df),
+    individuals         = length(unique(df$a0010)),
+    stringsAsFactors    = FALSE
+  ))
+
+  rev_att_fe_comp <- rbind(rev_att_fe_comp, data.frame(
+    label        = "combined",
+    split        = "population",
+    is_first     = TRUE,
+    gamma_cs     = as.numeric(gamma_cs_pop),
+    se_gamma_cs  = as.numeric(se_cs_pop),
+    p_gamma_cs   = NA_real_,
+    gamma_gfe    = NA_real_,
+    se_gamma_gfe = NA_real_,
+    p_gamma_gfe  = NA_real_,
+    gamma_ife    = as.numeric(gamma_pop),
+    se_gamma_ife = as.numeric(se_gamma_pop),
+    p_gamma_ife  = NA_real_,
+    n            = nrow(df),
+    individuals  = length(unique(df$a0010)),
+    stringsAsFactors = FALSE
+  ))
+
+  rm(pop_r_ind, pop_r, pop_mom,
+     pop_corr_0_5, pop_corr_1, pop_corr_2, pop_corr_2_5,
+     pop_corr_5, pop_corr_10, pop_corr_20,
+     pop_hat_xi_sq, pop_hat_pi_sq, pop_hat_fe_sq, pop_hat_c,
+     a_pop, b_pop, m_pop, beta_pop, V_pop,
+     gamma_pop, se_gamma_pop, gamma_true_pop, se_true_pop,
+     m_cs_pop, beta_cs_pop, V_cs_pop, gamma_cs_pop, se_cs_pop)
+}
+
 
 for (split in splits){
   if (split == "gender") { split_labels = c("male", "female") }
@@ -489,6 +627,32 @@ for (split in splits){
   }
 
 
+  #### tenure robustness ####
+  rev_att_tenure_res <- conduct_rev_att_tenure(split, split_labels,
+                                               data = df_for_split,
+                                               struct_params = struct_params)
+  for (i in seq_along(split_labels)) {
+    lbl     <- split_labels[i]
+    new_row <- data.frame(
+      label               = lbl,
+      split               = split,
+      is_first            = (i == 1),
+      gamma_const         = as.numeric(rev_att_tenure_res[paste0("$\\gamma_\\text{", lbl, "}$"), "const"]),
+      se_gamma_const      = as.numeric(rev_att_tenure_res[paste0("se_$\\gamma_\\text{", lbl, "}$"), "const"]),
+      p_gamma_const       = if (i == 1) as.numeric(rev_att_tenure_res["p: all $\\gamma$ equal",      "const"]) else NA_real_,
+      p_trend_const       = if (i == 1) as.numeric(rev_att_tenure_res["p: linear trend $\\gamma$",   "const"]) else NA_real_,
+      gamma_true_const    = as.numeric(rev_att_tenure_res[paste0("$\\gamma^*_\\text{", lbl, "}$"), "const"]),
+      se_gamma_true_const = as.numeric(rev_att_tenure_res[paste0("se_$\\gamma^*_\\text{", lbl, "}$"), "const"]),
+      p_gamma_true_const  = if (i == 1) as.numeric(rev_att_tenure_res["p: all $\\gamma^*$ equal",    "const"]) else NA_real_,
+      p_trend_true_const  = if (i == 1) as.numeric(rev_att_tenure_res["p: linear trend $\\gamma^*$", "const"]) else NA_real_,
+      n                   = as.numeric(rev_att_tenure_res[paste0("$n_\\text{", lbl, "}$"), "const"]),
+      individuals         = as.numeric(rev_att_tenure_res[paste0("$\\text{individuals}_\\text{", lbl, "}$"), "const"]),
+      stringsAsFactors    = FALSE
+    )
+    rev_att_tenure <- rbind(rev_att_tenure, new_row)
+  }
+
+
   #### FE comparison ####
   rev_att_fe_comp_res = conduct_rev_att_fe_comp(split, split_labels, data = df_for_split)
   for (i in seq_along(split_labels)) {
@@ -563,5 +727,13 @@ make_rev_att_fe_comp_tex_table(
 make_dropped_bins_tex_table(
   dropped_bins_list,
   file = file.path(base_output_path, "dropped_bins.tex")
+)
+
+
+make_rev_att_tex_table(
+  rev_att_tenure,
+  caption = "Revealed Attention Estimates by Demographic Group, Controlling for Group-Specific Tenure Effects",
+  label   = "tenure_robustness",
+  file    = file.path(base_output_path, "tenure_robustness.tex")
 )
 

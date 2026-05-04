@@ -185,7 +185,6 @@ conduct_rev_att <- function(split, split_labels, data = NULL, struct_params = NU
   return(results)
 }
 
-
 conduct_rev_att_fe_comp <- function(split, split_labels, data = NULL) {
 
   N      <- length(split_labels)
@@ -366,6 +365,175 @@ conduct_self_rep_att <- function(split, split_labels, data = NULL) {
 }
 
 
+
+
+conduct_rev_att_tenure <- function(split, split_labels, data, struct_params = NULL) {
+
+  N      <- length(split_labels)
+  splits <- seq_along(split_labels)
+
+  ##### Build results matrix #####
+
+  rn <- c(
+    paste0("$\\gamma_\\text{",      split_labels, "}$"),
+    paste0("se_$\\gamma_\\text{",   split_labels, "}$"),
+    "p: all $\\gamma$ equal",
+    "p: linear trend $\\gamma$",
+    paste0("$\\gamma^*_\\text{",    split_labels, "}$"),
+    paste0("se_$\\gamma^*_\\text{", split_labels, "}$"),
+    "p: all $\\gamma^*$ equal",
+    "p: linear trend $\\gamma^*$",
+    paste0("$n_\\text{",   split_labels, "}$"),
+    paste0("$\\text{individuals}_\\text{", split_labels, "}$")
+  )
+  results <- matrix(NA, length(rn), 1L, dimnames = list(rn, "const"))
+
+  ##### Helper #####
+
+  wald_test <- function(H_fun, beta, V) {
+    J     <- jacobian(H_fun, beta)
+    if (is.null(dim(J))) J <- matrix(J, nrow = 1L)
+    cov_H <- J %*% V %*% t(J)
+    H_val <- H_fun(beta)
+    W     <- as.numeric(t(H_val) %*% solve(cov_H) %*% H_val)
+    pchisq(W, df = length(H_val), lower.tail = FALSE)
+  }
+
+  ##### Group dummies and main within-demeaned interactions #####
+
+  df_split <- data
+  for (i in splits) {
+    lbl <- split_labels[i]
+    df_split <- df_split %>% mutate(
+      !!paste0("d_", lbl)               := ifelse(!!sym(paste0(split, "_var")) == i, 1, 0),
+      !!paste0("lag_exp_infl_dm_", lbl) := lag_exp_infl_dm * !!sym(paste0("d_", lbl)),
+      !!paste0("FE_tm1_dm_", lbl)       := FE_tm1_dm       * !!sym(paste0("d_", lbl))
+    )
+  }
+
+  ##### Group-specific tenure dummies (within-individual demeaned) #####
+
+  tenure_cats <- 2:24
+  df_split    <- df_split %>% mutate(tenure_cat = pmin(tenure, 24L))
+
+  ten_raw <- character(0)
+  for (lbl in split_labels) {
+    for (k in tenure_cats) {
+      vn <- paste0("ten_", lbl, "_", k)
+      ten_raw <- c(ten_raw, vn)
+      df_split[[vn]] <- df_split[[paste0("d_", lbl)]] * (df_split$tenure_cat == k)
+    }
+  }
+
+  df_split <- df_split %>%
+    group_by(a0010) %>%
+    mutate(across(all_of(ten_raw), ~ . - mean(., na.rm = TRUE), .names = "{.col}_dm")) %>%
+    ungroup()
+
+  ##### Filter to common support #####
+
+  df_est <- df_split %>% filter(!is.na(wb_wgt))
+
+  ##### Observation counts #####
+
+  results[paste0("$n_\\text{", split_labels, "}$"), "const"] <-
+    sapply(split_labels, function(lbl) sum(df_est[[paste0("d_", lbl)]]))
+  results[paste0("$\\text{individuals}_\\text{", split_labels, "}$"), "const"] <-
+    sapply(split_labels, function(lbl)
+      length(unique(df_est$a0010[df_est[[paste0("d_", lbl)]] == 1])))
+
+  ##### Regression formula #####
+
+  main_terms   <- unlist(lapply(split_labels, function(lbl)
+    c(paste0("`lag_exp_infl_dm_", lbl, "`"),
+      paste0("`FE_tm1_dm_", lbl, "`"))))
+
+  tenure_terms <- unlist(lapply(split_labels, function(lbl)
+    sapply(tenure_cats, function(k) paste0("`ten_", lbl, "_", k, "_dm`"))))
+
+  m    <- lm(
+    as.formula(paste("exp_infl_dm ~ 0 +", paste(c(main_terms, tenure_terms), collapse = " + "))),
+    data = df_est, weights = wb_wgt
+  )
+  beta <- m$coefficients
+  V    <- vcovCL(m, cluster = ~a0010)
+
+  ##### Attention estimates #####
+
+  attn    <- numeric(N)
+  se_attn <- numeric(N)
+  for (i in 1:N) {
+    lag_pos <- 2*i - 1; FE_pos <- 2*i
+    attn[i]    <- beta[FE_pos] / beta[lag_pos]
+    se_attn[i] <- deltamethod(as.formula(paste0("~x", FE_pos, "/x", lag_pos)), beta, V)
+  }
+
+  H_fun <- function(b) sapply(2:N, function(i) b[2*i] / b[2*i-1] - b[2] / b[1])
+  p_val <- wald_test(H_fun, beta, V)
+
+  results[paste0("$\\gamma_\\text{",    split_labels, "}$"), "const"] <- attn
+  results[paste0("se_$\\gamma_\\text{", split_labels, "}$"), "const"] <- se_attn
+  results["p: all $\\gamma$ equal", "const"] <- p_val
+
+  if (N == 2) {
+    results["p: linear trend $\\gamma$", "const"] <- p_val
+  } else {
+    scores    <- seq_along(split_labels)
+    wts_trend <- 1 / se_attn^2
+    fit_trend <- lm(attn ~ scores, weights = wts_trend)
+    results["p: linear trend $\\gamma$", "const"] <-
+      summary(fit_trend)$coefficients["scores", "Pr(>|t|)"]
+  }
+
+  ##### Bias correction #####
+
+  if (!is.null(struct_params)) {
+    for (i in 1:N) {
+      lag_pos <- 2*i - 1; FE_pos <- 2*i
+      a_g <- struct_params[[split_labels[i]]]$a
+      b_g <- struct_params[[split_labels[i]]]$b
+      gamma_true_i <- (beta[FE_pos] * (1 - a_g) - b_g * beta[lag_pos]) /
+                      (beta[lag_pos] * (1 - b_g) - a_g * beta[FE_pos])
+      se_true_i    <- deltamethod(
+        as.formula(paste0(
+          "~(x", FE_pos, "*(1-", a_g, ")-", b_g, "*x", lag_pos, ")/",
+          "(x", lag_pos, "*(1-", b_g, ")-", a_g, "*x", FE_pos, ")"
+        )),
+        beta, V
+      )
+      results[paste0("$\\gamma^*_\\text{", split_labels[i], "}$"), "const"] <- gamma_true_i
+      results[paste0("se_$\\gamma^*_\\text{", split_labels[i], "}$"), "const"] <- se_true_i
+    }
+
+    H_fun_true <- function(b) {
+      a_1 <- struct_params[[split_labels[1]]]$a
+      b_1 <- struct_params[[split_labels[1]]]$b
+      g_1 <- (b[2] * (1 - a_1) - b_1 * b[1]) / (b[1] * (1 - b_1) - a_1 * b[2])
+      sapply(2:N, function(i) {
+        lag_pos <- 2*i - 1; FE_pos <- 2*i
+        a_i <- struct_params[[split_labels[i]]]$a
+        b_i <- struct_params[[split_labels[i]]]$b
+        (b[FE_pos] * (1 - a_i) - b_i * b[lag_pos]) /
+          (b[lag_pos] * (1 - b_i) - a_i * b[FE_pos]) - g_1
+      })
+    }
+    p_val_true <- wald_test(H_fun_true, beta, V)
+    results["p: all $\\gamma^*$ equal", "const"] <- p_val_true
+
+    if (N == 2) {
+      results["p: linear trend $\\gamma^*$", "const"] <- p_val_true
+    } else {
+      gamma_true_vals <- results[paste0("$\\gamma^*_\\text{", split_labels, "}$"), "const"]
+      se_true_vals    <- results[paste0("se_$\\gamma^*_\\text{", split_labels, "}$"), "const"]
+      wts_true        <- 1 / se_true_vals^2
+      fit_trend_true  <- lm(gamma_true_vals ~ scores, weights = wts_true)
+      results["p: linear trend $\\gamma^*$", "const"] <-
+        summary(fit_trend_true)$coefficients["scores", "Pr(>|t|)"]
+    }
+  }
+
+  return(results)
+}
 
 
 conduct_rolling_window <- function(data, output_path, window_size = 3, min_obs_start = 6, max_obs = 24) {

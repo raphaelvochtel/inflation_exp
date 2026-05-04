@@ -1,4 +1,4 @@
-rm(list = ls())
+rm(list=ls()[!(ls() %in% c("core"))])
 
 setwd("/Users/raphaelvochtel/Documents/inflation_exp")
 my_dir                 <- getwd()
