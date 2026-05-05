@@ -203,6 +203,9 @@ plot_panel_depth(core, df, base_output_path)
 # Rolling Window Sensitivity
 conduct_rolling_window(df, output_path = base_output_path)
 
+# Tenure effects (Gautier et al. 2025 replication)
+plot_tenure_effects(df, base_output_path)
+
 # filter for min obs
 df <- df %>%
   group_by(a0010) %>%
@@ -271,6 +274,15 @@ rev_att = data.frame(
 )
 
 rev_att_fe_comp = data.frame(
+  label=character(), split=character(), is_first=logical(),
+  gamma_cs=numeric(), se_gamma_cs=numeric(), p_gamma_cs=numeric(),
+  gamma_gfe=numeric(), se_gamma_gfe=numeric(), p_gamma_gfe=numeric(),
+  gamma_ife=numeric(), se_gamma_ife=numeric(), p_gamma_ife=numeric(),
+  n=numeric(), individuals=numeric(),
+  stringsAsFactors=FALSE
+)
+
+rev_att_fe_comp_cfe = data.frame(
   label=character(), split=character(), is_first=logical(),
   gamma_cs=numeric(), se_gamma_cs=numeric(), p_gamma_cs=numeric(),
   gamma_gfe=numeric(), se_gamma_gfe=numeric(), p_gamma_gfe=numeric(),
@@ -678,6 +690,31 @@ for (split in splits){
   }
 
 
+  #### FE comparison with country FE ####
+  rev_att_fe_comp_cfe_res = conduct_rev_att_fe_comp_cfe(split, split_labels, data = df_for_split)
+  for (i in seq_along(split_labels)) {
+    lbl = split_labels[i]
+    new_row = data.frame(
+      label        = lbl,
+      split        = split,
+      is_first     = (i == 1),
+      gamma_cs     = rev_att_fe_comp_cfe_res$gamma_cs[[lbl]],
+      se_gamma_cs  = rev_att_fe_comp_cfe_res$se_cs[[lbl]],
+      p_gamma_cs   = if (i == 1) rev_att_fe_comp_cfe_res$p_cs  else NA_real_,
+      gamma_gfe    = rev_att_fe_comp_cfe_res$gamma_gfe[[lbl]],
+      se_gamma_gfe = rev_att_fe_comp_cfe_res$se_gfe[[lbl]],
+      p_gamma_gfe  = if (i == 1) rev_att_fe_comp_cfe_res$p_gfe else NA_real_,
+      gamma_ife    = rev_att_fe_comp_cfe_res$gamma_ife[[lbl]],
+      se_gamma_ife = rev_att_fe_comp_cfe_res$se_ife[[lbl]],
+      p_gamma_ife  = if (i == 1) rev_att_fe_comp_cfe_res$p_ife else NA_real_,
+      n            = rev_att_fe_comp_cfe_res$n[[lbl]],
+      individuals  = rev_att_fe_comp_cfe_res$individuals[[lbl]],
+      stringsAsFactors = FALSE
+    )
+    rev_att_fe_comp_cfe = rbind(rev_att_fe_comp_cfe, new_row)
+  }
+
+
   #### self assessed attention ####
   self_rep_att_res <- conduct_self_rep_att(split, split_labels, data = df_for_split)
   for (lbl in split_labels) {
@@ -722,6 +759,13 @@ make_self_rep_att_tex_table(
 make_rev_att_fe_comp_tex_table(
   rev_att_fe_comp,
   file = file.path(base_output_path, "fe_comparison.tex")
+)
+
+make_rev_att_fe_comp_tex_table(
+  rev_att_fe_comp_cfe,
+  caption = "Revealed Attention: Fixed Effects Comparison, Controlling for Country Fixed Effects",
+  label   = "fe_comparison_cfe",
+  file    = file.path(base_output_path, "fe_comparison_cfe.tex")
 )
 
 make_dropped_bins_tex_table(

@@ -321,6 +321,163 @@ conduct_rev_att_fe_comp <- function(split, split_labels, data = NULL) {
 }
 
 
+conduct_rev_att_fe_comp_cfe <- function(split, split_labels, data = NULL) {
+
+  N      <- length(split_labels)
+  splits <- seq_along(split_labels)
+
+
+  ##### Helper: joint Wald chi-squared test #####
+
+  wald_test <- function(H_fun, beta, V) {
+    J     <- jacobian(H_fun, beta)
+    if (is.null(dim(J))) J <- matrix(J, nrow = 1)
+    cov_H <- J %*% V %*% t(J)
+    H_val <- H_fun(beta)
+    W     <- as.numeric(t(H_val) %*% solve(cov_H) %*% H_val)
+    pchisq(W, df = length(H_val), lower.tail = FALSE)
+  }
+
+
+  ##### Mutate interaction variables #####
+
+  df_split <- data
+
+  for (i in splits) {
+    lbl <- split_labels[i]
+
+    df_split <- df_split %>% mutate(
+      !!paste0("d_", lbl)               := ifelse(!!sym(paste0(split, "_var")) == i, 1, 0),
+      !!paste0("lag_exp_infl_", lbl)    := lag_exp_infl    * !!sym(paste0("d_", lbl)),
+      !!paste0("FE_tm1_", lbl)          := FE_tm1          * !!sym(paste0("d_", lbl)),
+      !!paste0("lag_exp_infl_dm_", lbl) := lag_exp_infl_dm * !!sym(paste0("d_", lbl)),
+      !!paste0("FE_tm1_dm_", lbl)       := FE_tm1_dm       * !!sym(paste0("d_", lbl))
+    )
+  }
+
+
+  ##### Filter to common support #####
+
+  df_est <- df_split %>% filter(!is.na(wb_wgt))
+
+
+  ##### Observation counts #####
+
+  n_obs <- setNames(
+    sapply(split_labels, function(lbl) sum(df_est[[paste0("d_", lbl)]])),
+    split_labels
+  )
+  n_ind <- setNames(
+    sapply(split_labels, function(lbl) length(unique(df_est$a0010[df_est[[paste0("d_", lbl)]] == 1]))),
+    split_labels
+  )
+
+
+  ##### Country info #####
+
+  # Sorted so reference country (first alphabetically) is stable across splits.
+  all_countries     <- sort(unique(df_est$a0020))
+  K                 <- length(all_countries)
+  non_ref_countries <- all_countries[-1]
+
+  # K-1 explicit country dummies needed for the GFE model (see below).
+  for (ctry in non_ref_countries) {
+    df_est[[paste0("ctry_", ctry)]] <- as.integer(df_est$a0020 == ctry)
+  }
+
+
+  ##### Cross-section + country FE #####
+  # ~ 0 + factor(a0020) replaces the single intercept with K country intercepts.
+  # No collinearity: the group interaction terms do not individually sum to a constant.
+
+  terms_cs <- unlist(lapply(split_labels, function(lbl)
+    c(paste0("`lag_exp_infl_", lbl, "`"),
+      paste0("`FE_tm1_", lbl, "`"))))
+
+  m_cs    <- lm(as.formula(paste("exp_infl ~ 0 + factor(a0020) +", paste(terms_cs, collapse = " + "))),
+                data = df_est, weights = wb_wgt)
+  beta_cs <- m_cs$coefficients
+  V_cs    <- vcovCL(m_cs, cluster = ~ a0010)
+
+  # Country dummies at positions 1..K; for group i: lag at K+2i-1, FE at K+2i
+  gamma_cs <- setNames(numeric(N), split_labels)
+  se_cs    <- setNames(numeric(N), split_labels)
+  for (i in 1:N) {
+    lag_pos <- K + 2*i - 1; FE_pos <- K + 2*i
+    gamma_cs[i] <- beta_cs[FE_pos] / beta_cs[lag_pos]
+    se_cs[i]    <- deltamethod(as.formula(paste0("~ x", FE_pos, " / x", lag_pos)), beta_cs, V_cs)
+  }
+
+  H_fun_cs <- function(b) sapply(2:N, function(i) b[K+2*i] / b[K+2*i-1] - b[K+2] / b[K+1])
+  p_cs <- wald_test(H_fun_cs, beta_cs, V_cs)
+
+
+  ##### Group FE + country FE #####
+  # Group dummies d_lbl1..d_lblN collectively sum to 1, as do all K country dummies,
+  # so only K-1 country dummies can be added without perfect collinearity.
+  # The reference country (alphabetically first) is absorbed into the group intercepts.
+
+  country_terms_gfe <- paste0("`ctry_", non_ref_countries, "`")
+
+  terms_gfe <- unlist(lapply(split_labels, function(lbl)
+    c(paste0("`d_", lbl, "`"),
+      paste0("`lag_exp_infl_", lbl, "`"),
+      paste0("`FE_tm1_", lbl, "`"))))
+
+  m_gfe    <- lm(as.formula(paste("exp_infl ~ 0 +",
+                                  paste(c(terms_gfe, country_terms_gfe), collapse = " + "))),
+                 data = df_est, weights = wb_wgt)
+  beta_gfe <- m_gfe$coefficients
+  V_gfe    <- vcovCL(m_gfe, cluster = ~ a0010)
+
+  # Group terms at positions 1..3N (interleaved d, lag, FE per group);
+  # country dummies appended after, so group positions are unchanged.
+  gamma_gfe <- setNames(numeric(N), split_labels)
+  se_gfe    <- setNames(numeric(N), split_labels)
+  for (i in 1:N) {
+    lag_pos <- 3*i - 1; FE_pos <- 3*i
+    gamma_gfe[i] <- beta_gfe[FE_pos] / beta_gfe[lag_pos]
+    se_gfe[i]    <- deltamethod(as.formula(paste0("~ x", FE_pos, " / x", lag_pos)), beta_gfe, V_gfe)
+  }
+
+  H_fun_gfe <- function(b) sapply(2:N, function(i) b[3*i] / b[3*i-1] - b[3] / b[2])
+  p_gfe <- wald_test(H_fun_gfe, beta_gfe, V_gfe)
+
+
+  ##### Individual FE (unchanged — individual intercepts already absorb country effects) #####
+
+  terms_ife <- unlist(lapply(split_labels, function(lbl)
+    c(paste0("`lag_exp_infl_dm_", lbl, "`"),
+      paste0("`FE_tm1_dm_", lbl, "`"))))
+
+  m_ife    <- lm(as.formula(paste("exp_infl_dm ~ 0 +", paste(terms_ife, collapse = " + "))),
+                 data = df_est, weights = wb_wgt)
+  beta_ife <- m_ife$coefficients
+  V_ife    <- vcovCL(m_ife, cluster = ~ a0010)
+
+  gamma_ife <- setNames(numeric(N), split_labels)
+  se_ife    <- setNames(numeric(N), split_labels)
+  for (i in 1:N) {
+    lag_pos <- 2*i - 1; FE_pos <- 2*i
+    gamma_ife[i] <- beta_ife[FE_pos] / beta_ife[lag_pos]
+    se_ife[i]    <- deltamethod(as.formula(paste0("~ x", FE_pos, " / x", lag_pos)), beta_ife, V_ife)
+  }
+
+  H_fun_ife <- function(b) sapply(2:N, function(i) b[2*i] / b[2*i-1] - b[2] / b[1])
+  p_ife <- wald_test(H_fun_ife, beta_ife, V_ife)
+
+
+  ##### Return #####
+
+  list(
+    gamma_cs  = gamma_cs,  se_cs  = se_cs,  p_cs  = p_cs,
+    gamma_gfe = gamma_gfe, se_gfe = se_gfe, p_gfe = p_gfe,
+    gamma_ife = gamma_ife, se_ife = se_ife, p_ife = p_ife,
+    n = n_obs, individuals = n_ind
+  )
+}
+
+
 conduct_self_rep_att <- function(split, split_labels, data = NULL) {
   
   N         <- length(split_labels)
@@ -582,7 +739,7 @@ conduct_rolling_window <- function(data, output_path, window_size = 3, min_obs_s
                 fill = "#006FB4", alpha = 0.2) +
     geom_line(aes(y = gamma), color = "#006FB4", linewidth = 0.8) +
     scale_x_continuous(breaks = seq(min(results$window_lo), max(results$window_lo), by = 2)) +
-    coord_cartesian(ylim = c(-0.5, 1.5)) +
+    coord_cartesian(ylim = c(0, 1.5)) +
     labs(
       x = paste0(" complete obs window (width = ", window_size, ")"),
       y = "attention estimate"
@@ -627,4 +784,63 @@ plot_obs_per_wave <- function(df, output_path) {
 
   ggsave(file.path(output_path, "obs_per_wave.png"), plot = p, device = "png",
          width = 7, height = 4, dpi = 300)
+}
+
+
+plot_tenure_effects <- function(df, output_path) {
+  # Replicate Gautier & Montornès (2025) Fig. 2 (blue line: 1-year expectations).
+  # Their estimator: regress exp_infl_1y_pf on tenure dummies + wave×country FEs.
+  # The wave×country FEs (λ_t × μ_c) remove the inflation cycle so that the tenure
+  # coefficients capture pure panel-conditioning rather than calendar-time variation.
+  # Plotting raw means instead would confound the two because expectations peaked in
+  # 2022 and people at high tenures cluster in different calendar periods than people
+  # at tenure 1.
+
+  tenure_df <- df %>%
+    arrange(a0010, a0030) %>%
+    group_by(a0010) %>%
+    mutate(tenure = row_number()) %>%
+    ungroup() %>%
+    filter(!is.na(exp_infl_1y_pf)) %>%
+    mutate(
+      tenure_f     = factor(tenure),
+      wave_country = factor(paste(a0030, a0020, sep = "_"))
+    )
+
+  m        <- lm(exp_infl_1y_pf ~ tenure_f + wave_country, data = tenure_df)
+  coef_all <- coef(m)
+  se_all   <- sqrt(diag(vcov(m)))
+
+  idx <- grepl("^tenure_f", names(coef_all))
+
+  plot_df <- data.frame(
+    tenure   = c(1L, as.integer(sub("tenure_f", "", names(coef_all)[idx]))),
+    estimate = c(0,  unname(coef_all[idx])),
+    se       = c(0,  unname(se_all[idx]))
+  ) %>% arrange(tenure)
+
+  p <- ggplot(plot_df %>% filter(tenure <= 24), aes(x = tenure, y = estimate)) +
+    geom_hline(yintercept = 0, linetype = "dashed", colour = "#707070") +
+    geom_ribbon(aes(ymin = estimate - 1.96 * se, ymax = estimate + 1.96 * se),
+                fill = "#006FB4", alpha = 0.15) +
+    geom_line(colour = "#006FB4", linewidth = 0.8) +
+    scale_x_continuous(limits = c(1, 24), breaks = c(1, 6, 12, 18, 24)) +
+    labs(
+      x = "tenure",
+      y = "abs-% deviation to first wave"
+    ) +
+    theme_minimal(base_family = "LM Roman") +
+    theme(
+      axis.title = element_text(size = 14),
+      axis.text  = element_text(size = 12)
+    )
+
+  ggsave(
+    filename = file.path(output_path, "tenure_effects.png"),
+    plot     = p,
+    device   = "png",
+    width    = 7,
+    height   = 4,
+    dpi      = 300
+  )
 }

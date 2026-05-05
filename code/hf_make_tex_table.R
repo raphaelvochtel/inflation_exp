@@ -362,7 +362,10 @@ make_dropped_bins_tex_table <- function(dropped_bins_list, file = NULL) {
 }
 
 
-make_rev_att_fe_comp_tex_table <- function(rev_att_fe_comp, digits_coef = 3, file = NULL) {
+make_rev_att_fe_comp_tex_table <- function(rev_att_fe_comp, digits_coef = 3,
+                                            caption = "Revealed Attention: Fixed Effects Comparison",
+                                            label   = "fe_comparison",
+                                            file    = NULL) {
 
   make_coef <- function(beta, se) {
     if (is.na(beta) || is.na(se)) return("")
@@ -405,10 +408,10 @@ make_rev_att_fe_comp_tex_table <- function(rev_att_fe_comp, digits_coef = 3, fil
   k <- kableExtra::kbl(
     tab,
     format    = "latex",
-    label     = "fe_comparison",
+    label     = label,
     booktabs  = TRUE,
     escape    = FALSE,
-    caption   = "Revealed Attention: Fixed Effects Comparison",
+    caption   = caption,
     linesep   = c("", "", "", "", ""),
     col.names = c(
       "$\\gamma$", "p: all equal",
