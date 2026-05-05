@@ -1,6 +1,6 @@
 \section{Results}\label{sec:results}
 \subsection{Revealed Inflation Attention}\label{sec:results_revealed_attention}
-The baseline and bias-corrected $\gamma$-estimates for each split are reported in Table \ref{tab:baseline_estimation_results}. Besides the estimates themselves, the table also includes for each split the p-values on two tests. The first test is on equality of $\gamma^{g}$ across that split's groups. The null is $\gamma^{g_1}=\gamma^{g_2}=...= \gamma^{g_G}$. Even if some pairwise differences might be statistically and economically significant, this is often not enough to reject the combined null of equal attention across all groups.
+The baseline and bias-corrected $\gamma$-estimates are reported separately for each split in Table \ref{tab:baseline_estimation_results}. Besides the estimates themselves, the table also includes for each split the p-values on two tests. The first test is on equality of $\gamma^{g}$ across that split's groups. The null is $\gamma^{g_1}=\gamma^{g_2}=...= \gamma^{g_G}$. Even if some pairwise differences might be statistically and economically significant, this is often not enough to reject the combined null of equal attention across all groups.
 
 The second test is on linear trends and is conducted for splits with an inherent ordering, namely age, income and education. It tests whether attention is increasing or decreasing along that order, formally estimated by
 \begin{equation*}
@@ -10,7 +10,7 @@ with weights $w_g=\widehat{SE}(\hat\gamma^g)^{-2}$. The null is $\beta=0$. All r
 
 \afterpage{%
 \clearpage
-  \input{../output/revealed_attention.tex}
+  \input{../output/min_obs_15/revealed_attention.tex}
 \clearpage
 }
 
@@ -24,7 +24,7 @@ As I put somewhat of an emphasize of relying only on within-individual variation
 
 \afterpage{%
 \clearpage
-  \input{../output/fe_comparison.tex}
+  \input{../output/min_obs_15/fe_comparison.tex}
 \clearpage
 }
 
@@ -41,7 +41,7 @@ So far we have seen how reavealed attention, measured by repeated inflation expe
 
 \afterpage{%
 \clearpage
-  \input{../output/self_reported_attention.tex}
+  \input{../output/min_obs_15/self_reported_attention.tex}
 \clearpage
 }
 

@@ -693,18 +693,29 @@ conduct_rev_att_tenure <- function(split, split_labels, data, struct_params = NU
 }
 
 
-conduct_rolling_window <- function(data, output_path, window_size = 3, min_obs_start = 6, max_obs = 24) {
+conduct_rolling_window <- function(data, output_path) {
+
+  bins <- list(
+    c(6,  8),
+    c(9,  11),
+    c(12, 14),
+    c(15, 17),
+    c(18, 20),
+    c(21, Inf)
+  )
+  bin_labels <- c("6-8", "9-11", "12-14", "15-17", "18-20", "21+")
 
   results <- data.frame(
-    window_lo = integer(),
+    bin_label = character(),
     gamma     = numeric(),
     se_gamma  = numeric(),
     n_obs     = integer(),
     n_ind     = integer()
   )
 
-  for (lo in min_obs_start:(max_obs - window_size + 1)) {
-    hi <- lo + window_size - 1
+  for (i in seq_along(bins)) {
+    lo <- bins[[i]][1]
+    hi <- bins[[i]][2]
 
     df_iter <- data %>%
       group_by(a0010) %>%
@@ -725,7 +736,7 @@ conduct_rolling_window <- function(data, output_path, window_size = 3, min_obs_s
     beta <- coef(m)
 
     results <- rbind(results, data.frame(
-      window_lo = lo,
+      bin_label = bin_labels[i],
       gamma     = as.numeric(beta["FE_tm1_dm"] / beta["lag_exp_infl_dm"]),
       se_gamma  = as.numeric(deltamethod(~x2/x1, beta, V)),
       n_obs     = nrow(df_iter),
@@ -733,16 +744,17 @@ conduct_rolling_window <- function(data, output_path, window_size = 3, min_obs_s
     ))
   }
 
+  results$bin_label <- factor(results$bin_label, levels = bin_labels)
+
   p <- results %>%
-    ggplot(aes(x = window_lo)) +
-    geom_ribbon(aes(ymin = gamma - 1.96 * se_gamma, ymax = gamma + 1.96 * se_gamma),
-                fill = "#006FB4", alpha = 0.2) +
-    geom_line(aes(y = gamma), color = "#006FB4", linewidth = 0.8) +
-    scale_x_continuous(breaks = seq(min(results$window_lo), max(results$window_lo), by = 2)) +
+    ggplot(aes(x = bin_label, y = gamma)) +
+    geom_errorbar(aes(ymin = gamma - 1.96 * se_gamma, ymax = gamma + 1.96 * se_gamma),
+                  width = 0.2, color = "#006FB4", linewidth = 0.7) +
+    geom_point(color = "#006FB4", size = 2.5) +
     coord_cartesian(ylim = c(0, 1.5)) +
     labs(
-      x = paste0(" complete obs window (width = ", window_size, ")"),
-      y = "attention estimate"
+      x = "complete obs window",
+      y = "attention"
     ) +
     theme_minimal(base_family = "LM Roman") +
     theme(
@@ -784,63 +796,4 @@ plot_obs_per_wave <- function(df, output_path) {
 
   ggsave(file.path(output_path, "obs_per_wave.png"), plot = p, device = "png",
          width = 7, height = 4, dpi = 300)
-}
-
-
-plot_tenure_effects <- function(df, output_path) {
-  # Replicate Gautier & Montornès (2025) Fig. 2 (blue line: 1-year expectations).
-  # Their estimator: regress exp_infl_1y_pf on tenure dummies + wave×country FEs.
-  # The wave×country FEs (λ_t × μ_c) remove the inflation cycle so that the tenure
-  # coefficients capture pure panel-conditioning rather than calendar-time variation.
-  # Plotting raw means instead would confound the two because expectations peaked in
-  # 2022 and people at high tenures cluster in different calendar periods than people
-  # at tenure 1.
-
-  tenure_df <- df %>%
-    arrange(a0010, a0030) %>%
-    group_by(a0010) %>%
-    mutate(tenure = row_number()) %>%
-    ungroup() %>%
-    filter(!is.na(exp_infl_1y_pf)) %>%
-    mutate(
-      tenure_f     = factor(tenure),
-      wave_country = factor(paste(a0030, a0020, sep = "_"))
-    )
-
-  m        <- lm(exp_infl_1y_pf ~ tenure_f + wave_country, data = tenure_df)
-  coef_all <- coef(m)
-  se_all   <- sqrt(diag(vcov(m)))
-
-  idx <- grepl("^tenure_f", names(coef_all))
-
-  plot_df <- data.frame(
-    tenure   = c(1L, as.integer(sub("tenure_f", "", names(coef_all)[idx]))),
-    estimate = c(0,  unname(coef_all[idx])),
-    se       = c(0,  unname(se_all[idx]))
-  ) %>% arrange(tenure)
-
-  p <- ggplot(plot_df %>% filter(tenure <= 24), aes(x = tenure, y = estimate)) +
-    geom_hline(yintercept = 0, linetype = "dashed", colour = "#707070") +
-    geom_ribbon(aes(ymin = estimate - 1.96 * se, ymax = estimate + 1.96 * se),
-                fill = "#006FB4", alpha = 0.15) +
-    geom_line(colour = "#006FB4", linewidth = 0.8) +
-    scale_x_continuous(limits = c(1, 24), breaks = c(1, 6, 12, 18, 24)) +
-    labs(
-      x = "tenure",
-      y = "abs-% deviation to first wave"
-    ) +
-    theme_minimal(base_family = "LM Roman") +
-    theme(
-      axis.title = element_text(size = 14),
-      axis.text  = element_text(size = 12)
-    )
-
-  ggsave(
-    filename = file.path(output_path, "tenure_effects.png"),
-    plot     = p,
-    device   = "png",
-    width    = 7,
-    height   = 4,
-    dpi      = 300
-  )
 }
