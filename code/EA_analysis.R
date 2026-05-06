@@ -46,6 +46,35 @@ df_udf <- core %>%
     contains("round_to")
   )
 
+indiv_rounding <- df_udf %>%
+  group_by(a0010) %>%
+  summarise(
+    indiv_p_0_5  = mean(round_to_0_5,  na.rm = TRUE),
+    indiv_p_1    = mean(round_to_1,    na.rm = TRUE),
+    indiv_p_2    = mean(round_to_2,    na.rm = TRUE),
+    indiv_p_2_5  = mean(round_to_2_5,  na.rm = TRUE),
+    indiv_p_5    = mean(round_to_5,    na.rm = TRUE),
+    indiv_p_10   = mean(round_to_10,   na.rm = TRUE),
+    indiv_p_20   = mean(round_to_20,   na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    corr_0_5 = indiv_p_0_5 - indiv_p_1   - indiv_p_2_5 + indiv_p_5,
+    corr_1   = indiv_p_1   - indiv_p_2   - indiv_p_5   + indiv_p_10,
+    corr_2   = indiv_p_2   - indiv_p_10,
+    corr_2_5 = indiv_p_2_5 - indiv_p_5,
+    corr_5   = indiv_p_5   - indiv_p_10,
+    corr_10  = indiv_p_10  - indiv_p_20,
+    corr_20  = indiv_p_20,
+    hat_sigma_xi_sq = corr_0_5 * (bring_to_qoq(0.5)^2/12) +
+                      corr_1   * (bring_to_qoq(1)^2/12) +
+                      corr_2   * (bring_to_qoq(2)^2/12) +
+                      corr_2_5 * (bring_to_qoq(2.5)^2/12) +
+                      corr_5   * (bring_to_qoq(5)^2/12) +
+                      corr_10  * (bring_to_qoq(10)^2/12) +
+                      corr_20  * (bring_to_qoq(20)^2/12)
+  )
+
 # group assignment for quintile and age based on which it belonged to the most
 df_udf <- df_udf %>%
   group_by(a0010) %>%
@@ -130,20 +159,20 @@ df <- df_udf %>%
   left_join(top_cb, by = c("a0010", "a0030")) %>%
   left_join(cpi_data, by = c("a0020", "a0030"))
 
-rm(df_udf, top_cb, rec_backg)
-
 # Collapse categories
 df <- df %>%
   mutate(
     age_var = factor(
       ifelse(as.integer(age_var) == 4L, 3L, as.integer(age_var)), # age: 71+ (code 4) → 50+ (code 3)
       levels = 1:3
-      ),
+    ),
     educ_var = ifelse(
       educ_var == 2L, 1L,          # education: higher secondary (code 2) → secondary education (code 1),
       ifelse(educ_var == 3L, 2L,   # recode higher education from 3 → 2 to keep codes sequential
              educ_var))
-    )
+  )
+
+rm(df_udf, top_cb, rec_backg)
 
 
 #### Prepare Data for Analysis ####
@@ -187,11 +216,11 @@ df <- df[non_NA,]
 plot_panel_depth(core, df, base_output_path)
 
 # Attention for different complete obs groups
-conduct_rolling_window(df, output_path = base_output_path)
+att_by_compl_obs_group(df, output_path = base_output_path)
 
 df_pre_filter <- df
 
-for (min_obs_loop in c(15, 12, 21)) {
+for (min_obs_loop in c(15)) { # c(12, 15, 18, 21)
   is_base          <- min_obs_loop == min_obs_fe
   loop_output_path <- {
     p <- file.path(base_output_path, paste0("min_obs_", min_obs_loop))
@@ -303,20 +332,6 @@ for (min_obs_loop in c(15, 12, 21)) {
   
   #### Population-level estimate (no split, no weighting) ####
   {
-    pop_r_ind <- df %>%
-      group_by(a0010) %>%
-      summarise(
-        p_0_5 = mean(round_to_0_5, na.rm = TRUE),
-        p_1   = mean(round_to_1,   na.rm = TRUE),
-        p_2   = mean(round_to_2,   na.rm = TRUE),
-        p_2_5 = mean(round_to_2_5, na.rm = TRUE),
-        p_5   = mean(round_to_5,   na.rm = TRUE),
-        p_10  = mean(round_to_10,  na.rm = TRUE),
-        p_20  = mean(round_to_20,  na.rm = TRUE),
-        .groups = "drop"
-      )
-    pop_r <- colMeans(pop_r_ind[, -1], na.rm = TRUE)
-  
     pop_mom <- df %>%
       distinct(a0010, sigma_tilde_pi_sq, sigma_tilde_fe_sq, cov_tilde_pi_tilde_fe, Delta) %>%
       summarise(
@@ -325,22 +340,13 @@ for (min_obs_loop in c(15, 12, 21)) {
         cov_tilde_pi_tilde_fe = mean(cov_tilde_pi_tilde_fe, na.rm = TRUE),
         Delta                 = mean(Delta,                  na.rm = TRUE)
       )
-  
-    pop_corr_0_5 <- pop_r["p_0_5"] - pop_r["p_1"]   - pop_r["p_2_5"] + pop_r["p_5"]
-    pop_corr_1   <- pop_r["p_1"]   - pop_r["p_2"]   - pop_r["p_5"]   + pop_r["p_10"]
-    pop_corr_2   <- pop_r["p_2"]   - pop_r["p_10"]
-    pop_corr_2_5 <- pop_r["p_2_5"] - pop_r["p_5"]
-    pop_corr_5   <- pop_r["p_5"]   - pop_r["p_10"]
-    pop_corr_10  <- pop_r["p_10"]  - pop_r["p_20"]
-    pop_corr_20  <- pop_r["p_20"]
-  
-    pop_hat_xi_sq <- pop_corr_0_5 * (bring_to_qoq(0.5)^2 / 12) +
-                     pop_corr_1   * (bring_to_qoq(1)^2   / 12) +
-                     pop_corr_2   * (bring_to_qoq(2)^2   / 12) +
-                     pop_corr_2_5 * (bring_to_qoq(2.5)^2 / 12) +
-                     pop_corr_5   * (bring_to_qoq(5)^2   / 12) +
-                     pop_corr_10  * (bring_to_qoq(10)^2  / 12) +
-                     pop_corr_20  * (bring_to_qoq(20)^2  / 12)
+
+    pop_hat_xi_sq <- df %>%
+      distinct(a0010) %>%
+      left_join(select(indiv_rounding, a0010, hat_sigma_xi_sq), by = "a0010") %>%
+      summarise(hat_sigma_xi_sq = mean(hat_sigma_xi_sq, na.rm = TRUE)) %>%
+      pull(hat_sigma_xi_sq)
+
     pop_hat_pi_sq <- pop_mom$sigma_tilde_pi_sq     - pop_hat_xi_sq
     pop_hat_fe_sq <- pop_mom$sigma_tilde_fe_sq     - pop_hat_xi_sq
     pop_hat_c     <- pop_mom$cov_tilde_pi_tilde_fe + pop_hat_xi_sq
@@ -406,21 +412,17 @@ for (min_obs_loop in c(15, 12, 21)) {
       stringsAsFactors = FALSE
     ))
   
-    rm(pop_r_ind, pop_r, pop_mom,
-       pop_corr_0_5, pop_corr_1, pop_corr_2, pop_corr_2_5,
-       pop_corr_5, pop_corr_10, pop_corr_20,
+    rm(pop_mom,
        pop_hat_xi_sq, pop_hat_pi_sq, pop_hat_fe_sq, pop_hat_c,
        a_pop, b_pop, m_pop, beta_pop, V_pop,
        gamma_pop, se_gamma_pop, gamma_true_pop, se_true_pop,
        m_cs_pop, beta_cs_pop, V_cs_pop, gamma_cs_pop, se_cs_pop)
   }
-  
-  
+
   for (split in splits){
-    split_labels <- unname(all_var_labels[[split_var]])
-  
     #### Within-bin weights (ceteris paribus reweighting) ####
     split_var <- paste0(split, "_var")
+    split_labels <- unname(all_var_labels[[split_var]])
     cov_vars  <- setdiff(c("gender_var", "age_var", "quint_var", "educ_var"), split_var)
   
     df_wb_ind <- df %>%
@@ -509,56 +511,45 @@ for (min_obs_loop in c(15, 12, 21)) {
     rounding_by_group <- df_for_split %>%
       filter(!is.na(wb_wgt)) %>%
       group_by(a0010, !!sym(paste0(split, "_var"))) %>%
+      summarise(wb_wgt = first(wb_wgt), .groups = "drop") %>%
+      left_join(select(indiv_rounding, a0010, corr_0_5, corr_1, corr_2, corr_2_5,
+                       corr_5, corr_10, corr_20, hat_sigma_xi_sq), by = "a0010") %>%
+      group_by(!!sym(paste0(split, "_var"))) %>%
       summarise(
-        indiv_p_0_5  = mean(round_to_0_5,  na.rm = TRUE),
-        indiv_p_1    = mean(round_to_1,    na.rm = TRUE),
-        indiv_p_2    = mean(round_to_2,    na.rm = TRUE),
-        indiv_p_2_5  = mean(round_to_2_5,  na.rm = TRUE),
-        indiv_p_5    = mean(round_to_5,    na.rm = TRUE),
-        indiv_p_10   = mean(round_to_10,   na.rm = TRUE),
-        indiv_p_20   = mean(round_to_20,   na.rm = TRUE),
-        wb_wgt       = first(wb_wgt),
+        corr_0_5        = weighted.mean(corr_0_5,        w = wb_wgt, na.rm = TRUE),
+        corr_1          = weighted.mean(corr_1,          w = wb_wgt, na.rm = TRUE),
+        corr_2          = weighted.mean(corr_2,          w = wb_wgt, na.rm = TRUE),
+        corr_2_5        = weighted.mean(corr_2_5,        w = wb_wgt, na.rm = TRUE),
+        corr_5          = weighted.mean(corr_5,          w = wb_wgt, na.rm = TRUE),
+        corr_10         = weighted.mean(corr_10,         w = wb_wgt, na.rm = TRUE),
+        corr_20         = weighted.mean(corr_20,         w = wb_wgt, na.rm = TRUE),
+        hat_sigma_xi_sq = weighted.mean(hat_sigma_xi_sq, w = wb_wgt, na.rm = TRUE),
+        .groups = "drop"
+      )
+  
+    summary_table <- df_for_split %>%
+      filter(!is.na(wb_wgt)) %>%
+      group_by(a0010, !!sym(paste0(split, "_var"))) %>%
+      summarise(
+        sigma_tilde_pi_sq     = first(sigma_tilde_pi_sq),
+        sigma_tilde_fe_sq     = first(sigma_tilde_fe_sq),
+        cov_tilde_pi_tilde_fe = first(cov_tilde_pi_tilde_fe),
+        Delta                 = first(Delta),
+        wb_wgt                = first(wb_wgt),
         .groups = "drop"
       ) %>%
       group_by(!!sym(paste0(split, "_var"))) %>%
       summarise(
-        round_to_0_5 = weighted.mean(indiv_p_0_5, w = wb_wgt, na.rm = TRUE),
-        round_to_1   = weighted.mean(indiv_p_1,   w = wb_wgt, na.rm = TRUE),
-        round_to_2   = weighted.mean(indiv_p_2,   w = wb_wgt, na.rm = TRUE),
-        round_to_2_5 = weighted.mean(indiv_p_2_5, w = wb_wgt, na.rm = TRUE),
-        round_to_5   = weighted.mean(indiv_p_5,   w = wb_wgt, na.rm = TRUE),
-        round_to_10  = weighted.mean(indiv_p_10,  w = wb_wgt, na.rm = TRUE),
-        round_to_20  = weighted.mean(indiv_p_20,  w = wb_wgt, na.rm = TRUE),
-        .groups = "drop"
-      )
-  
-    summary_table <- df %>%
-      group_by(!!sym(paste0(split, "_var"))) %>%
-      summarise(
-        sigma_tilde_pi_sq     = mean(sigma_tilde_pi_sq, na.rm = TRUE),
-        sigma_tilde_fe_sq     = mean(sigma_tilde_fe_sq, na.rm = TRUE),
-        cov_tilde_pi_tilde_fe = mean(cov_tilde_pi_tilde_fe, na.rm = TRUE),
-        Delta                 = mean(Delta, na.rm = TRUE),
+        sigma_tilde_pi_sq     = weighted.mean(sigma_tilde_pi_sq,     w = wb_wgt, na.rm = TRUE),
+        sigma_tilde_fe_sq     = weighted.mean(sigma_tilde_fe_sq,     w = wb_wgt, na.rm = TRUE),
+        cov_tilde_pi_tilde_fe = weighted.mean(cov_tilde_pi_tilde_fe, w = wb_wgt, na.rm = TRUE),
+        Delta                 = weighted.mean(Delta,                 w = wb_wgt, na.rm = TRUE),
         empty_col             = NA,
         .groups = "drop"
       ) %>%
       left_join(rounding_by_group, by = paste0(split, "_var")) %>%
       mutate(
-        empty_col2  = NA_real_,
-        corr_0_5    = round_to_0_5 - round_to_1 - round_to_2_5 + round_to_5,
-        corr_1      = round_to_1   - round_to_2  - round_to_5   + round_to_10,
-        corr_2      = round_to_2   - round_to_10,
-        corr_2_5    = round_to_2_5 - round_to_5,
-        corr_5      = round_to_5   - round_to_10,
-        corr_10     = round_to_10  - round_to_20,
-        corr_20     = round_to_20,
-        hat_sigma_xi_sq = corr_0_5 * (bring_to_qoq(0.5)^2/12) +
-                          corr_1   * (bring_to_qoq(1)^2/12) +
-                          corr_2   * (bring_to_qoq(2)^2/12) +
-                          corr_2_5 * (bring_to_qoq(2.5)^2/12) +
-                          corr_5   * (bring_to_qoq(5)^2/12) +
-                          corr_10  * (bring_to_qoq(10)^2/12) +
-                          corr_20  * (bring_to_qoq(20)^2/12),
+        empty_col2      = NA_real_,
         hat_sigma_pi_sq = sigma_tilde_pi_sq - hat_sigma_xi_sq,
         hat_sigma_fe_sq = sigma_tilde_fe_sq - hat_sigma_xi_sq,
         hat_c           = cov_tilde_pi_tilde_fe + hat_sigma_xi_sq

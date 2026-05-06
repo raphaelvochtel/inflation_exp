@@ -80,9 +80,10 @@ c - \sigma_\xi^2 & \sigma_{FE}^2 + \sigma_\xi^2
 \end{bmatrix}
 \end{equation}
 where I use notation-wise
-\begin{equation}
-    \sigma_\pi^2:=\Var(\pi^*_{i,t-1|t-3}), \qquad \sigma_{FE}^2:=\Var(FE^*_{i,t-1}), \qquad c:=\Cov(\pi^*_{i,t-1|t-3}, FE^*_{i,t-1}),\nonumber
-\end{equation}
+\begin{align*}
+    \sigma_\pi^2:=\Var(\pi^*_{i,t-1|t-3}), \qquad& \sigma_{FE}^2:=\Var(FE^*_{i,t-1}), \qquad \sigma_{\xi}^2:=\Var(\xi_{i,t-3}),\\
+    &c:=\Cov(\pi^*_{i,t-1|t-3}, FE^*_{i,t-1}),
+\end{align*}
 for the \emph{true within-individual} (co-) variances. Table \ref{tab:descriptive_stats_for_estimation} dispalys the empirical counterparts of the entries of $\tilde\Sigma_{XX}$. For further simplification let me also define
 %The sign of the off-diagonal elements depends therefore on how well individuals truly "predict" the later realized quarter-on-quarter inflation, how much within variance true inflation expectations exhibit and how noisy the survey answers are.
 % Also, $c:=\Cov(\pi^*_{i,t-1|t-3}, FE^*_{i,t-1})=\Cov(\pi^*_{i,t-1|t-3}, \pi_{i,t-1}) - \sigma_\pi^2$ where $\Cov(\pi^*_{i,t-1|t-3}, \pi_{i,t-1})$ is the within-individual covariance between the inflation expectation and realized inflation.
@@ -94,10 +95,10 @@ for the \emph{true within-individual} (co-) variances. Table \ref{tab:descriptiv
 %As the regressors are not perfectly collinear, $\tilde\Sigma_{XX}$ is positive-definite and thus $\Delta>0$. Moreover, $\gamma=\frac{\beta_2}{\beta_1}<1\iff\beta_1>\beta_2$ and thus $\mu>0$.
 
 With this one can derive the bias for the base estimates to be
-\begin{align}
-    \plim(\hat\beta_1) - \beta_1 &= - \mu \cdot(\sigma^2_{FE} + c) < 0 \nonumber\\
-    \plim(\hat\beta_2) - \beta_2 &= \mu\cdot (\sigma^2_\pi + c) > 0, \nonumber
-\end{align}
+\begin{align*}
+    \plim(\hat\beta_1) - \beta_1 &= - \mu \cdot(\sigma^2_{FE} + c) < 0 \\
+    \plim(\hat\beta_2) - \beta_2 &= \mu\cdot (\sigma^2_\pi + c) > 0,
+\end{align*}
 where signs rely on the relatively harmless true-parameter assumptions (i) $c\ge -\sigma_\pi^2$,\footnote{This condition is equivalent to $\Cov(\pi^*_{i,t-1|t-3}, \pi_{i,t-1})>0$, so that households' forecasts are not negatively correlated with realized inflation.} (ii) $c\ge -\sigma_{FE}^2$ and (iii) $\gamma<1$. Maybe surprisingly, this is qualitatively the complete opposite of the case above and of the "standard" measurement error bias in OLS. Specifically, $\hat\gamma$ is now pushed \emph{upwards} "from both sides" yielding
 \begin{align}
     \plim(\hat\gamma) -\gamma &= \frac{\plim(\hat\beta_2)}{\plim(\hat\beta_1)} -\frac{\beta_2}{\beta_1} \nonumber\\
@@ -133,11 +134,11 @@ As this is likely not the case, any group-difference estimate captures not only 
 \end{align*}
 By identifying the measurement error variance $\sigma_\xi^2$ through propensities to round one can then conclude in the second step on the remaining three true moments. The identifying assumption for this approach is that rounding is the single cause of measurement error. While this is of course not the case it is sufficiently close for this exercise.
 
-To quantify rounding behavior, I follow the approach of \textcite{binder_measuring_2017}. Because we have for each respondent a relatively large number of observations (at least 15), we can compute for each respondent the share of responses that he or she rounded to multiples of 0.5\%, 1\%, 2\%, 2.5\%, 5\%, 10\% and 20\%.\footnote{Zero-answers are excluded as they result automatically from respondents' answers to the previous general inflation/ deflation question (for more detail see the exact question wording in Appendix \ref{sec:survey_wording}).} Using the within-bin-weights derived in \ref{sec:within_bin_weights}, the individual rounding-distributions are then aggregated to the group-specific rounding-distribution. This implies that derived rounding propensities and inferred true moments can be interpreted as comparing two individuals that only differ in the respective split but are otherwise similar. If a respondent were to always round to the nearest multiple of $k$, his measurement error would be uniformly distributed on the interval $[-k/2, k/2]$ with variance $\sigma_\xi^2=k^2/12$. One can then estimate a group's measurement error variance by
+To quantify rounding behavior, I follow the approach of \textcite{binder_measuring_2017}. Because we have for each respondent a relatively large number of observations (at least 15), we can compute for each respondent the share of responses that he or she rounded to multiples of 0.5\%, 1\%, 2\%, 2.5\%, 5\%, 10\% and 20\%.\footnote{Zero-answers are excluded as they result automatically from respondents' answers to the previous general inflation/ deflation question (for more detail see the exact question wording in Appendix \ref{sec:survey_wording}).} If a respondent were to always round to the nearest multiple of $k$, his measurement error would be uniformly distributed on the interval $[-k/2, k/2]$ with variance $\sigma_\xi^2=k^2/12$.\footnote{Note that the measurement error variance only depends on $k$ but is independent of the level of inflation expectations.} One can then estimate that individual's measurement error variance by
 \begin{equation}
-    \hat\sigma_{\xi,g}^2 = \sum_{k} \tilde p_{k,g} \cdot \frac{k^2}{12},
+    \hat\sigma_{\xi,i}^2 = \sum_{k} \tilde p_{k,i} \cdot \frac{k^2}{12},
 \end{equation}
-where $\tilde p_{k,g}$ denotes the group's corrected propensity to round to the nearest multiple of $k$ which accounts for doubles. A more detailed description of the computation is given in Appendix \ref{sec:cor_rounding_prop}. Group specific corrected rounding propensities as well as the inferred true moments are displayed in Table \ref{tab:descriptive_stats_for_estimation}.
+where $\tilde p_{k,i}$ denotes the corrected propensity to round to the nearest multiple of $k$ which accounts for doubles. A more detailed description of the computation is given in Appendix \ref{sec:cor_rounding_prop}. Using the within-bin-weights derived in \ref{sec:within_bin_weights}, the individual variances are then aggregated to his or her group's average variance. Group specific corrected rounding propensities as well as the inferred true moments are displayed in Table \ref{tab:descriptive_stats_for_estimation} and can be interpreted as ceteris paribus.
 
 \afterpage{%
     \clearpage

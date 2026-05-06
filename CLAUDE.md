@@ -115,7 +115,7 @@ code/
 - `conduct_rev_att(split, split_labels, data, struct_params)` — estimates baseline and bias-corrected γ per group with within-bin weights; returns a named result matrix
 - `conduct_rev_att_fe_comp(split, split_labels, data)` — estimates γ under cross-section, group-FE, and individual-FE specifications for comparison
 - `conduct_self_rep_att(split, split_labels, data)` — ordered logit on self-assessed attention with within-bin weights; returns betas, SEs, and AMEs
-- `conduct_rolling_window(data, output_path, ...)` — rolling window sensitivity check: re-estimates γ on subsamples defined by a sliding time window
+- `att_by_compl_obs_group(data, output_path)` — sensitivity check: re-estimates γ separately for bins of individuals grouped by their number of complete observations (6–8, 9–11, …, 21+)
 - `plot_obs_per_wave(df, output_path)` — bar plot of observation count per survey wave
 
 **Functions in `hf_Make_Tex_Table.R`:**
@@ -149,7 +149,7 @@ All output written directly to `output/`:
 - `dropped_bins.tex` — for each split, lists which covariate bins were dropped due to insufficient within-bin overlap (Tukey outer fence criterion)
 - `panel_depth.png` — histogram of how many observations each respondent contributes
 - `obs_per_wave.png` — bar chart of usable observations per survey wave
-- `rolling_window_sensitivity.png` — γ estimates across rolling time windows (robustness check)
+- `att_by_compl_obs_group.png` — γ estimates by complete-observation group (robustness check)
 - `min_obs_sensitivity.png` — γ estimates as a function of the `min_obs_fe` threshold (robustness check)
 
 Always check these files before assuming something is broken or unfinished.

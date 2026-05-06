@@ -1,0 +1,39 @@
+\begin{table}[!h]
+\centering
+\caption{\label{tab:baseline_estimation_results}Revealed Attention Estimates by Demographic Group}
+\centering
+\begin{adjustbox}{center}
+\begin{tabular}[t]{>{\raggedright\arraybackslash}p{3cm}c>{\centering\arraybackslash}p{1.3cm}>{\centering\arraybackslash}p{1.3cm}c>{\centering\arraybackslash}p{1.3cm}>{\centering\arraybackslash}p{1.3cm}cc}
+\toprule
+\multicolumn{1}{c}{ } & \multicolumn{3}{c}{baseline} & \multicolumn{3}{c}{bias-corrected} & \multicolumn{2}{c}{ } \\
+\cmidrule(l{3pt}r{3pt}){2-4} \cmidrule(l{3pt}r{3pt}){5-7}
+  & $\gamma$ & p: all equal & p: not linear & $\gamma^*$ & p: all equal & p: not linear & $n$ & ind.\\
+\midrule
+\addlinespace[0.4em]
+\multicolumn{9}{l}{\textbf{Population}}\\
+\hspace{1em}combined & \makecell{0.493*** \\ (0.008)} &  &  & \makecell{0.472*** \\ (0.008)} &  &  & 570,713 & 25,222\\
+\addlinespace[0.4em]
+\multicolumn{9}{l}{\textbf{Gender}}\\
+\hspace{1em}male & \makecell{0.467*** \\ (0.011)} & $<$0.001 &  & \makecell{0.445*** \\ (0.011)} & $<$0.001 &  & 300,480 & 13,319\\
+\hspace{1em}female & \makecell{0.518*** \\ (0.011)} &  &  & \makecell{0.499*** \\ (0.011)} &  &  & 270,233 & 11,903\\
+\addlinespace[0.4em]
+\multicolumn{9}{l}{\textbf{Age}}\\
+\hspace{1em}18-34 & \makecell{0.442*** \\ (0.023)} & 0.032 & 0.352 & \makecell{0.427*** \\ (0.023)} & 0.075 & 0.340 & 94,911 & 4,210\\
+\hspace{1em}35-49 & \makecell{0.500*** \\ (0.012)} &  &  & \makecell{0.477*** \\ (0.012)} &  &  & 233,193 & 10,324\\
+\hspace{1em}50+ & \makecell{0.510*** \\ (0.014)} &  &  & \makecell{0.486*** \\ (0.014)} &  &  & 186,025 & 8,184\\
+\addlinespace[0.4em]
+\multicolumn{9}{l}{\textbf{Income}}\\
+\hspace{1em}Q1 & \makecell{0.520*** \\ (0.020)} & 0.402 & 0.125 & \makecell{0.502*** \\ (0.020)} & 0.291 & 0.100 & 97,877 & 4,358\\
+\hspace{1em}Q2 & \makecell{0.501*** \\ (0.017)} &  &  & \makecell{0.479*** \\ (0.017)} &  &  & 100,302 & 4,420\\
+\hspace{1em}Q3 & \makecell{0.522*** \\ (0.020)} &  &  & \makecell{0.500*** \\ (0.020)} &  &  & 99,489 & 4,388\\
+\hspace{1em}Q4 & \makecell{0.483*** \\ (0.019)} &  &  & \makecell{0.460*** \\ (0.019)} &  &  & 98,840 & 4,356\\
+\hspace{1em}Q5 & \makecell{0.483*** \\ (0.018)} &  &  & \makecell{0.457*** \\ (0.018)} &  &  & 89,241 & 3,941\\
+\addlinespace[0.4em]
+\multicolumn{9}{l}{\textbf{Education}}\\
+\hspace{1em}secondary & \makecell{0.498*** \\ (0.012)} & 0.507 & 0.507 & \makecell{0.476*** \\ (0.012)} & 0.601 & 0.601 & 222,461 & 9,819\\
+\hspace{1em}higher & \makecell{0.509*** \\ (0.012)} &  &  & \makecell{0.485*** \\ (0.012)} &  &  & 260,046 & 11,505\\
+\bottomrule
+\multicolumn{9}{l}{\rule{0pt}{1em}\textit{Note:} * $p<0.10$, ** $p<0.05$, *** $p<0.01$.}\\
+\end{tabular}
+\end{adjustbox}
+\end{table}

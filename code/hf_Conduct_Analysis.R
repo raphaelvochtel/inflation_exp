@@ -88,8 +88,7 @@ conduct_rev_att <- function(split, split_labels, data = NULL, struct_params = NU
     df_split <- df_split %>% mutate(
       !!paste0("d_", lbl)                     := ifelse(!!sym(paste0(split, "_var")) == i, 1, 0),
       !!paste0("lag_exp_infl_dm_", lbl)       := lag_exp_infl_dm *      !!sym(paste0("d_", lbl)),
-      !!paste0("FE_tm1_dm_", lbl)             := FE_tm1_dm *            !!sym(paste0("d_", lbl)),
-      !!paste0("infl_tm1_X_FE_tm1_dm_", lbl)  := infl_tm1_X_FE_tm1_dm * !!sym(paste0("d_", lbl))
+      !!paste0("FE_tm1_dm_", lbl)             := FE_tm1_dm *            !!sym(paste0("d_", lbl))
     )
   }
   
@@ -693,7 +692,7 @@ conduct_rev_att_tenure <- function(split, split_labels, data, struct_params = NU
 }
 
 
-conduct_rolling_window <- function(data, output_path) {
+att_by_compl_obs_group <- function(data, output_path) {
 
   bins <- list(
     c(6,  8),
@@ -763,7 +762,7 @@ conduct_rolling_window <- function(data, output_path) {
     )
 
   ggsave(
-    filename = file.path(output_path, "rolling_window_sensitivity.png"),
+    filename = file.path(output_path, "att_by_compl_obs_group.png"),
     plot     = p,
     device   = "png",
     width    = 7,

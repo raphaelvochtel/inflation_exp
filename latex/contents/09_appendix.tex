@@ -62,24 +62,25 @@ You can provide a number up to one decimal place.
 \label{fig:obs_per_wave}
 \end{figure}
 
-
+\clearpage
 \subsection{Minimum Number of Complete Observations}
-\begin{figure}[ht]
-\centering
-\includegraphics[width=0.8\linewidth]{../output/rolling_window_sensitivity.png}
-\caption{}
-\label{fig:rolling_window}
-\end{figure}
+Here, I shortly want to outline why I choose 15 complete observations (or equivalently 18 wave participations) as the threshold to include individuals in the estimation.
+% \begin{figure}[ht]
+% \centering
+% \includegraphics[width=0.8\linewidth]{../output/att_by_compl_obs_group.png}
+% \caption{}
+% \label{fig:att_by_compl_obs_group}
+% \end{figure}
 
-Both analysis are based on the sample that is already filtered for outliers and extreme expectation swings but not for minimum number of observations. Figure \ref{fig:rolling_window} shows attention estimates for rolling window subsets of that sample. Namely, for each individual one determines first how many complete observations there are available for him or her. Second, one estimates for each window consisting for example of individuals that exhibit 6, 7 or 8 complete observations a separate attention estimate using the baseline model. Estimates are then displayed for each such window.
+% Both analysis are based on the sample that is already filtered for outliers and extreme expectation swings but not for minimum number of observations. Figure \ref{fig:att_by_compl_obs_group} shows attention estimates for groups defined by number of complete observations. Namely, for each individual one determines first how many complete observations there are available for him or her. Second, one estimates for each window consisting for example of individuals that exhibit 6, 7 or 8 complete observations a separate attention estimate using the baseline model. Estimates are then displayed for each such window.
 
-One can see that estimates are higher and very uncertain for lower counts but stabilize with more complete observations. 15 seems like a reasonable cutoff for the useable sample.
+% One can see that estimates are higher and very uncertain for lower counts but stabilize with more complete observations. 15 seems like a reasonable cutoff for the useable sample.
 
-The second argument is based on a paper by \citeauthor{gautier_measuring_2025} \parencite{gautier_measuring_2025}. They find for the CES a tenure-effect, meaning that respondents tend to state lower inflation expectations the longer they have already been in the survey. I replicate their result for the full (pre-filtered) sample\footnote{They originally only included respondents that stayed in the survey for the full 24 months.} by estimating the following model
-\begin{equation}
-    (\pi_{ij,t+12|t} - \pi_{ij,(1)}) = \alpha_{j,t} + \beta' D_{ij,t}^\text{tenure} + \varepsilon_{ij,t}.
-\end{equation}
-So one regresses individual $i$'s absolute \%-deviation in 12-month ahead inflation expectations from his/ her answer of the first suvey wave in month $t$ on tenure dummies $D_{ij,t}^\text{tenure}$ while controling for each country $j$'s specific time trends via $\alpha_{j,t}$.
+% The second argument is based on a paper by \citeauthor{gautier_measuring_2025} \parencite{gautier_measuring_2025}. They find for the CES a tenure-effect, meaning that respondents tend to state lower inflation expectations the longer they have already been in the survey. I replicate their result for the full (pre-filtered) sample\footnote{They originally only included respondents that stayed in the survey for the full 24 months.} by estimating the following model
+% \begin{equation}
+%     (\pi_{ij,t+12|t} - \pi_{ij,(1)}) = \alpha_{j,t} + \beta' D_{ij,t}^\text{tenure} + \varepsilon_{ij,t}.
+% \end{equation}
+% So one regresses individual $i$'s absolute \%-deviation in 12-month ahead inflation expectations from his/ her answer of the first suvey wave in month $t$ on tenure dummies $D_{ij,t}^\text{tenure}$ while controling for each country $j$'s specific time trends via $\alpha_{j,t}$.
 
 
 
@@ -218,6 +219,12 @@ Because all samples have large $n$ one can use without worry the simplification 
 \input{../output/min_obs_12/revealed_attention.tex}
 \input{../output/min_obs_12/fe_comparison.tex}
 \input{../output/min_obs_12/self_reported_attention.tex}
+
+\clearpage
+\subsection{Minimum Number of Observations 18}\label{sec:min_obs_18}
+\input{../output/min_obs_18/revealed_attention.tex}
+\input{../output/min_obs_18/fe_comparison.tex}
+\input{../output/min_obs_18/self_reported_attention.tex}
 
 \clearpage
 \subsection{Minimum Number of Observations 21}\label{sec:min_obs_21}
