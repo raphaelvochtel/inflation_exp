@@ -7,7 +7,7 @@
 \clearpage
 \section{CES Survey Question Wording}\label{sec:survey_wording}
 
-\subsection{Monthly Core Survey}
+\subsection{Monthly Core Survey}\label{sec:core_module}
 \noindent The next few questions are about future changes in prices in general in the country you currently live in. 
 Looking ahead to 12 months from now, what do you think will happen to prices in general? 
 We are interested in even very small changes.
@@ -28,7 +28,7 @@ You can provide a number up to one decimal place.
 \noindent$\rightarrow$ \underline{\hspace{0.7cm}}.\underline{\hspace{0.3cm}}\% 
 \textit{(If the answer to the first question was ``be exactly the same'', the second answer is automatically filled with 0\%. The valid range goes from -100\% to 100\%. Participants have no possibility to skip the question or to answer "don't know".)}
 
-\subsection{Yearly Topical Module}
+\subsection{Yearly Topical Module}\label{sec:yearly_topical_module}
 \noindent Some people are interested in inflation while others are less interested in this topic. That is some people might pay attention, think, talk and search for information about changes in prices in general regularly while others don’t. Thinking about yourself, how much attention do you currently pay to changes in prices in general in the country you currently live in?
 
 \noindent$\rightarrow$ I pay
@@ -53,7 +53,6 @@ You can provide a number up to one decimal place.
 \caption{}
 \label{fig:panel_depth}
 \end{figure}
-% As of April 2026, around 145,000 respondents have participated at some point in the ECB's core Consumer Expectation Survey. Around half of these dropped out of the survey after three or less waves. The blue bars show respondents that have at least one complete observation. Remember that an observation of the raw survey data is complete if (i) the expected 12-month ahead expected inflation rate is within $[-40\%,60\%]$, (ii) the respondent has answered the "12-month ahead expected inflation"-question already in $t-3$ within these bounds and (iii) the change in 12-month ahead expected inflation answer is (in absolute) smaller than 20\% between two subsequent waves.
 
 \begin{figure}[ht]
 \centering
@@ -64,23 +63,16 @@ You can provide a number up to one decimal place.
 
 \clearpage
 \subsection{Minimum Number of Complete Observations}
-Here, I shortly want to outline why I choose 15 complete observations (or equivalently 18 wave participations) as the threshold to include individuals in the estimation.
-% \begin{figure}[ht]
-% \centering
-% \includegraphics[width=0.8\linewidth]{../output/att_by_compl_obs_group.png}
-% \caption{}
-% \label{fig:att_by_compl_obs_group}
-% \end{figure}
+Here, I shortly want to outline why I choose 15 complete observations (or equivalently 18 wave participations) as the threshold to include individuals in the estimation. The analysis is build on the sample that is already filtered for outliers and extreme expectation swings but not for minimum number of observations. For each individual one determines first how many complete observations there are for him or her. Second, one estimates for each window consisting for example of individuals that exhibit 6, 7 or 8 complete observations a separate attention estimate using the baseline model. Estimates are then displayed for each such window in Figure \ref{fig:att_by_compl_obs_group}.
 
-% Both analysis are based on the sample that is already filtered for outliers and extreme expectation swings but not for minimum number of observations. Figure \ref{fig:att_by_compl_obs_group} shows attention estimates for groups defined by number of complete observations. Namely, for each individual one determines first how many complete observations there are available for him or her. Second, one estimates for each window consisting for example of individuals that exhibit 6, 7 or 8 complete observations a separate attention estimate using the baseline model. Estimates are then displayed for each such window.
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.79\linewidth]{../output/att_by_compl_obs_group.png}
+\caption{}
+\label{fig:att_by_compl_obs_group}
+\end{figure}
 
-% One can see that estimates are higher and very uncertain for lower counts but stabilize with more complete observations. 15 seems like a reasonable cutoff for the useable sample.
-
-% The second argument is based on a paper by \citeauthor{gautier_measuring_2025} \parencite{gautier_measuring_2025}. They find for the CES a tenure-effect, meaning that respondents tend to state lower inflation expectations the longer they have already been in the survey. I replicate their result for the full (pre-filtered) sample\footnote{They originally only included respondents that stayed in the survey for the full 24 months.} by estimating the following model
-% \begin{equation}
-%     (\pi_{ij,t+12|t} - \pi_{ij,(1)}) = \alpha_{j,t} + \beta' D_{ij,t}^\text{tenure} + \varepsilon_{ij,t}.
-% \end{equation}
-% So one regresses individual $i$'s absolute \%-deviation in 12-month ahead inflation expectations from his/ her answer of the first suvey wave in month $t$ on tenure dummies $D_{ij,t}^\text{tenure}$ while controling for each country $j$'s specific time trends via $\alpha_{j,t}$.
+One can see that estimates are higher and very uncertain for lower counts but stabilize with more complete observations. 15 seems like a reasonable cutoff for the useable sample. As results are robust to chosing other cutoffs (see Section \ref{sec:robustness_checks}), selecting the correct cutoff is not critical for this paper. However, it is important to note that 12 is lower bound for the threshold as with fewer complete observations estimates are increasingly uncertain and potentially biased due to Nickel-Bias.
 
 
 
@@ -105,14 +97,14 @@ whose derivative with respect to $\gamma$ is
 \begin{equation*}
     \frac{\partial \plim(\hat\gamma)}{\partial\gamma}=\frac{(1-G)\cdot (1-H+\gamma H)-(\gamma (1-G)+G)\cdot H}{(1-H+\gamma H)^2}.
 \end{equation*}
-Because the denominator is always positive, it follows that $\frac{\partial \plim(\hat\gamma)}{\partial\gamma}>0 \;\iff \;$ the numerator is $>0$ and thus
+Because the denominator is always positive, it follows that $\frac{\partial \plim(\hat\gamma)}{\partial\gamma}>0 \;\iff \;$ the numerator is $>0$, so formally if
 \begin{align*}
     (1-G)\cdot (1-H+\gamma H)-(\gamma (1-G)+G)\cdot H&>0\\
     (1-G) - H(1-G) + \gamma H (1-G) &>\gamma H (1-G) + HG\\
     1-G-H&>0\\
     1&>G+H.
 \end{align*}
-Resubstituting the notation simplifications $G,H$ and in the second step $\Delta$ then gives
+Resubstituting first the simplifications $G,H$ and second the simplification $\Delta$ then gives
 \begin{align*}
     1&>\frac{\sigma_\xi^2}{\Delta}(\sigma_\pi^2+\sigma_{FE}^2+2c)\\
     (\sigma_\pi^2+\sigma_\xi^2)\cdot(\sigma_{FE}^2+\sigma_\xi^2)-(c-\sigma_\xi^2)^2 &> \sigma_\xi^2 (\sigma_\pi^2 + \sigma_{FE}^2 + 2c)\\
@@ -147,7 +139,7 @@ The intuition for the computation is that one substracts the rounding-share that
 &\quad &\text{for } (\dots, 0.5, 1.5, 3.5, 4.5, \dots) \nonumber
 \end{align}
 
-An implicit assumption is that a respondent which rounded to e.g. multiples of 20\% did so conciously and not just that he actually wanted to round to the nearest multiple of 5\% which then coincided with a multiple of 20\%. While this can in principle lead to overestimation of the rounding induced measurement error, the problem is limited as there are at least 15 observations per respondent implying that the probability of many answers falling on multiples of a larger denominator by chance is low.
+An implicit assumption is that a respondent which rounded to e.g. multiples of 20\% did so conciously and not just that he actually wanted to round to the nearest multiple of 5\% which then coincided with a multiple of 20\%. While this can in principle lead to overestimation of the rounding induced measurement error, the problem is limited as there are at least 15 observations per respondent implying that the probability of many answers falling on multiples of a larger denominators by chance is low.
 
 \subsection{Unbiased Estimator Derivation}\label{sec:unbiased_estimator}
 Starting once more with the bias matrix formula for $\beta_1$ and $\beta_2$ one gets
@@ -157,18 +149,18 @@ Starting once more with the bias matrix formula for $\beta_1$ and $\beta_2$ one 
     \iff \plim(\hat\beta) &= \beta^* + \frac{(\beta_2^*-\beta_1^*)\hat\sigma_\xi^2}{\Delta}
     \begin{pmatrix}\hat\sigma_{FE}^2 + \hat c \\ - (\hat\sigma_\pi^2+ \hat c)\end{pmatrix}.
 \end{align*}
-Define: $a:=\frac{\hat\sigma_\xi^2}{\Delta}(\hat\sigma_{FE}^2 + \hat c)$ and $b:=\frac{\hat\sigma_\xi^2}{\Delta}(\hat\sigma_\pi^2 + \hat c)$. Then one can rewrite the previous expression as
+Define: $\hat H:=\frac{\hat\sigma_\xi^2}{\Delta}(\hat\sigma_{FE}^2 + \hat c)$ and $\hat G:=\frac{\hat\sigma_\xi^2}{\Delta}(\hat\sigma_\pi^2 + \hat c)$. Then one can rewrite the previous expression as
 \begin{equation}
-    \begin{pmatrix}\plim(\hat\beta_1) \\ \plim(\hat\beta_2)\end{pmatrix} = \underbrace{\begin{pmatrix} 1-a & a \\ b & 1-b \end{pmatrix}}_{:=M} \cdot \begin{pmatrix} \beta_1^* \\ \beta_2^* \end{pmatrix}. \nonumber
+    \begin{pmatrix}\plim(\hat\beta_1) \\ \plim(\hat\beta_2)\end{pmatrix} = \underbrace{\begin{pmatrix} 1-\hat H & \hat H\\ \hat G & 1-\hat G \end{pmatrix}}_{:=M} \cdot \begin{pmatrix} \beta_1^* \\ \beta_2^* \end{pmatrix}. \nonumber
 \end{equation}
-Next, one inverts the matrix $M$ to get a closed form expression for the bias-corrected parameters $\beta^*_1$ and $\beta^*_2$ as a function of the probability limit of OLS estimates and the identified moments
+Next, one inverts the matrix $M$ to get a closed form expression for the bias-corrected parameters $\beta^*_1$ and $\beta^*_2$ as a function of the probability limits of baseline parameter estimates and the identified moments
 \begin{equation}
-    \begin{pmatrix} \beta_1^* \\ \beta_2^* \end{pmatrix} = M^{-1} \cdot \begin{pmatrix}\plim(\hat\beta_1) \\ \plim(\hat\beta_2)\end{pmatrix} = \frac{1}{1-a-b} \cdot \begin{pmatrix} 1-b & -a \\ -b & 1-a \end{pmatrix} \cdot \begin{pmatrix}\plim(\hat\beta_1) \\ \plim(\hat\beta_2)\end{pmatrix}. \nonumber
+    \begin{pmatrix} \beta_1^* \\ \beta_2^* \end{pmatrix} = M^{-1} \cdot \begin{pmatrix}\plim(\hat\beta_1) \\ \plim(\hat\beta_2)\end{pmatrix} = \frac{1}{1-\hat H- \hat G} \cdot \begin{pmatrix} 1-\hat G & -\hat H \\ -\hat G & 1-\hat H \end{pmatrix} \cdot \begin{pmatrix}\plim(\hat\beta_1) \\ \plim(\hat\beta_2)\end{pmatrix}. \nonumber
 \end{equation}
 
 Because all samples have large $n$ one can use without worry the simplification $\plim(\hat\beta_k)=\hat\beta_k$, yielding
 \begin{equation}
-    \gamma^* = \frac{(1-a)\hat\beta_2 - b \hat\beta_1}{(1-b)\hat\beta_1 - a \hat\beta_2}.
+    \gamma^* = \frac{(1-\hat H)\hat\beta_2 - \hat G \hat\beta_1}{(1-\hat G)\hat\beta_1 - \hat H \hat\beta_2}.
 \end{equation}
 
 
@@ -204,15 +196,18 @@ Because all samples have large $n$ one can use without worry the simplification 
 \section{Dropped Bins}\label{sec:dropped_bins}
 \input{../output/min_obs_15/dropped_bins.tex}
 
-
-
-\clearpage
+\newgeometry{top=1.5cm, bottom=1.5cm}
 \section{Robustness Checks}\label{sec:robustness_checks}
 
-\subsection{Additional Controls}
+\subsection{Additional Controls}\label{sec:robustness_additional_controls}
 \input{../output/min_obs_15/tenure_robustness.tex}
-
+\restoregeometry
 \input{../output/min_obs_15/fe_comparison_cfe.tex}
+
+\clearpage
+\subsection{5-Year Expectations as Intercept}\label{sec:5y_exp_intrcpt}
+\input{../output/min_obs_15/intercept_5y_robustness.tex}
+
 
 \clearpage
 \subsection{Minimum Number of Observations 12}\label{sec:min_obs_12}
@@ -231,3 +226,8 @@ Because all samples have large $n$ one can use without worry the simplification 
 \input{../output/min_obs_21/revealed_attention.tex}
 \input{../output/min_obs_21/fe_comparison.tex}
 \input{../output/min_obs_21/self_reported_attention.tex}
+
+
+% potential further robustness checks:
+% - US sample
+% - investigate differences in long term inflation expectations

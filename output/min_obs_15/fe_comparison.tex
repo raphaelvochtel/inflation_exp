@@ -1,8 +1,9 @@
 \begin{table}[!h]
 \centering
-\caption{\label{tab:fe_comparison}Revealed Attention: Fixed Effects Comparison}
+\caption{\label{tab:fe_comparison_15}Revealed Attention: Fixed Effects Comparison}
 \centering
 \begin{adjustbox}{center}
+\begin{threeparttable}
 \begin{tabular}[t]{>{\raggedright\arraybackslash}p{3cm}c>{\centering\arraybackslash}p{1.2cm}c>{\centering\arraybackslash}p{1.2cm}c>{\centering\arraybackslash}p{1.2cm}cc}
 \toprule
 \multicolumn{1}{c}{ } & \multicolumn{2}{c}{Cross Section} & \multicolumn{2}{c}{Group FE} & \multicolumn{2}{c}{Individual FE} & \multicolumn{2}{c}{ } \\
@@ -33,7 +34,10 @@
 \hspace{1em}secondary & \makecell{0.172*** \\ (0.005)} & 0.003 & \makecell{0.167*** \\ (0.005)} & 0.062 & \makecell{0.509*** \\ (0.012)} & 0.660 & 252,943 & 11,725\\
 \hspace{1em}higher & \makecell{0.147*** \\ (0.006)} &  & \makecell{0.153*** \\ (0.005)} &  & \makecell{0.516*** \\ (0.012)} &  & 294,501 & 13,658\\
 \bottomrule
-\multicolumn{9}{l}{\rule{0pt}{1em}\textit{Note:} * $p<0.10$, ** $p<0.05$, *** $p<0.01$.}\\
 \end{tabular}
+\begin{tablenotes}
+\item \textit{Note:} Kalman attention parameter $\gamma$ estimated under three fixed-effects specifications on the same ECB CES estimation sample (outlier-filtered; minimum 15 complete observations per individual). \textit{Cross Section:} pooled OLS (no group or individual fixed effects). \textit{Group FE:} group-level fixed effects. \textit{Individual FE:} individual-level fixed effects. Each demographic split is estimated separately. Standard errors clustered at the individual level. * $p<0.10$, ** $p<0.05$, *** $p<0.01$.
+\end{tablenotes}
+\end{threeparttable}
 \end{adjustbox}
 \end{table}

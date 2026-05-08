@@ -21,7 +21,7 @@ plot_panel_depth <- function(core, df, output_path) {
     ) +
     labs(
       y = "respondents",
-      x = "total waves participated in",
+      x = "tenure",
       fill = NULL
     ) +
     theme_minimal(base_family = "LM Roman") +
@@ -689,6 +689,91 @@ conduct_rev_att_tenure <- function(split, split_labels, data, struct_params = NU
   }
 
   return(results)
+}
+
+
+conduct_rev_att_5y <- function(split, split_labels, data) {
+
+  N      <- length(split_labels)
+  splits <- seq_along(split_labels)
+
+  ##### Helper: joint Wald chi-squared test #####
+
+  wald_test <- function(H_fun, beta, V) {
+    J     <- jacobian(H_fun, beta)
+    if (is.null(dim(J))) J <- matrix(J, nrow = 1)
+    cov_H <- J %*% V %*% t(J)
+    H_val <- H_fun(beta)
+    W     <- as.numeric(t(H_val) %*% solve(cov_H) %*% H_val)
+    pchisq(W, df = length(H_val), lower.tail = FALSE)
+  }
+
+  ##### Convert 5y expectation to qoq and build interaction variables #####
+
+  df_split <- data %>% mutate(exp_infl_5y = bring_to_qoq(exp_infl_5y_pf))
+
+  for (i in splits) {
+    lbl <- split_labels[i]
+    df_split <- df_split %>% mutate(
+      !!paste0("d_", lbl)            := ifelse(!!sym(paste0(split, "_var")) == i, 1, 0),
+      !!paste0("exp_5y_", lbl)       := exp_infl_5y  * !!sym(paste0("d_", lbl)),
+      !!paste0("lag_exp_infl_", lbl) := lag_exp_infl * !!sym(paste0("d_", lbl)),
+      !!paste0("FE_tm1_", lbl)       := FE_tm1       * !!sym(paste0("d_", lbl))
+    )
+  }
+
+  ##### Filter: common support and non-NA 5y #####
+
+  df_est <- df_split %>% filter(!is.na(wb_wgt), !is.na(exp_infl_5y))
+
+  ##### Observation counts #####
+
+  n_obs <- setNames(
+    sapply(split_labels, function(lbl) sum(df_est[[paste0("d_", lbl)]])),
+    split_labels
+  )
+  n_ind <- setNames(
+    sapply(split_labels, function(lbl) length(unique(df_est$a0010[df_est[[paste0("d_", lbl)]] == 1]))),
+    split_labels
+  )
+
+  ##### Regression: exp_infl ~ 0 + exp_5y_lbl + lag_exp_infl_lbl + FE_tm1_lbl #####
+  # For group i: exp_5y at 3i-2, lag at 3i-1, FE at 3i
+
+  terms <- unlist(lapply(split_labels, function(lbl)
+    c(paste0("`exp_5y_", lbl, "`"),
+      paste0("`lag_exp_infl_", lbl, "`"),
+      paste0("`FE_tm1_", lbl, "`"))))
+
+  m    <- lm(as.formula(paste("exp_infl ~ 0 +", paste(terms, collapse = " + "))),
+             data = df_est, weights = wb_wgt)
+  beta <- m$coefficients
+  V    <- vcovCL(m, cluster = ~ a0010)
+
+  ##### Attention estimates #####
+
+  gamma    <- setNames(numeric(N), split_labels)
+  se_gamma <- setNames(numeric(N), split_labels)
+  for (i in 1:N) {
+    lag_pos <- 3*i - 1; FE_pos <- 3*i
+    gamma[i]    <- beta[FE_pos] / beta[lag_pos]
+    se_gamma[i] <- deltamethod(as.formula(paste0("~ x", FE_pos, " / x", lag_pos)), beta, V)
+  }
+
+  H_fun <- function(b) sapply(2:N, function(i) b[3*i] / b[3*i-1] - b[3] / b[2])
+  p_val <- wald_test(H_fun, beta, V)
+
+  if (N == 2) {
+    p_trend <- p_val
+  } else {
+    scores    <- seq_along(split_labels)
+    wts_trend <- 1 / se_gamma^2
+    fit_trend <- lm(gamma ~ scores, weights = wts_trend)
+    p_trend   <- summary(fit_trend)$coefficients["scores", "Pr(>|t|)"]
+  }
+
+  list(gamma = gamma, se = se_gamma, p = p_val, p_trend = p_trend,
+       n = n_obs, individuals = n_ind)
 }
 
 

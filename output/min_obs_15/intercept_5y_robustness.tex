@@ -1,0 +1,40 @@
+\begin{table}[!h]
+\centering
+\caption{\label{tab:intercept_5y_robustness_15}Revealed Attention: Individual FE vs.\ 5-Year Expectation as Intercept}
+\centering
+\begin{adjustbox}{center}
+\begin{threeparttable}
+\begin{tabular}[t]{>{\raggedright\arraybackslash}p{3cm}c>{\centering\arraybackslash}p{1.2cm}cc>{\centering\arraybackslash}p{1.2cm}cc>{\centering\arraybackslash}p{1.2cm}c}
+\toprule
+\multicolumn{1}{c}{ } & \multicolumn{3}{c}{Ind.~FE} & \multicolumn{3}{c}{5y-Intercept (Ind.~FE sample)} & \multicolumn{3}{c}{5y-Intercept (Full sample)} \\
+\cmidrule(l{3pt}r{3pt}){2-4} \cmidrule(l{3pt}r{3pt}){5-7} \cmidrule(l{3pt}r{3pt}){8-10}
+  & $\gamma$ & p: all equal & $n$ & $\gamma$ & p: all equal & $n$ & $\gamma$ & p: all equal & $n$\\
+\midrule
+\addlinespace[0.4em]
+\multicolumn{10}{l}{\textbf{Gender}}\\
+\hspace{1em}male & \makecell{0.478*** \\ (0.010)} & 0.003 & 340,976 & \makecell{0.255*** \\ (0.005)} & $<$0.001 & 233,589 & \makecell{0.273*** \\ (0.005)} & $<$0.001 & 307,825\\
+\hspace{1em}female & \makecell{0.521*** \\ (0.011)} &  & 304,932 & \makecell{0.304*** \\ (0.006)} &  & 200,824 & \makecell{0.323*** \\ (0.005)} &  & 272,223\\
+\addlinespace[0.4em]
+\multicolumn{10}{l}{\textbf{Age}}\\
+\hspace{1em}18-34 & \makecell{0.455*** \\ (0.022)} & 0.053 & 110,454 & \makecell{0.267*** \\ (0.010)} & 0.005 & 70,874 & \makecell{0.304*** \\ (0.009)} & 0.004 & 98,204\\
+\hspace{1em}35-49 & \makecell{0.509*** \\ (0.011)} &  & 261,672 & \makecell{0.296*** \\ (0.006)} &  & 174,662 & \makecell{0.316*** \\ (0.006)} &  & 228,790\\
+\hspace{1em}50+ & \makecell{0.516*** \\ (0.013)} &  & 210,494 & \makecell{0.270*** \\ (0.007)} &  & 145,542 & \makecell{0.287*** \\ (0.006)} &  & 195,157\\
+\addlinespace[0.4em]
+\multicolumn{10}{l}{\textbf{Income}}\\
+\hspace{1em}Q1 & \makecell{0.532*** \\ (0.019)} & 0.468 & 112,409 & \makecell{0.316*** \\ (0.011)} & 0.022 & 74,665 & \makecell{0.342*** \\ (0.010)} & 0.013 & 94,770\\
+\hspace{1em}Q2 & \makecell{0.510*** \\ (0.016)} &  & 113,969 & \makecell{0.282*** \\ (0.009)} &  & 75,958 & \makecell{0.320*** \\ (0.009)} &  & 92,650\\
+\hspace{1em}Q3 & \makecell{0.522*** \\ (0.019)} &  & 112,032 & \makecell{0.277*** \\ (0.010)} &  & 74,619 & \makecell{0.305*** \\ (0.009)} &  & 87,221\\
+\hspace{1em}Q4 & \makecell{0.491*** \\ (0.018)} &  & 111,740 & \makecell{0.282*** \\ (0.009)} &  & 76,030 & \makecell{0.308*** \\ (0.009)} &  & 84,810\\
+\hspace{1em}Q5 & \makecell{0.495*** \\ (0.018)} &  & 100,216 & \makecell{0.271*** \\ (0.010)} &  & 67,785 & \makecell{0.299*** \\ (0.009)} &  & 70,442\\
+\addlinespace[0.4em]
+\multicolumn{10}{l}{\textbf{Education}}\\
+\hspace{1em}secondary & \makecell{0.509*** \\ (0.012)} & 0.660 & 252,943 & \makecell{0.285*** \\ (0.006)} & 0.964 & 166,750 & \makecell{0.311*** \\ (0.006)} & 0.224 & 225,225\\
+\hspace{1em}higher & \makecell{0.516*** \\ (0.012)} &  & 294,501 & \makecell{0.286*** \\ (0.006)} &  & 200,883 & \makecell{0.301*** \\ (0.006)} &  & 265,582\\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}
+\item \textit{Note:} Column (i) reports the baseline individual fixed-effects estimator (non-bias-corrected). Columns (ii) and (iii) replace individual fixed effects with the respondent's 5-year ahead inflation expectation (converted to q-o-q) as a ``flexible intercept''. Column (ii) uses the same restricted sample and weights as column~(i) (minimum 15 complete observations per individual) but has fewer observations as the 5-year ahead inflation expectation question was only added in August 2022. Column (iii) uses the full pre-minimum-observations-filter sample and uses accordingly recomputed weights. Ceteris-paribus reweighting applies in all columns. Standard errors clustered at the individual level. * $p<0.10$, ** $p<0.05$, *** $p<0.01$.
+\end{tablenotes}
+\end{threeparttable}
+\end{adjustbox}
+\end{table}

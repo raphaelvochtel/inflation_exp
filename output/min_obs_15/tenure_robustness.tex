@@ -1,8 +1,9 @@
 \begin{table}[!h]
 \centering
-\caption{\label{tab:tenure_robustness}Revealed Attention Estimates by Demographic Group, Controlling for Group-Specific Tenure Effects}
+\caption{\label{tab:tenure_robustness_15}Revealed Attention Estimates by Demographic Group, Controlling for Group-Specific Tenure Effects}
 \centering
 \begin{adjustbox}{center}
+\begin{threeparttable}
 \begin{tabular}[t]{>{\raggedright\arraybackslash}p{3cm}c>{\centering\arraybackslash}p{1.3cm}>{\centering\arraybackslash}p{1.3cm}c>{\centering\arraybackslash}p{1.3cm}>{\centering\arraybackslash}p{1.3cm}cc}
 \toprule
 \multicolumn{1}{c}{ } & \multicolumn{3}{c}{baseline} & \multicolumn{3}{c}{bias-corrected} & \multicolumn{2}{c}{ } \\
@@ -30,7 +31,10 @@
 \hspace{1em}secondary & \makecell{0.494*** \\ (0.013)} & 0.821 & 0.821 & \makecell{0.472*** \\ (0.013)} & 0.847 & 0.847 & 252,943 & 11,725\\
 \hspace{1em}higher & \makecell{0.498*** \\ (0.013)} &  &  & \makecell{0.475*** \\ (0.013)} &  &  & 294,501 & 13,658\\
 \bottomrule
-\multicolumn{9}{l}{\rule{0pt}{1em}\textit{Note:} * $p<0.10$, ** $p<0.05$, *** $p<0.01$.}\\
 \end{tabular}
+\begin{tablenotes}
+\item \textit{Note:} Kalman attention parameter $\gamma$ estimated by individual fixed-effects OLS on ECB CES data (outlier-filtered; minimum 15 complete observations per individual). Each demographic split is estimated separately on a ceteris-paribus reweighted sample. $\gamma^*$ corrects for upward measurement error bias from survey rounding. Standard errors clustered at the individual level. * $p<0.10$, ** $p<0.05$, *** $p<0.01$.
+\end{tablenotes}
+\end{threeparttable}
 \end{adjustbox}
 \end{table}

@@ -328,8 +328,19 @@ for (min_obs_loop in c(15)) { # c(12, 15, 18, 21)
     empty_col=numeric(), round_to_0_5=numeric(), round_to_1=numeric(), round_to_2=numeric(), round_to_2_5=numeric(), round_to_5=numeric(), round_to_10=numeric(), round_to_20=numeric(),
     empty_col2=numeric(), hat_sigma_xi_sq=numeric(), hat_sigma_pi_sq=numeric(), hat_sigma_fe_sq=numeric(), hat_c=numeric()
   )
-  
-  
+
+  rev_att_5y = data.frame(
+    label=character(), split=character(), is_first=logical(),
+    gamma_ife=numeric(), se_ife=numeric(), p_ife=numeric(), p_trend_ife=numeric(),
+    gamma_5y_fe=numeric(), se_5y_fe=numeric(), p_5y_fe=numeric(), p_trend_5y_fe=numeric(),
+    gamma_5y_full=numeric(), se_5y_full=numeric(), p_5y_full=numeric(), p_trend_5y_full=numeric(),
+    n_ife=numeric(), individuals_ife=numeric(),
+    n_5y_fe=numeric(), individuals_5y_fe=numeric(),
+    n_5y_full=numeric(), individuals_5y_full=numeric(),
+    stringsAsFactors=FALSE
+  )
+
+
   #### Population-level estimate (no split, no weighting) ####
   {
     pop_mom <- df %>%
@@ -603,8 +614,39 @@ for (min_obs_loop in c(15)) { # c(12, 15, 18, 21)
       )
       rev_att = rbind(rev_att, new_row)
     }
-  
-  
+
+    # 5y-intercept robustness — FE sample (same obs and weights as baseline IFE)
+    rev_att_5y_fe_res <- conduct_rev_att_5y(split, split_labels, data = df_for_split)
+    for (i in seq_along(split_labels)) {
+      lbl     <- split_labels[i]
+      new_row <- data.frame(
+        label               = lbl,
+        split               = split,
+        is_first            = (i == 1),
+        gamma_ife           = as.numeric(rev_att_res[paste0("$\\gamma_\\text{", lbl, "}$"), "const"]),
+        se_ife              = as.numeric(rev_att_res[paste0("se_$\\gamma_\\text{", lbl, "}$"), "const"]),
+        p_ife               = if (i == 1) as.numeric(rev_att_res["p: all $\\gamma$ equal",     "const"]) else NA_real_,
+        p_trend_ife         = if (i == 1) as.numeric(rev_att_res["p: linear trend $\\gamma$", "const"]) else NA_real_,
+        gamma_5y_fe         = rev_att_5y_fe_res$gamma[[lbl]],
+        se_5y_fe            = rev_att_5y_fe_res$se[[lbl]],
+        p_5y_fe             = if (i == 1) rev_att_5y_fe_res$p       else NA_real_,
+        p_trend_5y_fe       = if (i == 1) rev_att_5y_fe_res$p_trend else NA_real_,
+        gamma_5y_full       = NA_real_,
+        se_5y_full          = NA_real_,
+        p_5y_full           = NA_real_,
+        p_trend_5y_full     = NA_real_,
+        n_ife               = as.numeric(rev_att_res[paste0("$n_\\text{", lbl, "}$"), "const"]),
+        individuals_ife     = as.numeric(rev_att_res[paste0("$\\text{individuals}_\\text{", lbl, "}$"), "const"]),
+        n_5y_fe             = rev_att_5y_fe_res$n[[lbl]],
+        individuals_5y_fe   = rev_att_5y_fe_res$individuals[[lbl]],
+        n_5y_full           = NA_real_,
+        individuals_5y_full = NA_real_,
+        stringsAsFactors    = FALSE
+      )
+      rev_att_5y <- rbind(rev_att_5y, new_row)
+    }
+
+
     if (is_base) {
       # robustness tenure fixed effects
       rev_att_tenure_res <- conduct_rev_att_tenure(split, split_labels,
@@ -706,15 +748,79 @@ for (min_obs_loop in c(15)) { # c(12, 15, 18, 21)
       )
       self_rep_att <- rbind(self_rep_att, new_row)
     }
-  
+
   }
-  
-  
+
+
+  #### 5y-intercept robustness: full (pre-filter) sample ####
+  {
+    df_full <- df_pre_filter
+
+    for (split_5y in splits) {
+      split_var_5y    <- paste0(split_5y, "_var")
+      split_labels_5y <- unname(all_var_labels[[split_var_5y]])
+      cov_vars_5y     <- setdiff(c("gender_var", "age_var", "quint_var", "educ_var"), split_var_5y)
+
+      df_wb_ind_5y <- df_full %>%
+        arrange(a0010, a0030) %>%
+        group_by(a0010) %>%
+        slice(1L) %>%
+        ungroup() %>%
+        select(a0010, all_of(c(split_var_5y, cov_vars_5y)))
+      df_wb_ind_5y$bin <- apply(df_wb_ind_5y[, cov_vars_5y, drop = FALSE], 1, paste, collapse = "|")
+
+      df_wb_ind_5y <- df_wb_ind_5y %>%
+        group_by(bin, !!sym(split_var_5y)) %>%
+        mutate(n_grp = n()) %>%
+        group_by(bin) %>%
+        mutate(
+          full_support = n_distinct(!!sym(split_var_5y)) == length(split_labels_5y),
+          sum_n        = sum(n_grp)
+        ) %>%
+        ungroup() %>%
+        mutate(wb_wgt = if_else(full_support, sum_n / (n_grp * length(split_labels_5y)), NA_real_)) %>%
+        mutate(
+          Q1    = quantile(wb_wgt, 0.25, na.rm = TRUE),
+          Q3    = quantile(wb_wgt, 0.75, na.rm = TRUE),
+          IQR   = Q3 - Q1,
+          lower = Q1 - 3 * IQR,
+          upper = Q3 + 3 * IQR
+        ) %>%
+        group_by(bin) %>%
+        mutate(
+          has_outlier = any(wb_wgt < lower | wb_wgt > upper, na.rm = TRUE),
+          wb_wgt      = if_else(has_outlier, NA_real_, wb_wgt)
+        ) %>%
+        ungroup() %>%
+        select(a0010, wb_wgt)
+
+      df_for_split_5y     <- df_full %>% left_join(df_wb_ind_5y, by = "a0010")
+      rm(df_wb_ind_5y)
+
+      rev_att_5y_full_res <- conduct_rev_att_5y(split_5y, split_labels_5y, data = df_for_split_5y)
+      rm(df_for_split_5y)
+
+      for (i in seq_along(split_labels_5y)) {
+        lbl <- split_labels_5y[i]
+        idx <- which(rev_att_5y$split == split_5y & rev_att_5y$label == lbl)
+        rev_att_5y$gamma_5y_full[idx]       <- rev_att_5y_full_res$gamma[[lbl]]
+        rev_att_5y$se_5y_full[idx]          <- rev_att_5y_full_res$se[[lbl]]
+        rev_att_5y$p_5y_full[idx]           <- if (i == 1) rev_att_5y_full_res$p       else NA_real_
+        rev_att_5y$p_trend_5y_full[idx]     <- if (i == 1) rev_att_5y_full_res$p_trend else NA_real_
+        rev_att_5y$n_5y_full[idx]           <- rev_att_5y_full_res$n[[lbl]]
+        rev_att_5y$individuals_5y_full[idx] <- rev_att_5y_full_res$individuals[[lbl]]
+      }
+    }
+    rm(df_full)
+  }
+
+
   #### Save results in .tex Tables ####
   
   make_rev_att_tex_table(
     rev_att,
-    file = file.path(loop_output_path, "revealed_attention.tex")
+    min_obs = min_obs_loop,
+    file    = file.path(loop_output_path, "revealed_attention.tex")
   )
   
   if (is_base) make_moment_ident_tex_table(
@@ -725,20 +831,24 @@ for (min_obs_loop in c(15)) { # c(12, 15, 18, 21)
   
   make_self_rep_att_tex_table(
     self_rep_att,
-    file = file.path(loop_output_path, "self_reported_attention.tex")
+    min_obs = min_obs_loop,
+    file    = file.path(loop_output_path, "self_reported_attention.tex")
   )
-  
+
   make_rev_att_fe_comp_tex_table(
     rev_att_fe_comp,
-    file = file.path(loop_output_path, "fe_comparison.tex")
+    min_obs = min_obs_loop,
+    file    = file.path(loop_output_path, "fe_comparison.tex")
   )
   
   if (is_base) {
     make_rev_att_fe_comp_tex_table(
       rev_att_fe_comp_cfe,
-      caption = "Revealed Attention: Fixed Effects Comparison, Controlling for Country Fixed Effects",
-      label   = "fe_comparison_cfe",
-      file    = file.path(loop_output_path, "fe_comparison_cfe.tex")
+      caption    = "Revealed Attention: Fixed Effects Comparison, Controlling for Country Fixed Effects",
+      label      = paste0("fe_comparison_cfe_", min_obs_loop),
+      min_obs    = min_obs_loop,
+      country_fe = TRUE,
+      file       = file.path(loop_output_path, "fe_comparison_cfe.tex")
     )
   
     make_dropped_bins_tex_table(
@@ -748,9 +858,16 @@ for (min_obs_loop in c(15)) { # c(12, 15, 18, 21)
   
     make_rev_att_tex_table(
       rev_att_tenure,
-      caption = "Revealed Attention Estimates by Demographic Group, Controlling for Group-Specific Tenure Effects",
-      label   = "tenure_robustness",
-      file    = file.path(loop_output_path, "tenure_robustness.tex")
+      caption  = "Revealed Attention Estimates by Demographic Group, Controlling for Group-Specific Tenure Effects",
+      label    = paste0("tenure_robustness_", min_obs_loop),
+      min_obs  = min_obs_loop,
+      file     = file.path(loop_output_path, "tenure_robustness.tex")
+    )
+
+    make_rev_att_5y_tex_table(
+      rev_att_5y,
+      min_obs = min_obs_loop,
+      file    = file.path(loop_output_path, "intercept_5y_robustness.tex")
     )
   }
 
