@@ -154,13 +154,13 @@ cpi_data <- cpi_data %>%
 
 
 #### combine to one df ####
-df <- df_udf %>%
+df_comb <- df_udf %>%
   left_join(rec_backg, by = c("a0010")) %>%
   left_join(top_cb, by = c("a0010", "a0030")) %>%
   left_join(cpi_data, by = c("a0020", "a0030"))
 
 # Collapse categories
-df <- df %>%
+df_comb <- df_comb %>%
   mutate(
     age_var = factor(
       ifelse(as.integer(age_var) == 4L, 3L, as.integer(age_var)), # age: 71+ (code 4) → 50+ (code 3)
@@ -176,7 +176,7 @@ rm(df_udf, top_cb, rec_backg)
 
 
 #### Prepare Data for Analysis ####
-df <- df %>%
+df_1st_filtered <- df_comb %>%
   group_by(a0010) %>%
   arrange(a0030) %>%
   mutate(
@@ -202,23 +202,25 @@ df <- df %>%
   ungroup()
 
 non_NA <- complete.cases(
-  df$exp_infl,
-  df$lag_exp_infl,
-  df$gender_var,
-  df$age_var,
-  df$educ_var
+  df_1st_filtered$exp_infl,
+  df_1st_filtered$lag_exp_infl,
+  df_1st_filtered$gender_var,
+  df_1st_filtered$age_var,
+  df_1st_filtered$educ_var
 )
 
-df <- df[non_NA,]
-
+df_1st_filtered <- df_1st_filtered[non_NA,]
 
 # Check panel depth
-plot_panel_depth(core, df, base_output_path)
+plot_panel_depth(core, df_1st_filtered, base_output_path)
 
-# Attention for different complete obs groups
-att_by_compl_obs_group(df, output_path = base_output_path)
+# Attention for different complete total-obs groups
+att_by_compl_obs_group(df_1st_filtered, output_path = base_output_path)
 
-df_pre_filter <- df
+# Attrition by demographic split (robustness check, uses full pre-filter sample)
+plot_attrition_by_split(df_1st_filtered, df_comb, base_output_path)
+
+
 
 for (min_obs_loop in c(15)) { # c(12, 15, 18, 21)
   is_base          <- min_obs_loop == min_obs_fe
@@ -227,7 +229,7 @@ for (min_obs_loop in c(15)) { # c(12, 15, 18, 21)
     dir.create(p, showWarnings = FALSE)
     p
   }
-  df <- df_pre_filter
+  df <- df_1st_filtered
 
   # filter for min obs
   df <- df %>%
@@ -754,7 +756,7 @@ for (min_obs_loop in c(15)) { # c(12, 15, 18, 21)
 
   #### 5y-intercept robustness: full (pre-filter) sample ####
   {
-    df_full <- df_pre_filter
+    df_full <- df_1st_filtered
 
     for (split_5y in splits) {
       split_var_5y    <- paste0(split_5y, "_var")

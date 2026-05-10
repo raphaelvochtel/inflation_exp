@@ -54,6 +54,36 @@ You can provide a number up to one decimal place.
 \label{fig:panel_depth}
 \end{figure}
 
+\clearpage
+\begin{landscape}
+\begin{figure}[ht]
+\centering
+\begin{subfigure}[t]{0.48\linewidth}
+    \includegraphics[width=\linewidth]{../output/attrition_gender.png}
+    \caption{Gender}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.48\linewidth}
+    \includegraphics[width=\linewidth]{../output/attrition_age.png}
+    \caption{Age}
+\end{subfigure}
+
+\medskip
+
+\begin{subfigure}[t]{0.48\linewidth}
+    \includegraphics[width=\linewidth]{../output/attrition_quint.png}
+    \caption{Income quintile}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.48\linewidth}
+    \includegraphics[width=\linewidth]{../output/attrition_educ.png}
+    \caption{Education}
+\end{subfigure}
+\caption{Survey attrition by demographic group. Each panel shows the share of a group's initial sample still present in the survey after $x$ waves. Solid lines refer to the sample filtered for outliers or extreme swings in expectations and the availability of a three months lagged expectation; dashed lines refer to the full unfiltered CES sample.}
+\label{fig:attrition}
+\end{figure}
+\end{landscape}
+
 \begin{figure}[ht]
 \centering
 \includegraphics[width=0.79\linewidth]{../output/min_obs_15/obs_per_wave.png}

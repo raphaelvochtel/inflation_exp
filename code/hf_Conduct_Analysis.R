@@ -881,3 +881,92 @@ plot_obs_per_wave <- function(df, output_path) {
   ggsave(file.path(output_path, "obs_per_wave.png"), plot = p, device = "png",
          width = 7, height = 4, dpi = 300)
 }
+
+plot_attrition_by_split <- function(df, df_comb, output_path) {
+  split_vars <- c(
+    gender_var = "Gender",
+    age_var    = "Age",
+    quint_var  = "Income",
+    educ_var   = "Education"
+  )
+
+  label_maps <- list(
+    gender_var = setNames(c("male", "female"),
+                          as.character(sort(unique(na.omit(as.character(df$gender_var)))))),
+    age_var    = setNames(c("18-34", "35-49", "50+"),
+                          as.character(sort(unique(na.omit(as.character(df$age_var)))))),
+    quint_var  = setNames(c("Q1", "Q2", "Q3", "Q4", "Q5"),
+                          as.character(sort(unique(na.omit(as.character(df$quint_var)))))),
+    educ_var   = setNames(c("secondary", "higher"),
+                          as.character(sort(unique(na.omit(as.character(df$educ_var))))))
+  )
+
+  # real survey tenure for all individuals, taken from the unfiltered df_comb
+  ind_comb <- df_comb %>%
+    arrange(a0010, a0030) %>%
+    group_by(a0010) %>%
+    summarise(
+      max_tenure = n(),
+      gender_var = first(gender_var),
+      age_var    = first(age_var),
+      quint_var  = first(quint_var),
+      educ_var   = first(educ_var),
+      .groups    = "drop"
+    )
+
+  # same tenure measure but restricted to individuals in the estimation sample
+  in_sample    <- unique(df$a0010)
+  ind_filtered <- ind_comb %>% filter(a0010 %in% in_sample)
+
+  max_t <- max(ind_comb$max_tenure)
+
+  make_curves <- function(idata, sv, lmap) {
+    bind_rows(lapply(names(lmap), function(g) {
+      mt <- idata$max_tenure[!is.na(idata[[sv]]) & as.character(idata[[sv]]) == g]
+      if (length(mt) == 0) return(NULL)
+      tibble(
+        group  = lmap[[g]],
+        tenure = seq_len(max_t),
+        pct    = vapply(seq_len(max_t), function(t) mean(mt >= t) * 100, numeric(1))
+      )
+    }))
+  }
+
+  for (sv in names(split_vars)) {
+    lmap <- label_maps[[sv]]
+
+    att_filtered <- make_curves(ind_filtered, sv, lmap)
+    att_comb     <- make_curves(ind_comb,     sv, lmap)
+
+    p <- ggplot() +
+      geom_line(data = att_comb,     aes(x = tenure, y = pct, color = group),
+                linetype = "dashed", linewidth = 0.6) +
+      geom_line(data = att_filtered, aes(x = tenure, y = pct, color = group),
+                linetype = "solid",  linewidth = 0.8) +
+      scale_x_continuous(limits = c(1, 24), breaks = seq(0, 24, by = 6),
+                         expand = expansion(0)) +
+      scale_y_continuous(limits = c(0, 100), labels = function(x) paste0(x, "%")) +
+      labs(
+        x     = "Tenure",
+        y     = "Attrition",
+        color = split_vars[[sv]]
+      ) +
+      theme_minimal(base_family = "LM Roman") +
+      theme(
+        legend.position         = c(0.97, 0.97),
+        legend.justification    = c("right", "top"),
+        legend.background       = element_rect(fill = "white", colour = NA),
+        axis.text               = element_text(size = 11),
+        axis.title              = element_text(size = 12)
+      )
+
+    ggsave(
+      filename = file.path(output_path, paste0("attrition_", gsub("_var", "", sv), ".png")),
+      plot     = p,
+      device   = "png",
+      width    = 7,
+      height   = 4,
+      dpi      = 300
+    )
+  }
+}
