@@ -43,6 +43,7 @@ Ranked by triage hierarchy: identification credibility → statistical soundness
 ### CRITICAL (must fix — these could invalidate the submission or attract fatal referee criticism)
 
 1. **Conduct differential attrition analysis.** The min_obs_fe = 15 threshold selects on survey tenure — roughly 18+ months of continuous participation. Attrition from the CES is substantial and potentially non-random with respect to the demographic groups being compared. The paper acknowledges the level concern in one sentence but never checks whether attrition rates differ by gender, age, income, or education. This directly contaminates the group comparisons. Compute and report attrition rates by group; discuss or bound the implied selection bias. *(Agent 5, Agent 6)*
+-> checked
 
 3. **Address the "attention vs. alternative updating rules" identification gap.** The estimating equation is observationally equivalent under many non-Kalman updating rules (adaptive expectations, habit formation, backward-looking learning). The paper labels γ "revealed attention" as if it is a structural Kalman gain, but never states what additional assumption is required for this structural interpretation, or how it would be distinguished from a pure reduced-form updating coefficient. Either defend the structural label more rigorously or reframe γ as "revealed updating intensity" and qualify all structural language accordingly. *(Agent 3)*
 
@@ -53,8 +54,12 @@ Ranked by triage hierarchy: identification credibility → statistical soundness
 6. **Write the mechanisms/policy discussion and conclusion.** Section 06 contains robustness checks but its own commented-out skeleton confirms that interpretation, mechanisms, policy implications, and literature comparison are yet to be written. Section 07 (Conclusion) is three short paragraphs. Both sections must be completed before any submission. The paper needs ~2–3 additional pages explaining: why each demographic group shows the estimated attention pattern, what mechanisms (rational inattention, information costs, budget stakes) are consistent with the findings, and what the results imply for central bank communication and monetary policy transmission heterogeneity. *(Agent 1, Agent 6)*
 
 7. **Fix the headline γ estimate inconsistency.** The introduction states the population within-individual revealed attention estimate is **0.48**; the conclusion states it is **0.502**. These cannot both be correct. Identify which value the output table actually reports and update both sections to be numerically consistent. *(Agent 2)*
+-> checked
 
 8. **Explain or reconcile the Buelens et al. (2025) sign reversal.** Buelens et al. find that men, high-income, and more-educated households have higher revealed attention — the opposite of this paper's gender and income findings. The paper notes this contradiction briefly but does not explain it. A referee will ask: if both papers claim to measure revealed attention across EA households, why do directional findings disagree? The likely explanation (Buelens' metric conflates attention with systematic directional bias) must be made the centrepiece of this comparison, with explicit theoretical and empirical grounding. *(Agent 3)*
+-> checked
+
+9. **Check once more literature.** Given that the updating equation is relatively common it is unlikely that there is no other paper that has already derived measurement error bias in this case.
 
 ---
 

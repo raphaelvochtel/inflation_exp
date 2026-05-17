@@ -16,9 +16,9 @@ An academic economics paper studying **heterogeneity in household inflation atte
 
 The core question: does attention to inflation — how strongly households update their expectations in response to new inflation data — differ systematically across demographic groups?
 
-**The gap this fills:** Existing approaches to estimating inflation attention either (a) use aggregate time series to estimate the Kalman gain (e.g. Pfäuti 2023/2025), or (b) approximate attention via Google search volume. Neither allows disaggregation by sociodemographic group. The CES panel structure does, because many respondents remain in the survey for extended periods, enabling individual-level forecast error regressions.
+**The gap this fills:** Existing approaches to estimating inflation attention either (a) use aggregate time series to estimate the Kalman gain (e.g. Pfäuti 2023/2025), or (b) approximate attention via Google search volume. Neither allows disaggregation by sociodemographic group. The CES panel structure does, because many respondents remain in the survey for extended periods.
 
-The paper estimates attention (γ, the Kalman gain) for each group using a steady-state Kalman filter framework. Identification relies purely on within-individual variation — individual fixed effects absorb persistent biases. A bias-corrected estimator (γ_true) further accounts for upward bias from survey rounding behaviour (measurement error). Self-reported inflation attention from yearly CES topical modules is used as a cross-validation check.
+The paper estimates attention (γ, the Kalman gain) for each group using a steady-state Kalman filter framework, identified via the **Anderson-Hsiao (AH) IV estimator**. First-differencing removes individual fixed effects; the lagged level E_{t-6} instruments for the endogenous first-differenced lag E_{t-3} to remove Nickell bias. A bias-corrected estimator (γ*) further corrects for downward bias from instrument contamination (E_{t-6} enters the endogenous regressor with sign −1). Self-reported inflation attention from yearly CES topical modules is used as a cross-validation check.
 
 **Remaining work:**
 - Write the conclusion section (`07_conclusion.tex`).
@@ -46,7 +46,7 @@ The paper estimates attention (γ, the Kalman gain) for each group using a stead
 | `a0010` | respondent ID | persistent across waves |
 | `a0020` | country (DE/ES/FR/IT etc.) | |
 | `a0030` | wave index (months since Jan 2020 + 1) | |
-| `wgt` | survey weight | not used in FE estimation |
+| `wgt` | survey weight | not used in estimation |
 | `exp_infl_1y_pf` | `c1120` | 12-month ahead expected inflation (point forecast); primary outcome |
 | `exp_infl_3y_pf` | `c1220` | 3-year ahead expected inflation |
 | `exp_infl_5y_pf` | `e2020` | 5-year ahead expected inflation (from wave 32) |
@@ -58,43 +58,57 @@ The paper estimates attention (γ, the Kalman gain) for each group using a stead
 | `self_assessed_att` | `x8110` | self-reported inflation attention (ordered 1–5, waves 44/56/68) |
 
 ### Group consolidation
-The original CES categories are collapsed to reduce the number of bins in the ceteris-paribus weighting scheme (more bins → more dropped due to insufficient overlap):
-- **Age:** original 4 categories; 71+ (code 4) is collapsed into 50+ (code 3) → **3 groups: 18–34, 35–49, 50+**
-- **Education:** higher secondary (code 2) collapsed into secondary (code 1); higher education recoded from 3 → 2 → **2 groups: secondary, higher**
+- **Age:** 71+ (code 4) collapsed into 50+ (code 3) → **3 groups: 18–34, 35–49, 50+**
+- **Education:** higher secondary (code 2) collapsed into secondary (code 1); higher education recoded 3→2 → **2 groups: secondary, higher**
 
 For time-varying characteristics (age, income quintile), each respondent is assigned to the group they belonged to *most frequently* across their observed waves.
 
 ### Constructed variables (in `EA_analysis.R`)
-- `exp_infl` — 12m ahead yoy expectation converted to qoq rate via `bring_to_qoq()`; this is the main dependent variable
-- `lag_exp_infl` — lagged quarterly expectation, taken 3 waves back **only if** the prior observation was exactly 3 months earlier (ensuring correct temporal alignment)
-- `FE_tm1` — forecast error at t−1: `infl_tm1 - lag_exp_infl`; the key regressor for attention estimation
-- `infl_t`, `infl_tm1` — current and once-lagged qoq HICP inflation (seasonally adjusted)
-- `sd_infl_tm1` — rolling 3-month SD of lagged inflation, used as a signal-volatility measure
-- `infl_tm1_X_lag_exp_infl`, `infl_tm1_X_FE_tm1`, `sd_infl_tm1_X_FE_tm1` — interaction terms (used internally in `conduct_rev_att`)
-- All `_dm` suffix variables are individual-demeaned (manual within transformation for FE estimation)
-- `wb_wgt` — within-bin ceteris paribus weight (see Estimation section below); assigned per individual per split; NA for individuals in bins with insufficient overlap
-- `round_to_0_5` … `round_to_20` — binary indicators for whether a respondent's answer is a multiple of the given grid; used to estimate individual rounding propensities
-- `sigma_tilde_pi_sq`, `sigma_tilde_fe_sq`, `cov_tilde_pi_tilde_fe`, `Delta` — individual-level moment identification variables for the bias correction (computed from demeaned variables)
-- Corrected (exclusive) rounding propensities `corr_0_5`, `corr_1`, … `corr_20` are computed in the main split loop by differencing the nested rounding indicators (e.g. `corr_1 = round_to_1 - round_to_2 - round_to_5 + round_to_10`)
+
+**AH first-difference variables** (in `df_fd` / `df_ah`):
+- `E_t` — 12m ahead yoy expectation converted to qoq via `bring_to_qoq(exp_infl_1y_pf)`, after winsorization
+- `E_tm3`, `E_tm6` — `E_t` from exactly 3 and 6 months ago; obtained via join on exact wave numbers (not `dplyr::lag`) so gap individuals with valid t/t-3/t-6 triplets are not discarded
+- `infl_tm1`, `infl_tm4` — qoq HICP at t-1 and t-4 (i.e., 3 months before t-1)
+- `d_E_t = E_t - E_tm3` — LHS of AH FD equation
+- `d_E_tm3 = E_tm3 - E_tm6` — endogenous regressor (instrumented by `E_tm6`)
+- `d_infl_tm1 = infl_tm1 - infl_tm4` — exogenous regressor
+- `exp_infl_5y_pf_tm3` — 5y expectation from 3 months ago; used to form `d_exp5y` in the 5y robustness check
+- `wb_wgt` — within-bin ceteris paribus weight; NA for individuals in bins with insufficient overlap
+
+**Rounding variables** (in `indiv_rounding`, from `df_udf`):
+- `round_to_0_5` … `round_to_20` — binary indicators for grid multiples
+- `hat_sigma_xi_sq` — individual-level rounding variance estimate, used for bias correction
 
 ---
 
 ## Model
 
-Households update inflation expectations via a steady-state Kalman filter. The key parameter is **attention** γ (the Kalman gain) — the weight placed on forecast errors relative to prior beliefs. γ = 0 means full inattention; γ = 1 means full updating.
+Households update inflation expectations via a steady-state Kalman filter. The key parameter is **attention** γ (the Kalman gain). γ = 0 means full inattention; γ = 1 means full updating.
+
+**Estimating equation (rearranged FD):**
+
+$$\Delta_3 E_{i,t} = (\beta_1 - \beta_2)\,\Delta_3 E_{i,t-3} + \beta_2\,\Delta_3\pi_{t-1} + \Delta_3 u_{i,t}$$
+
+with $c_1 = \beta_1 - \beta_2$, $c_2 = \beta_2$, so $\gamma = c_2/(c_1 + c_2)$.
+
+$\Delta_3 E_{i,t-3}$ is endogenous (Nickell bias); $E_{i,t-6}$ instruments it (Anderson-Hsiao 1982). $\Delta_3\pi_{t-1}$ is exogenous because $\pi_{t-1}$ is already an explicit regressor. Estimation uses separate per-group IV regressions; cross-group covariances for Wald tests are zero by mutual exclusivity of groups combined with individual-level clustering.
+
+**Bias correction (γ*):** E_{t-6} contains measurement error ξ_{t-6} which also enters d_E_{t-3} = E_{t-3} - E_{t-6} with sign −1, shrinking the first-stage denominator by σ²_ξ and biasing ĉ₁ upward (γ downward). Correction:
+
+$$c_1^{\text{corr}} = \hat c_1^{IV} \cdot \frac{m_g}{m_g + \hat\sigma^2_{\xi,g}}$$
+
+where $m_g = \widehat{\text{Cov}}_g(E_{t-6}, \Delta_3 E_{t-3})$ is computed from the data and $\hat\sigma^2_{\xi,g}$ from group-specific rounding propensities. SE propagates uncertainty from the 2SLS VCV, from $m_g$ (HC1 cluster-robust), and from $\hat\sigma^2_{\xi,g}$.
 
 **Specifications estimated:**
 
 | Label | Description |
 |---|---|
-| `attention` (baseline) | Constant attention γ per group; estimated via individual-FE OLS; also produces bias-corrected `gamma_true` |
-| `self-reported attention` | Ordered logit on self-assessed attention (waves 44/56/68); group AMEs relative to reference group reported |
+| `attention` (baseline) | AH IV per group with CP weights; also produces bias-corrected γ* |
+| `fe_comparison` | CS (levels OLS, common intercept) / GFE (levels OLS, group intercept) / AH IV |
+| `5y robustness` | AH IV augmented with Δ₃exp5y as exogenous anchor |
+| `self-reported attention` | Ordered logit on self-assessed attention (waves 44/56/68); group AMEs |
 
-Revealed attention γ is identified as the ratio β₂/β₁ from the regression of current expectation on lagged expectation and lagged forecast error. `gamma_true` corrects for the upward measurement error bias using group-specific exclusive rounding propensities (following Binder 2017) to back out the true signal and forecast error variances.
-
-**Ceteris paribus weighting:** For each split (e.g. gender), individuals are placed in bins defined by the Cartesian product of the *other* three group characteristics. Within each bin, weights are assigned so that all groups contribute equal total weight — analogous to Coarsened Exact Matching (Iacus et al. 2012). Bins with extreme weights (Tukey outer fence: ±3 IQR) are dropped; the list of dropped bins per split is reported in `output/dropped_bins.tex`.
-
-**FE comparison table (`fe_comparison.tex`):** Cross-section, group-FE, and individual-FE specifications are compared on the same estimation sample to demonstrate that cross-sectional estimates are severely downward biased due to persistent individual inflation biases, and that group-FE does not resolve this.
+**Ceteris paribus weighting:** For each split (e.g. gender), individuals are placed in bins defined by the Cartesian product of the *other* three group characteristics. Within each bin, weights are assigned so that all groups contribute equal total weight. Bins with extreme weights (Tukey outer fence: ±3 IQR) are dropped; reported in `output/dropped_bins.tex`.
 
 ---
 
@@ -103,54 +117,64 @@ Revealed attention γ is identified as the ratio β₂/β₁ from the regression
 **Active code:**
 ```
 code/
-  00_master.R             # master script — sets global params, loads libraries, sources all files
-  EA_analysis.R           # data loading, cleaning, variable construction, and all analyses — RUN VIA MASTER
-  hf_Conduct_Analysis.R   # core estimation and plotting functions (see below)
-  hf_Bring_to_QoQ.R       # converts yoy rate to qoq via geometric scaling
-  hf_Make_Tex_Table.R     # all LaTeX table-writing functions (see below)
+  00_master.R             # master script — sets global params, loads libraries, sources hf files
+  EA_analysis.R           # data loading, AH dataset construction, sample filter, all analyses
+  hf_Conduct_Analysis.R   # estimation and plotting functions (see below)
+  hf_Make_Tex_Table.R     # all LaTeX table-writing functions
 ```
 
-**Functions in `hf_Conduct_Analysis.R`:**
-- `plot_panel_depth(core, df, output_path)` — histogram of respondent panel depth (obs per individual)
-- `conduct_rev_att(split, split_labels, data, struct_params)` — estimates baseline and bias-corrected γ per group with within-bin weights; returns a named result matrix
-- `conduct_rev_att_fe_comp(split, split_labels, data)` — estimates γ under cross-section, group-FE, and individual-FE specifications for comparison
-- `conduct_self_rep_att(split, split_labels, data)` — ordered logit on self-assessed attention with within-bin weights; returns betas, SEs, and AMEs
-- `att_by_compl_obs_group(data, output_path)` — sensitivity check: re-estimates γ separately for bins of individuals grouped by their number of complete observations (6–8, 9–11, …, 21+)
-- `plot_obs_per_wave(df, output_path)` — bar plot of observation count per survey wave
+Note: `bring_to_qoq()` is defined directly in `EA_analysis.R` (not in a separate sourced file).
 
-**Functions in `hf_Make_Tex_Table.R`:**
-- `make_rev_att_tex_table` — main revealed attention results table
-- `make_moment_ident_tex_table` — observable moments and bias correction intermediates
-- `make_self_rep_att_tex_table` — ordered logit self-reported attention results
-- `make_rev_att_fe_comp_tex_table` — cross-section vs. group-FE vs. individual-FE comparison
-- `make_dropped_bins_tex_table` — lists bins dropped due to insufficient overlap, per split
+**Functions in `hf_Conduct_Analysis.R`:**
+- `plot_panel_depth(core, df, output_path)` — histogram of respondent panel depth; `df` should be `df_fd` (all individuals with ≥1 AH obs) to show who is theoretically useable
+- `att_by_compl_obs_group(data, output_path)` — AH γ estimates by raw-wave bin (9-11, 12-14, …, 24); data should be pre-capped at 18 AH obs
+- `plot_obs_per_wave(df, output_path)` — bar chart of estimation-sample obs per wave by country
+- `plot_attrition_by_split(df_comb, output_path, min_raw=7)` — attrition curves by group; solid = all individuals, dashed = those with ≥7 raw obs
+- `conduct_rev_att(split, split_labels, data, struct_params)` — separate per-group AH IV; bias correction when `struct_params` provided; returns named result matrix
+- `conduct_rev_att_fe_comp(split, split_labels, data)` — CS / GFE / AH IV comparison (all separate per group except CS which needs a common intercept and stays joint)
+- `conduct_rev_att_fe_comp_cfe(split, split_labels, data)` — same + country FE in CS and GFE columns; AH unchanged (FD absorbs country FE)
+- `conduct_self_rep_att(split, split_labels, data)` — ordered logit on self-assessed attention; group AMEs
+- `conduct_rev_att_5y(split, split_labels, data)` — AH IV with Δ₃exp5y as additional exogenous anchor; separate per group
 
 **Global parameters (set in `00_master.R`):**
 - `winsor_lower = -40`, `winsor_upper = 60` — annual winsorization bounds for `exp_infl_1y_pf`
-- `swing_threshold = 20` — max allowable expectation swing between consecutive waves within an individual (outlier filter)
-- `min_obs_fe = 15` — minimum complete observations per individual required to enter FE estimation sample
+- `swing_threshold = 20` — max allowable |Δ₃E| within individual; individuals exceeding this are dropped entirely
+- `input_data_path`, `base_output_path` — set in `00_master.R`
+
+**AH sample filter (applied in `EA_analysis.R`):**
+- `n_raw ≥ 9` (non-NA, winsorized, demog-complete observations from `ah_lookup`)
+- `n_ah ≥ 3` (actual AH first-difference observations in `df_fd`; handles gap cases)
+- No upper bound; individuals with >18 AH obs are capped at their **first 18 AH observations** (≈ first 24 raw waves) via `slice_head(n = 18)`
+- Result: `df_ah`; the pre-filter full AH sample (all with ≥1 AH obs) is `df_fd_demog`
+
+**Key intermediate objects:**
+- `df_fd` — all valid AH first-difference observations before sample filter; built from `ah_lookup` via exact-wave joins
+- `df_fd_demog` — `df_fd` plus demographics, `self_assessed_att`, `exp_infl_5y_pf`, `exp_infl_5y_pf_tm3`; used as "full pre-filter AH sample" for robustness checks
+- `df_ah` — estimation sample: `df_fd_demog` filtered and capped
+- `indiv_rounding` — individual-level rounding propensities and `hat_sigma_xi_sq`; used to build `struct_params` for the bias correction in each split
 
 **Ignore these — not part of the active analysis:**
-- `code/threshold_code/` — old threshold regression code, superseded
-- `code/old_code/` — legacy scripts, superseded
+- `code/threshold_code/` — old threshold regression code
+- `code/old_code/` — legacy scripts including the old within-pipeline (`old_code/within_pipeline/`)
 - `code/dynare_model/` — Dynare model files, not used in the paper
 
-All analyses run by sourcing `00_master.R`.
+All analyses run by sourcing `00_master.R` then `EA_analysis.R`.
 
 ---
 
 ## Output
 
-All output written directly to `output/`:
-- `revealed_attention.tex` — main revealed attention table: γ and γ_true per group per split, with equality and linear trend test p-values
-- `fe_comparison.tex` — cross-section vs. group-FE vs. individual-FE comparison across all splits
+All output written to `output/` (the path set as `base_output_path` in `00_master.R`):
+- `revealed_attention.tex` — main AH IV table: γ and γ* per group per split, equality and trend test p-values
+- `fe_comparison.tex` — CS / GFE / AH IV comparison across all splits
+- `fe_comparison_cfe.tex` — same with country FE in CS and GFE columns
 - `self_reported_attention.tex` — ordered logit results: β and AMEs for self-assessed attention
-- `descriptive_stat_for_estimation.tex` — observable moments (variances, covariances), exclusive rounding propensities, and identified structural parameters per group
-- `dropped_bins.tex` — for each split, lists which covariate bins were dropped due to insufficient within-bin overlap (Tukey outer fence criterion)
-- `panel_depth.png` — histogram of how many observations each respondent contributes
-- `obs_per_wave.png` — bar chart of usable observations per survey wave
-- `att_by_compl_obs_group.png` — γ estimates by complete-observation group (robustness check)
-- `min_obs_sensitivity.png` — γ estimates as a function of the `min_obs_fe` threshold (robustness check)
+- `intercept_5y_robustness.tex` — AH IV + Δ₃exp5y anchor; fe-sample and full-sample variants
+- `dropped_bins.tex` — bins dropped per split due to insufficient CP-weight overlap
+- `panel_depth.png` — histogram of individual tenure (raw waves in core); blue = at least one AH obs
+- `obs_per_wave.png` — estimation-sample obs per wave by country
+- `att_by_compl_obs_group.png` — γ by raw-wave group (9-11, …, 24); robustness check
+- `attrition_gender.png`, `attrition_age.png`, `attrition_quint.png`, `attrition_educ.png` — attrition curves by demographic split
 
 Always check these files before assuming something is broken or unfinished.
 
@@ -163,9 +187,9 @@ latex/contents/
   01_introduction.tex     # well-developed; covers literature, research question, paper outline
   02_model.tex            # nearly finished; Kalman filter framework, derivation of estimating equation
   03_data.tex             # nearly finished; CES description, sample construction, descriptive stats
-  04_estimation.tex       # nearly finished; ceteris-paribus weighting, FE misspecification bias, measurement error correction
+  04_estimation.tex       # nearly finished; ceteris-paribus weighting, FE misspecification bias, AH IV, bias correction
   05_results.tex          # written; covers revealed attention and self-reported attention results
-  06_discussion.tex       # partial; external validity concerns are written; interpretation, mechanisms, policy implications still TODO; contains "literature XXXX" placeholder
+  06_discussion.tex       # partial; external validity written; interpretation, mechanisms, policy implications TODO; "literature XXXX" placeholder
   07_conclusion.tex       # empty — needs writing
   08_references.tex       # bibliography (biblatex / literature.bib)
   09_appendix.tex         # proofs, survey question wording, dropped bins table
@@ -173,4 +197,5 @@ latex/contents/
 latex/main.tex            # root file that inputs all sections
 latex/main.pdf            # compiled output
 latex/settings.tex        # preamble / package settings
+latex/notes_for_later/    # technical notes (anderson_hsiao.md, nickell_bias.md)
 ```

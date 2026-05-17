@@ -14,6 +14,11 @@ if ("msm" %in% rownames(installed.packages()) == FALSE) {
 }
 library(msm)
 
+if ("fixest" %in% rownames(installed.packages()) == FALSE) {
+  install.packages("fixest")
+}
+library(fixest)
+
 if ("readxl" %in% rownames(installed.packages()) == FALSE) {
   install.packages("readxl")
 }
@@ -80,9 +85,13 @@ showtext_opts(dpi = 300)
 
 
 #### Load helper functions ####
-source("code/hf_Bring_to_QoQ.R")
 source("code/hf_Conduct_Analysis.R")
 source("code/hf_Make_Tex_Table.R")
+
+
+#### paths #####
+input_data_path  <- paste0(my_dir, "/input_data/ECB CES")
+base_output_path <- paste0(my_dir, "/output")
 
 
 #### Winsorizing thresholds ####
@@ -95,5 +104,3 @@ swing_threshold <- 20 # max swing between waves within individual
 min_obs_fe <- 15      # min complete observations per individual
 
 set.seed(42)
-
-source("code/EA_analysis.R")
