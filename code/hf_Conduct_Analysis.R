@@ -208,11 +208,9 @@ conduct_rev_att <- function(split, split_labels, data = NULL, struct_params = NU
     paste0("$\\gamma_\\text{",      split_labels, "}$"),
     paste0("se_$\\gamma_\\text{",   split_labels, "}$"),
     "p: all $\\gamma$ equal",
-    "p: linear trend $\\gamma$",
     paste0("$\\gamma^*_\\text{",    split_labels, "}$"),
     paste0("se_$\\gamma^*_\\text{", split_labels, "}$"),
     "p: all $\\gamma^*$ equal",
-    "p: linear trend $\\gamma^*$",
     paste0("$n_\\text{",            split_labels, "}$"),
     paste0("$\\text{individuals}_\\text{", split_labels, "}$")
   )
@@ -322,16 +320,6 @@ conduct_rev_att <- function(split, split_labels, data = NULL, struct_params = NU
   p_val <- wald_test(H_fun, beta, V)
   results["p: all $\\gamma$ equal", "const"] <- p_val
 
-  if (N == 2) {
-    results["p: linear trend $\\gamma$", "const"] <- p_val
-  } else {
-    scores    <- seq_along(split_labels)
-    wts_trend <- 1 / se_attn^2
-    fit_trend <- lm(attn ~ scores, weights = wts_trend)
-    results["p: linear trend $\\gamma$", "const"] <-
-      summary(fit_trend)$coefficients["scores", "Pr(>|t|)"]
-  }
-
 
   ##### Bias correction #####
   # Corrects c1_IV upward for instrument contamination: E_tm6 contains ξ_{t-6}
@@ -356,7 +344,7 @@ conduct_rev_att <- function(split, split_labels, data = NULL, struct_params = NU
       sigma_g <- struct_params[[lbl]]$sigma_xi_sq
       var_s_g <- struct_params[[lbl]]$var_sigma
 
-      if (is.na(m_g) || is.na(sigma_g) || (m_g + sigma_g) <= 0) {
+      if (is.na(m_g) || is.na(sigma_g) || m_g == 0 || (m_g + sigma_g) == 0 || m_g * (m_g + sigma_g) < 0) {
         gamma_true[i] <- NA_real_; se_true[i] <- NA_real_; next
       }
 
@@ -390,7 +378,7 @@ conduct_rev_att <- function(split, split_labels, data = NULL, struct_params = NU
         c2    <- b[paste0("d_infl_tm1_",  lbl)]
         m_g   <- m_by_lbl[[lbl]]
         sig_g <- struct_params[[lbl]]$sigma_xi_sq
-        if (is.na(m_g) || is.na(sig_g) || (m_g + sig_g) <= 0) return(NA_real_)
+        if (is.na(m_g) || is.na(sig_g) || m_g == 0 || (m_g + sig_g) == 0 || m_g * (m_g + sig_g) < 0) return(NA_real_)
         r <- m_g / (m_g + sig_g)
         as.numeric(c2 / (r * c1 + c2))
       })
@@ -399,24 +387,13 @@ conduct_rev_att <- function(split, split_labels, data = NULL, struct_params = NU
     }
     p_val_true <- tryCatch(wald_test(H_fun_true, beta, V), error = function(e) NA_real_)
     results["p: all $\\gamma^*$ equal", "const"] <- p_val_true
-
-    ok <- !is.na(gamma_true) & !is.na(se_true) & se_true > 0
-    if (N == 2) {
-      results["p: linear trend $\\gamma^*$", "const"] <- p_val_true
-    } else if (sum(ok) >= 2) {
-      scores         <- seq_along(split_labels)[ok]
-      wts_true_trend <- 1 / se_true[ok]^2
-      fit_trend_true <- lm(gamma_true[ok] ~ scores, weights = wts_true_trend)
-      results["p: linear trend $\\gamma^*$", "const"] <-
-        summary(fit_trend_true)$coefficients["scores", "Pr(>|t|)"]
-    }
   }
 
   return(results)
 }
 
 
-conduct_rev_att_fe_comp <- function(split, split_labels, data = NULL) {
+conduct_rev_att_fe_comp <- function(split, split_labels, data = NULL, struct_params = NULL) {
   # Three-column comparison:
   #   CS  — levels OLS with common intercept (no FE); JOINT regression required
   #          because the common intercept is shared across groups — separating by
@@ -459,17 +436,22 @@ conduct_rev_att_fe_comp <- function(split, split_labels, data = NULL) {
 
 
   ##### CS: levels OLS with common intercept (joint — common intercept is shared) #####
+  # Use make.names() for interaction column names so that labels with special
+  # characters ("18-34", "50+") produce valid R identifiers — backtick-quoting
+  # in formula strings is unreliable for such names in as.formula().
+
+  safe_lbls <- make.names(split_labels)
 
   for (i in splits) {
-    lbl <- split_labels[i]
+    slbl <- safe_lbls[i]
     df_est <- df_est %>% mutate(
-      !!paste0("E_tm3_",  lbl) := E_tm3  * (!!sym(paste0(split, "_var")) == i),
-      !!paste0("FE_tm1_", lbl) := FE_tm1 * (!!sym(paste0(split, "_var")) == i)
+      !!paste0("E_tm3_",  slbl) := E_tm3  * (!!sym(paste0(split, "_var")) == i),
+      !!paste0("FE_tm1_", slbl) := FE_tm1 * (!!sym(paste0(split, "_var")) == i)
     )
   }
 
-  cs_terms <- unlist(lapply(split_labels, function(lbl)
-    c(paste0("`E_tm3_",  lbl, "`"), paste0("`FE_tm1_", lbl, "`"))))
+  cs_terms <- unlist(lapply(safe_lbls, function(slbl)
+    c(paste0("E_tm3_",  slbl), paste0("FE_tm1_", slbl))))
   m_cs    <- lm(as.formula(paste("E_t ~", paste(cs_terms, collapse = " + "))),
                 data = df_est, weights = wb_wgt)
   beta_cs <- coef(m_cs); V_cs <- vcovCL(m_cs, cluster = ~a0010)
@@ -478,19 +460,19 @@ conduct_rev_att_fe_comp <- function(split, split_labels, data = NULL) {
   gamma_cs <- setNames(numeric(N), split_labels)
   se_cs    <- setNames(numeric(N), split_labels)
   for (i in splits) {
-    lbl <- split_labels[i]
-    b1  <- beta_cs[paste0("E_tm3_",  lbl)]
-    b2  <- beta_cs[paste0("FE_tm1_", lbl)]
+    slbl <- safe_lbls[i]
+    b1   <- beta_cs[paste0("E_tm3_",  slbl)]
+    b2   <- beta_cs[paste0("FE_tm1_", slbl)]
     if (is.na(b1) || is.na(b2)) { gamma_cs[i] <- NA; se_cs[i] <- NA; next }
     gamma_cs[i] <- as.numeric(b2 / b1)
     grad <- rep(0, length(beta_cs)); names(grad) <- names(beta_cs)
-    grad[paste0("E_tm3_",  lbl)] <- -b2 / b1^2
-    grad[paste0("FE_tm1_", lbl)] <-   1 / b1
+    grad[paste0("E_tm3_",  slbl)] <- -b2 / b1^2
+    grad[paste0("FE_tm1_", slbl)] <-   1 / b1
     se_cs[i] <- as.numeric(sqrt(t(grad) %*% V_cs %*% grad))
   }
   H_fun_cs <- function(b) {
     g <- sapply(splits, function(i)
-      b[paste0("FE_tm1_", split_labels[i])] / b[paste0("E_tm3_", split_labels[i])])
+      b[paste0("FE_tm1_", safe_lbls[i])] / b[paste0("E_tm3_", safe_lbls[i])])
     sapply(2:N, function(i) g[i] - g[1])
   }
   p_cs <- wald_test(H_fun_cs, beta_cs, V_cs)
@@ -541,6 +523,12 @@ conduct_rev_att_fe_comp <- function(split, split_labels, data = NULL) {
   ##### IFE: AH IV — separate per group #####
 
   beta_ife <- numeric(0); V_ife_list <- list()
+  m_by_lbl_ife     <- if (!is.null(struct_params)) vector("list", N) else NULL
+  var_m_by_lbl_ife <- if (!is.null(struct_params)) vector("list", N) else NULL
+  if (!is.null(m_by_lbl_ife)) {
+    names(m_by_lbl_ife) <- split_labels
+    names(var_m_by_lbl_ife) <- split_labels
+  }
 
   for (i in splits) {
     lbl  <- split_labels[i]
@@ -555,6 +543,23 @@ conduct_rev_att_fe_comp <- function(split, split_labels, data = NULL) {
     b_g  <- c(c1_g, c2_g); names(b_g) <- nm_g
     beta_ife <- c(beta_ife, b_g)
     dimnames(V_g) <- list(nm_g, nm_g); V_ife_list[[lbl]] <- V_g
+
+    if (!is.null(struct_params)) {
+      wt      <- df_g$wb_wgt
+      W_g     <- sum(wt, na.rm = TRUE)
+      mE      <- weighted.mean(df_g$E_tm6,   w = wt, na.rm = TRUE)
+      mdE     <- weighted.mean(df_g$d_E_tm3, w = wt, na.rm = TRUE)
+      m_g_val <- sum(wt * (df_g$E_tm6 - mE) * (df_g$d_E_tm3 - mdE), na.rm = TRUE) / W_g
+      ind_S   <- df_g %>%
+        mutate(h = (E_tm6 - mE) * (d_E_tm3 - mdE)) %>%
+        group_by(a0010) %>%
+        summarise(wb_wgt = first(wb_wgt), T_i = n(), S_i = sum(h, na.rm = TRUE), .groups = "drop")
+      n_ind_g     <- nrow(ind_S)
+      var_m_g_val <- (n_ind_g / (n_ind_g - 1)) *
+        sum(ind_S$wb_wgt^2 * (ind_S$S_i - m_g_val * ind_S$T_i)^2, na.rm = TRUE) / W_g^2
+      m_by_lbl_ife[[lbl]]     <- m_g_val
+      var_m_by_lbl_ife[[lbl]] <- var_m_g_val
+    }
   }
   V_ife <- matrix(0, 2*N, 2*N, dimnames = list(names(beta_ife), names(beta_ife)))
   for (i in splits) { pos <- (2*i-1):(2*i); V_ife[pos, pos] <- V_ife_list[[split_labels[i]]] }
@@ -581,6 +586,55 @@ conduct_rev_att_fe_comp <- function(split, split_labels, data = NULL) {
   }
   p_ife <- wald_test(H_fun_ife, beta_ife, V_ife)
 
+  if (!is.null(struct_params)) {
+    gamma_ife_corr <- setNames(numeric(N), split_labels)
+    se_ife_corr    <- setNames(numeric(N), split_labels)
+    for (i in splits) {
+      lbl     <- split_labels[i]
+      c1      <- beta_ife[paste0("fit_d_E_tm3_", lbl)]
+      c2      <- beta_ife[paste0("d_infl_tm1_",  lbl)]
+      m_g     <- m_by_lbl_ife[[lbl]]
+      var_m_g <- var_m_by_lbl_ife[[lbl]]
+      sigma_g <- struct_params[[lbl]]$sigma_xi_sq
+      var_s_g <- struct_params[[lbl]]$var_sigma
+      if (is.na(m_g) || is.na(sigma_g) || m_g == 0 || (m_g + sigma_g) == 0 || m_g * (m_g + sigma_g) < 0) {
+        gamma_ife_corr[i] <- NA_real_; se_ife_corr[i] <- NA_real_; next
+      }
+      r_g   <- m_g / (m_g + sigma_g)
+      c1_c  <- r_g * c1
+      denom <- c1_c + c2
+      gamma_ife_corr[i] <- as.numeric(c2 / denom)
+      g_c1    <- -r_g * c2 / denom^2
+      g_c2    <-  c1_c    / denom^2
+      g_r     <- -c1 * c2 / denom^2
+      g_m     <-  g_r * sigma_g / (m_g + sigma_g)^2
+      g_sigma <- -g_r * m_g     / (m_g + sigma_g)^2
+      grad_iv <- rep(0, 2*N); names(grad_iv) <- names(beta_ife)
+      grad_iv[paste0("fit_d_E_tm3_", lbl)] <- g_c1
+      grad_iv[paste0("d_infl_tm1_",  lbl)] <- g_c2
+      var_iv  <- as.numeric(t(grad_iv) %*% V_ife %*% grad_iv)
+      se_ife_corr[i] <- as.numeric(sqrt(var_iv + g_m^2 * var_m_g + g_sigma^2 * var_s_g))
+    }
+    H_fun_ife_true <- function(b) {
+      g_t <- sapply(splits, function(i) {
+        lbl   <- split_labels[i]
+        c1    <- b[paste0("fit_d_E_tm3_", lbl)]
+        c2    <- b[paste0("d_infl_tm1_",  lbl)]
+        m_g   <- m_by_lbl_ife[[lbl]]
+        sig_g <- struct_params[[lbl]]$sigma_xi_sq
+        if (is.na(m_g) || is.na(sig_g) || m_g == 0 || (m_g + sig_g) == 0 || m_g * (m_g + sig_g) < 0) return(NA_real_)
+        r <- m_g / (m_g + sig_g)
+        as.numeric(c2 / (r * c1 + c2))
+      })
+      if (any(is.na(g_t))) return(rep(NA_real_, N - 1L))
+      sapply(2:N, function(i) g_t[i] - g_t[1])
+    }
+    p_ife_corr <- tryCatch(wald_test(H_fun_ife_true, beta_ife, V_ife), error = function(e) NA_real_)
+    gamma_ife <- gamma_ife_corr
+    se_ife    <- se_ife_corr
+    p_ife     <- p_ife_corr
+  }
+
 
   list(
     gamma_cs  = gamma_cs,  se_cs  = se_cs,  p_cs  = p_cs,
@@ -591,7 +645,7 @@ conduct_rev_att_fe_comp <- function(split, split_labels, data = NULL) {
 }
 
 
-conduct_rev_att_fe_comp_cfe <- function(split, split_labels, data = NULL) {
+conduct_rev_att_fe_comp_cfe <- function(split, split_labels, data = NULL, struct_params = NULL) {
   # Country FE version. CS adds country dummies; GFE and IFE are unchanged
   # (FD already absorbs country effects — country is constant within individual,
   # so its first difference is identically zero and country dummies drop out).
@@ -628,16 +682,18 @@ conduct_rev_att_fe_comp_cfe <- function(split, split_labels, data = NULL) {
 
   ##### CS: levels OLS + country FE (joint) #####
 
+  safe_lbls <- make.names(split_labels)
+
   for (i in splits) {
-    lbl <- split_labels[i]
+    slbl <- safe_lbls[i]
     df_est <- df_est %>% mutate(
-      !!paste0("E_tm3_",  lbl) := E_tm3  * (!!sym(paste0(split, "_var")) == i),
-      !!paste0("FE_tm1_", lbl) := FE_tm1 * (!!sym(paste0(split, "_var")) == i)
+      !!paste0("E_tm3_",  slbl) := E_tm3  * (!!sym(paste0(split, "_var")) == i),
+      !!paste0("FE_tm1_", slbl) := FE_tm1 * (!!sym(paste0(split, "_var")) == i)
     )
   }
 
-  cs_terms <- unlist(lapply(split_labels, function(lbl)
-    c(paste0("`E_tm3_",  lbl, "`"), paste0("`FE_tm1_", lbl, "`"))))
+  cs_terms <- unlist(lapply(safe_lbls, function(slbl)
+    c(paste0("E_tm3_",  slbl), paste0("FE_tm1_", slbl))))
   m_cs    <- lm(as.formula(paste("E_t ~ 0 + factor(a0020) +",
                                   paste(cs_terms, collapse = " + "))),
                 data = df_est, weights = wb_wgt)
@@ -647,19 +703,19 @@ conduct_rev_att_fe_comp_cfe <- function(split, split_labels, data = NULL) {
   gamma_cs <- setNames(numeric(N), split_labels)
   se_cs    <- setNames(numeric(N), split_labels)
   for (i in splits) {
-    lbl <- split_labels[i]
-    b1  <- beta_cs[paste0("E_tm3_",  lbl)]
-    b2  <- beta_cs[paste0("FE_tm1_", lbl)]
+    slbl <- safe_lbls[i]
+    b1   <- beta_cs[paste0("E_tm3_",  slbl)]
+    b2   <- beta_cs[paste0("FE_tm1_", slbl)]
     if (is.na(b1) || is.na(b2)) { gamma_cs[i] <- NA; se_cs[i] <- NA; next }
     gamma_cs[i] <- as.numeric(b2 / b1)
     grad <- rep(0, length(beta_cs)); names(grad) <- names(beta_cs)
-    grad[paste0("E_tm3_",  lbl)] <- -b2 / b1^2
-    grad[paste0("FE_tm1_", lbl)] <-   1 / b1
+    grad[paste0("E_tm3_",  slbl)] <- -b2 / b1^2
+    grad[paste0("FE_tm1_", slbl)] <-   1 / b1
     se_cs[i] <- as.numeric(sqrt(t(grad) %*% V_cs %*% grad))
   }
   H_fun_cs <- function(b) {
     g <- sapply(splits, function(i)
-      b[paste0("FE_tm1_", split_labels[i])] / b[paste0("E_tm3_", split_labels[i])])
+      b[paste0("FE_tm1_", safe_lbls[i])] / b[paste0("E_tm3_", safe_lbls[i])])
     sapply(2:N, function(i) g[i] - g[1])
   }
   p_cs <- wald_test(H_fun_cs, beta_cs, V_cs)
@@ -706,7 +762,7 @@ conduct_rev_att_fe_comp_cfe <- function(split, split_labels, data = NULL) {
 
   ##### IFE: AH IV — unchanged (country FE absorbed by FD) #####
 
-  non_cfe_ife <- conduct_rev_att_fe_comp(split, split_labels, data)
+  non_cfe_ife <- conduct_rev_att_fe_comp(split, split_labels, data, struct_params = struct_params)
 
   list(
     gamma_cs  = gamma_cs,                 se_cs  = se_cs,                 p_cs  = p_cs,
@@ -726,7 +782,7 @@ conduct_self_rep_att <- function(split, split_labels, data = NULL) {
   df_ord <- data %>%
     filter(a0030 %in% c(44L, 56L, 68L), !is.na(self_assessed_att), !is.na(wb_wgt)) %>%
     group_by(a0010) %>%
-    slice_sample(n = 1) %>%
+    slice_min(a0030, n = 1, with_ties = FALSE) %>%
     ungroup()
 
   df_ord$att_factor <- factor(df_ord$self_assessed_att, levels = 1:5, ordered = TRUE)
@@ -848,15 +904,6 @@ conduct_rev_att_5y <- function(split, split_labels, data) {
   }
   p_val <- wald_test(H_fun, beta, V)
 
-  if (N == 2) {
-    p_trend <- p_val
-  } else {
-    scores    <- seq_along(split_labels)
-    wts_trend <- 1 / se_gamma^2
-    fit_trend <- lm(gamma ~ scores, weights = wts_trend)
-    p_trend   <- summary(fit_trend)$coefficients["scores", "Pr(>|t|)"]
-  }
-
-  list(gamma = gamma, se = se_gamma, p = p_val, p_trend = p_trend,
+  list(gamma = gamma, se = se_gamma, p = p_val,
        n = n_obs, individuals = n_ind)
 }

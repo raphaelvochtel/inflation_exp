@@ -11,7 +11,7 @@ where $\pi_{i,LR}$ is the assumed long-run mean inflation, $\pi_{i,t}$ the infla
 \end{equation}
 where $\varepsilon_{i,t}\overset{iid.}\sim N(0,\sigma_\varepsilon^2)$ is independent of $\nu_t$. Optimal updating for this linear Gaussian state-space model is given by the steady state Kalman filter.
 
-The agent is in period $t$ and forms expectations about $\pi_{i,t+1}$ where I use notation-wise $\pi_{i,t+1|t}:=\mathbb E_t\pi_{i,t+1}$. To do so, he first has to determine where he thinks current inflation $\pi_{i,t}$ is. His or her posterior belief of current inflationis formed according to
+The agent is in period $t$ and forms expectations about $\pi_{i,t+1}$ where I use notation-wise $\pi_{i,t+1|t}:=\mathbb E_t\pi_{i,t+1}$. To do so, they first have to determine where they think current inflation $\pi_{i,t}$ is. Their posterior belief of current inflationis formed according to
 \begin{equation}\label{eq:posterior_current_inflation}
     \pi_{i,t|t}=\pi_{i,t|t-1} + \gamma (s_{i,t}-\pi_{i,t|t-1}),
 \end{equation}
@@ -30,31 +30,14 @@ which yields the updating equation used throughout the paper
     \pi_{i,t+1|t} = (1-\rho_\pi)\pi_{i,LR}+\rho_\pi \pi_{i,t|t-1} + \rho_\pi \gamma (\pi_{i,t}-\pi_{i,t|t-1}) + u_{i,t}.
 \end{equation}
 This expression shows that expectations evolve as a combination of (i) mean reversion, (ii) persistence in prior beliefs, and (iii) a response to forecast errors scaled by the Kalman gain. The structural error $u_{i,t}$ is just a scaled version of the received signal noise $\varepsilon_{i,t}$. 
-%The $i$ subscript on $\pi_{i,LR}$ can either capture country differences in long-run mean inflation or persistent individual biases.
 
-\textbf{Baseline Model} \quad Given survey answers on inflation expectations, one can estimate equation (\ref{eq:kalman_updating}) by OLS as follows
+Translating this theoretical framework to estimation gives the baseline model
 \begin{equation}\label{eq:baseline_model}
     \pi_{i,t+1|t} = \alpha_i+\beta_1 \pi_{i,t|t-1}+\beta_2(\pi_{i,t}-\pi_{i,t|t-1})+u_{i,t},
 \end{equation}
-with the model counterparts $\alpha_i= (1-\rho_\pi)\pi_{i,LR}$, $\beta_1=\rho_\pi$ and $\beta_2 = \rho_\pi\gamma$. Attention can then be estimated by $\hat\gamma=\hat\beta_2/\hat\beta_1$.
-% Evidently, the baseline model implies that attention is constant and not affected by inflation itself.
+with model counterparts $\alpha_i=(1-\rho_\pi)\pi_{i,LR}$, $\beta_1=\rho_\pi$ and $\beta_2 = \rho_\pi\gamma$. Note that the interpretation of $\alpha_i$ is not restricted to differences in long term inflation expectations but can also capture any other kind of individual bias in expectations, for example due to biased signals $i$ receives. Attention can be estimated by $\hat\gamma=\hat\beta_2/\hat\beta_1$. In Section \ref{sec:estimation} there is a lengthy discussion of how estimation is actually implemented via \textcite{anderson_formulation_1982}. Because groups are mutually exclusive and exhaustive, group-differences in attention can be determined by estimating model (\ref{eq:baseline_model}) separately for each group.
 
-% \textbf{Linear-Attention Model} \quad Here, we deviate from the baseline model by allowing attention to change linearly with inflation, formally
-% \begin{equation}\label{eq:baseline_wrch}
-% \begin{split}
-%     \pi_{i,t+1|t} &= \alpha_i+\beta_1 \pi_{i,t|t-1}+\beta_2(\pi_t-\pi_{i,t|t-1})+ \beta_3\pi_{i,t}\cdot (\pi_{i,t}-\pi_{i,t|t-1}) + u_{i,t} \\
-%     &=\alpha_i+\beta_1 \pi_{i,t|t-1}+(\beta_2+\beta_3\pi_{i,t})(\pi_{i,t}-\pi_{i,t|t-1}) + u_{i,t}
-% \end{split}
-% \end{equation}
-% Now, the attention estimate is given by $\hat\gamma(\pi_t)=\frac{\hat\beta_2}{\hat\beta_1}+\frac{\hat\beta_3}{\hat\beta_1}\pi_t$. Generally, it is of course possible to introduce even more interactions (for example with realized growth or unemployment).
-
-\textbf{Group-Difference Model} \quad To investigate differences in attention across groups $g$ in split $G$, I extend the previous standard model to estimating group specific $\gamma^g$.
-\begin{equation}\label{eq:group_differences}
-    \pi_{i,t+1|t} = \alpha_i + \sum_{g\in G}\mathbf{1}_{\{g_i=g\}} \cdot \left[\beta_1^g \pi_{i,t|t-1} + \beta_2^g (\pi_t - \pi_{i,t|t-1})\right] + u_{i,t}
-\end{equation}
-Estimated attention for group $g$ is then given by $\hat\gamma^g=\hat\beta_2^g/\hat\beta_1^g$. Because groups are mutually exclusive and exhaustive (meaning that each respondent belongs to one and only one group) this approach is equivalent to estimating separate models for each group.
-
-The whole estimation approach for revealed attention is based on how a given individual updates their expectations in response to the inflation signal they received and therefore the forecast error they personally made - not whether people who tend to make large forecast errors also tend to revise more. As we will show in Sections \ref{sec:estimation} and \ref{sec:results}, estimating model (\ref{eq:group_differences}) with a common or group specific intercept leads to the estimate being dominated by variation in individual persistent biases. The individual fixed effects remove this confound by restricting identification to within-individual variation over time.
+Let me emphasize that the whole estimation approach for revealed attention is based on how a given individual updates their expectations in response to the inflation signal they received and therefore the forecast error they personally made - not whether people who tend to make large forecast errors also tend to revise more. As I will show in Sections \ref{sec:estimation} and \ref{sec:results}, estimating (\ref{eq:baseline_model}) with a common or group specific intercept leads to the estimate being dominated by variation in persistent individual biases. The individual fixed effects remove this confound by restricting identification to within-individual variation over time.
 
 \subsection{Self Reported Inflation Attention}\label{sec:model_self_reported_attention}
 Another more direct way to measure inflation attention is to simply ask people about how much attention they pay. The corresponding CES survey question had to be answered on a five point scale, from "almost no attention" to "a great deal of attention",\footnote{The actual survey wording is given in Appendix \ref{sec:survey_wording}.} such that one can estimate an ordered logit model. That is, one assumes that there is a continuous latent variable $A^*_{i}$ following
@@ -73,5 +56,3 @@ where $G_i$ is a vector of group dummies (with the reference group of that split
 \end{equation}
 
 The ordered logit model is estimated separately for each split. All groups of that split therefore share common thresholds $\tau_k$ but may differ in their distribution over the five intervals. While the size of $\beta^g$ has no directly interpretable meaning, its sign indicates whether group $g\in G$ is more or less likely to report higher attention than the omitted reference group.
-
-% To grasp the intuition for why $\gamma$ can be interpreted as a measure of revealed inflation attention it might be more helpful to look at the updating equation (\ref{eq:posterior_current_inflation}) than at the final model.

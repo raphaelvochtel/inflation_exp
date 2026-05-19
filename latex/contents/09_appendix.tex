@@ -92,7 +92,7 @@ You can provide a number up to one decimal place.
 \end{figure}
 
 \clearpage
-\subsection{Minimum Number of Complete Observations}
+\subsection{Nickell-Bias Check}\label{sec:nickell_check}
 Here, I shortly want to outline why I choose 15 complete observations (or equivalently 18 wave participations) as the threshold to include individuals in the estimation. The analysis is build on the sample that is already filtered for outliers and extreme expectation swings but not for minimum number of observations. For each individual one determines first how many complete observations there are for him or her. Second, one estimates for each window consisting for example of individuals that exhibit 6, 7 or 8 complete observations a separate attention estimate using the baseline model. Estimates are then displayed for each such window in Figure \ref{fig:att_by_compl_obs_group}.
 
 \begin{figure}[ht]
@@ -110,45 +110,11 @@ One can see that estimates are higher and very uncertain for lower counts but st
 \clearpage
 \section{Estimation Derivations}\label{sec:estimation_proofs}
 
-\subsection{Monotonicity Proof}\label{sec:monotonicity_proof}
-As in the main text, $\plim(\hat\gamma)$ is given by
-\begin{equation*}
-    \plim(\hat\gamma) = \frac{\beta_2 + \mu (\sigma^2_\pi + c)}{\beta_1 - \mu (\sigma^2_{FE} + c)}.
-\end{equation*}
-Expanding the numerator and denominator by $1/\beta_1$ and using $\gamma=\beta_2/\beta_1$ as well as $\mu/\beta_1=\frac{(1-\gamma)\sigma_\xi^2}{\Delta}$ one gets
-\begin{equation*}
-    \plim(\hat\gamma) = \frac{\gamma + \frac{(1-\gamma)\sigma_\xi^2}{\Delta} (\sigma^2_\pi + c)}{1 - \frac{(1-\gamma)\sigma_\xi^2}{\Delta} (\sigma^2_{FE} + c)}.
-\end{equation*}
-Next, let me define for easier notation $G:=\frac{\sigma_\xi^2}{\Delta}(\sigma_\pi^2+c)$ and $H:=\frac{\sigma_\xi^2}{\Delta}(\sigma_{FE}^2+c)$. Rearranging the fraction yields
-\begin{equation*}
-    \plim(\hat\gamma) = \frac{\gamma(1-G)+G}{1 - H + \gamma H},
-\end{equation*}
-whose derivative with respect to $\gamma$ is
-\begin{equation*}
-    \frac{\partial \plim(\hat\gamma)}{\partial\gamma}=\frac{(1-G)\cdot (1-H+\gamma H)-(\gamma (1-G)+G)\cdot H}{(1-H+\gamma H)^2}.
-\end{equation*}
-Because the denominator is always positive, it follows that $\frac{\partial \plim(\hat\gamma)}{\partial\gamma}>0 \;\iff \;$ the numerator is $>0$, so formally if
-\begin{align*}
-    (1-G)\cdot (1-H+\gamma H)-(\gamma (1-G)+G)\cdot H&>0\\
-    (1-G) - H(1-G) + \gamma H (1-G) &>\gamma H (1-G) + HG\\
-    1-G-H&>0\\
-    1&>G+H.
-\end{align*}
-Resubstituting first the simplifications $G,H$ and second the simplification $\Delta$ then gives
-\begin{align*}
-    1&>\frac{\sigma_\xi^2}{\Delta}(\sigma_\pi^2+\sigma_{FE}^2+2c)\\
-    (\sigma_\pi^2+\sigma_\xi^2)\cdot(\sigma_{FE}^2+\sigma_\xi^2)-(c-\sigma_\xi^2)^2 &> \sigma_\xi^2 (\sigma_\pi^2 + \sigma_{FE}^2 + 2c)\\
-    \sigma_\pi^2\sigma_{FE}^2&>c^2.
-\end{align*}
-Remember that $\sigma_\pi^2:=\Var(\pi^*_{i,t-1|t-3})$, $\sigma_{FE}^2:=\Var(FE^*_{i,t-1})$ and $c:=\Cov(\pi^*_{i,t-1|t-3}, FE^*_{i,t-1})$ implying that under the Cauchy-Schwarz inequality one gets
-\begin{equation*}
-    \sigma_\pi^2\sigma_{FE}^2\ge c^2,
-\end{equation*}
-with the strict inequality following from the fact that $\pi^*_{i,t-1|t-3}$ and $FE^*_{i,t-1}=\pi_{i,t-1}-\pi^*_{i,t-1|t-3}$ are not perfectly linear dependent, thus
-\begin{equation*}
-    \sigma_\pi^2\sigma_{FE}^2> c^2,
-\end{equation*}
-which proofs that $\plim(\hat\gamma)$ is strictly increasing in $\gamma$.
+
+\subsection{Derivations for Bias due to Misspecification}\label{sec:missspec_derivations}
+
+\subsection{Derivations for Bias due to Measurement Error}\label{sec:ME_derivations}
+
 
 \subsection{Corrected Rounding Propensities}\label{sec:cor_rounding_prop}
 The intuition for the computation is that one substracts the rounding-share that is already accounted for by another, bigger $k$. Also, if one substracts a set twice one has to add one back. Formally:
@@ -170,56 +136,6 @@ The intuition for the computation is that one substracts the rounding-share that
 \end{align}
 
 An implicit assumption is that a respondent which rounded to e.g. multiples of 20\% did so conciously and not just that he actually wanted to round to the nearest multiple of 5\% which then coincided with a multiple of 20\%. While this can in principle lead to overestimation of the rounding induced measurement error, the problem is limited as there are at least 15 observations per respondent implying that the probability of many answers falling on multiples of a larger denominators by chance is low.
-
-\subsection{Unbiased Estimator Derivation}\label{sec:unbiased_estimator}
-Starting once more with the bias matrix formula for $\beta_1$ and $\beta_2$ one gets
-\begin{align*}
-    \plim(\hat\beta) - \beta^* &= \Sigma^{-1}_{XX}Q_{X\eta} = \frac{(\beta_2^*-\beta_1^*)\hat\sigma_\xi^2}{\Delta}
-    \begin{pmatrix}\hat\sigma_{FE}^2 + \hat c \\ - (\hat\sigma_\pi^2+ \hat c)\end{pmatrix}\\
-    \iff \plim(\hat\beta) &= \beta^* + \frac{(\beta_2^*-\beta_1^*)\hat\sigma_\xi^2}{\Delta}
-    \begin{pmatrix}\hat\sigma_{FE}^2 + \hat c \\ - (\hat\sigma_\pi^2+ \hat c)\end{pmatrix}.
-\end{align*}
-Define: $\hat H:=\frac{\hat\sigma_\xi^2}{\Delta}(\hat\sigma_{FE}^2 + \hat c)$ and $\hat G:=\frac{\hat\sigma_\xi^2}{\Delta}(\hat\sigma_\pi^2 + \hat c)$. Then one can rewrite the previous expression as
-\begin{equation}
-    \begin{pmatrix}\plim(\hat\beta_1) \\ \plim(\hat\beta_2)\end{pmatrix} = \underbrace{\begin{pmatrix} 1-\hat H & \hat H\\ \hat G & 1-\hat G \end{pmatrix}}_{:=M} \cdot \begin{pmatrix} \beta_1^* \\ \beta_2^* \end{pmatrix}. \nonumber
-\end{equation}
-Next, one inverts the matrix $M$ to get a closed form expression for the bias-corrected parameters $\beta^*_1$ and $\beta^*_2$ as a function of the probability limits of baseline parameter estimates and the identified moments
-\begin{equation}
-    \begin{pmatrix} \beta_1^* \\ \beta_2^* \end{pmatrix} = M^{-1} \cdot \begin{pmatrix}\plim(\hat\beta_1) \\ \plim(\hat\beta_2)\end{pmatrix} = \frac{1}{1-\hat H- \hat G} \cdot \begin{pmatrix} 1-\hat G & -\hat H \\ -\hat G & 1-\hat H \end{pmatrix} \cdot \begin{pmatrix}\plim(\hat\beta_1) \\ \plim(\hat\beta_2)\end{pmatrix}. \nonumber
-\end{equation}
-
-Because all samples have large $n$ one can use without worry the simplification $\plim(\hat\beta_k)=\hat\beta_k$, yielding
-\begin{equation}
-    \gamma^* = \frac{(1-\hat H)\hat\beta_2 - \hat G \hat\beta_1}{(1-\hat G)\hat\beta_1 - \hat H \hat\beta_2}.
-\end{equation}
-
-
-
-% \textbf{Over- or Underestimation of $\plim(\widehat{\Delta\gamma})$ relative to $\Delta\gamma$} \quad We start with the group difference estimator under homogenous-(co-)variances which implies that $H$ and $G$ are identical across groups.
-% \begin{align}
-%     \plim(\widehat{\Delta\gamma}) &= \plim(\hat\gamma^m) - \plim(\hat\gamma^f) \\
-%     &= \frac{\gamma^m(1-G)+G}{1 - H + \gamma^m H} - \frac{\gamma^f(1-G)+G}{1 - H + \gamma^f H}\\
-%     &= \frac{1-G-H}{(1 - H + \gamma^m H)(1 - H + \gamma^f H)}\cdot (\gamma^m-\gamma^f),
-% \end{align}
-% such that we get:
-% \begin{equation}
-%     \frac{\plim(\widehat{\Delta\gamma})}{\Delta\gamma} = \frac{1-G-H}{(1 - H + \gamma^m H)(1 - H + \gamma^f H)}.
-% \end{equation}
-% Let us introduce for easier notation $D(\gamma^g):=(1 - H + \gamma^g H)$. Then we can rewrite the previous expression as
-% \begin{equation}
-%     \frac{\plim(\widehat{\Delta\gamma})}{\Delta\gamma} = \frac{1-G-H}{D(\gamma^m)D(\gamma^f)}.
-% \end{equation}
-
-% Let us define the attention "location" $\bar\gamma:=\frac{\gamma^m+\gamma^f}{2}$ and the attention "gap" $\delta=\frac{\gamma^m-\gamma^f}{2}$ which allow us to rewrite:
-% \begin{align*}
-%     D(\gamma^m):=D(\bar\gamma+\delta)=1-H+(\bar\gamma+\delta)H=D(\bar\gamma) + \delta H\\
-%     D(\gamma^f):=D(\bar\gamma-\delta)=1-H+(\bar\gamma-\delta)H=D(\bar\gamma) - \delta H
-% \end{align*}
-% By the binomial formula we get:
-% \begin{equation}
-%         \frac{\plim(\widehat{\Delta\gamma})}{\Delta\gamma} = \frac{1-G-H}{D(\bar\gamma)^2 - (\delta H)^2},
-% \end{equation}
-% so whether we have attenuation or overestimation of the true gap depends on the relative size of $1-G-H$ and $D(\bar\gamma)^2 - (\delta H)^2$. If we take (co-)variances as given, there are only two effects left: location and gap. $D(\bar\gamma)$ is increasing in $\bar\gamma$ with $D(1)=1$. The further away $\bar\gamma$ is from full updating at 1, the smaller is $D(\bar\gamma)$ and thus the bigger the ratio which leads to an overestimated gap. Similarly, the bigger the gap $\delta$ is for given $\bar\gamma$, the smaller the denominator and thus the bigger the ratio which again leads to an overestimated gap. Therefore, we have attenuation if $\bar\gamma$ is close to 1 and $\delta$ is small and overestimation if $\bar\gamma$ is far away from 1 and/or $\delta$ is large.
 
 
 \clearpage

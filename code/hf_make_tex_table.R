@@ -2,7 +2,9 @@ make_moment_ident_tex_table <- function(total_summary_table, rev_att, file = NUL
 
   tab <- total_summary_table
   cn <- colnames(tab)
-  tab[cn] <- lapply(tab[cn], function(x) ifelse(is.na(x), "", x))
+  tab[cn] <- lapply(tab[cn], function(x) {
+    if (is.numeric(x)) ifelse(is.na(x), "", sprintf("%.2f", x)) else ifelse(is.na(x), "", x)
+  })
 
   # moment_ident has no population row, so exclude it before computing positions
   rev_att_splits   <- rev_att[rev_att$split != "population", ]
@@ -19,31 +21,40 @@ make_moment_ident_tex_table <- function(total_summary_table, rev_att, file = NUL
     label     = "descriptive_stats_for_estimation",
     booktabs  = TRUE,
     escape    = FALSE,
-    caption   = "Descriptive Stats for Estimation Bias",
+    caption   = "Rounding Propensities, Measurement Error Variance, and First-Stage Covariance by Group",
     linesep   = c("", "", "", "", ""),
     col.names = c("",
-                  "$\\tilde{\\Sigma}_{11}$", "$\\tilde{\\Sigma}_{22}$",
-                  "$\\tilde{\\Sigma}_{12}$", "$\\Delta$",
-                  "", "0.5", "1", "2", "2.5", "5", "10", "20",
-                  "", "$\\hat{\\sigma}_{\\xi}^2$", "$\\hat{\\sigma}_{\\pi}^2$",
-                  "$\\hat{\\sigma}_{FE}^2$", "$\\hat{c}$"),
-    align     = c(rep("c", length(cn)))
+                  "0.5", "1", "2", "2.5", "5", "10", "20",
+                  "0.5", "1", "2", "2.5", "5", "10", "20",
+                  "$\\hat{\\sigma}_{\\xi,g}^2$", "$\\hat{m}_g$"),
+    align     = c("l", rep("c", 16))
   ) |>
     kableExtra::add_header_above(
-      c(" " = 1, "Observable Moments" = 4, " " = 1,
-        "Corrected Rounding Propensities" = 7, " " = 1,
-        "Inferred True Moments" = 4),
+      c(" " = 1,
+        "Raw Rounding Propensities" = 7,
+        "\\\\hspace{1em}Corrected Rounding Propensities" = 7,
+        "\\\\hspace{1em}Moments" = 2),
       escape = FALSE
     ) |>
     kableExtra::kable_styling(latex_options = "hold_position") |>
-    kableExtra::column_spec(1,     width = "3cm") |>
-    kableExtra::column_spec(2:5,   width = "0.9cm") |>
-    kableExtra::column_spec(15:18, width = "0.9cm") |>
+    kableExtra::column_spec(1,      width = "3cm") |>
+    kableExtra::column_spec(2:15,   width = "0.75cm") |>
+    kableExtra::column_spec(16:17,  width = "1.1cm") |>
     kableExtra::footnote(
-      general          = "\\\\textit{Note:} $\\\\tilde{\\\\Sigma}_{11} = \\\\sigma_{\\\\pi}^2 + \\\\sigma_{\\\\xi}^2$, $\\\\tilde{\\\\Sigma}_{22} = \\\\sigma_{FE}^2 + \\\\sigma_{\\\\xi}^2$, $\\\\tilde{\\\\Sigma}_{12} = c - \\\\sigma_{\\\\xi}^2$.",
-      general_title    = "",
-      escape           = FALSE,
-      threeparttable   = TRUE
+      general        = paste0(
+        "\\\\textit{Note:} Raw rounding propensities are the share of non-zero responses",
+        " divisible by the given grid value.",
+        " Corrected propensities remove double-counting across grid levels",
+        " (see Appendix \\\\ref{sec:cor_rounding_prop}).",
+        " $\\\\hat{\\\\sigma}_{\\\\xi,g}^2 = \\\\sum_k \\\\tilde{p}_{k,g} \\\\cdot k^2/12$",
+        " is the implied group-average measurement error variance.",
+        " $\\\\hat{m}_g = \\\\widehat{\\\\text{Cov}}_g(\\\\tilde{E}_{i,t-6}, \\\\Delta_3\\\\tilde{E}_{i,t-3})$",
+        " is the first-stage covariance used in the bias correction.",
+        " All moments are weighted by within-bin CP weights."
+      ),
+      general_title  = "",
+      escape         = FALSE,
+      threeparttable = TRUE
     )
 
   for (i in seq_along(splits)) {
@@ -69,10 +80,7 @@ make_rev_att_tex_table <- function(rev_att, digits_coef = 3, file = NULL,
                                    caption  = "Revealed Attention Estimates by Demographic Group",
                                    label    = NULL,
                                    min_obs  = NULL) {
-  if (is.null(label)) {
-    label <- paste0("baseline_estimation_results",
-                    if (!is.null(min_obs)) paste0("_", min_obs) else "")
-  }
+  if (is.null(label)) label <- "revealed_attention"
 
   ########################################################
   # helper: combine estimate + SE into \makecell
@@ -110,12 +118,8 @@ make_rev_att_tex_table <- function(rev_att, digits_coef = 3, file = NULL,
   tab <- data.frame(
     gamma_const         = mapply(make_coef, rev_att$gamma_const,      rev_att$se_gamma_const),
     p_gamma_const       = ifelse(rev_att$is_first, fmt_p(rev_att$p_gamma_const), ""),
-    p_trend_const       = ifelse(rev_att$is_first & rev_att$split != "gender",
-                                  fmt_p(rev_att$p_trend_const), ""),
     gamma_true_const    = mapply(make_coef, rev_att$gamma_true_const, rev_att$se_gamma_true_const),
     p_gamma_true_const  = ifelse(rev_att$is_first, fmt_p(rev_att$p_gamma_true_const), ""),
-    p_trend_true_const  = ifelse(rev_att$is_first & rev_att$split != "gender",
-                                  fmt_p(rev_att$p_trend_true_const), ""),
     n                   = fmt_int(rev_att$n),
     individuals         = fmt_int(rev_att$individuals),
     stringsAsFactors    = FALSE
@@ -137,25 +141,23 @@ make_rev_att_tex_table <- function(rev_att, digits_coef = 3, file = NULL,
     col.names = c(
       "$\\gamma$",
       "p: all equal",
-      "p: not linear",
       "$\\gamma^*$",
       "p: all equal",
-      "p: not linear",
       "$n$", "ind."
     ),
-    align = c(rep("c", 8))
+    align = c(rep("c", 6))
   ) |>
     kableExtra::add_header_above(
-      c(" " = 1, "baseline" = 3, "bias-corrected" = 3, " " = 2),
+      c(" " = 1, "baseline" = 2, "bias-corrected" = 2, " " = 2),
       escape = FALSE
     ) |>
     kableExtra::kable_styling(latex_options = "hold_position") |>
-    kableExtra::column_spec(1,          width = "3cm") |>
-    kableExtra::column_spec(c(3,4,6,7), width = "1.3cm") |>
+    kableExtra::column_spec(1,        width = "3cm") |>
+    kableExtra::column_spec(c(3, 5),  width = "1.3cm") |>
     kableExtra::footnote(
       general       = paste0(
-        "\\\\textit{Note:} Kalman attention parameter $\\\\gamma$ estimated by",
-        " individual fixed-effects OLS on ECB CES data",
+        "\\\\textit{Note:} Kalman attention parameter $\\\\gamma$ estimated via",
+        " the Anderson-Hsiao IV estimator on ECB CES data",
         if (!is.null(min_obs)) paste0(
           " (outlier-filtered; minimum ", min_obs,
           " complete observations per individual)"
@@ -223,10 +225,7 @@ make_rev_att_tex_table <- function(rev_att, digits_coef = 3, file = NULL,
 make_self_rep_att_tex_table <- function(self_rep_att, digits_coef = 3,
                                         file = NULL, label = NULL,
                                         min_obs = NULL) {
-  if (is.null(label)) {
-    label <- paste0("self_reported_attention",
-                    if (!is.null(min_obs)) paste0("_", min_obs) else "")
-  }
+  if (is.null(label)) label <- "self_reported_attention"
 
   make_coef <- function(beta, se) {
     if (is.na(beta) || is.na(se)) return("")
@@ -398,10 +397,7 @@ make_rev_att_fe_comp_tex_table <- function(rev_att_fe_comp, digits_coef = 3,
                                             min_obs    = NULL,
                                             country_fe = FALSE,
                                             file       = NULL) {
-  if (is.null(label)) {
-    label <- paste0("fe_comparison",
-                    if (!is.null(min_obs)) paste0("_", min_obs) else "")
-  }
+  if (is.null(label)) label <- "fe_comparison"
 
   make_coef <- function(beta, se) {
     if (is.na(beta) || is.na(se)) return("")
@@ -481,7 +477,7 @@ make_rev_att_fe_comp_tex_table <- function(rev_att_fe_comp, digits_coef = 3,
         " \\\\textit{Cross Section:} pooled OLS (no group or individual",
         " fixed effects).",
         " \\\\textit{Group FE:} group-level fixed effects.",
-        " \\\\textit{Individual FE:} individual-level fixed effects.",
+        " \\\\textit{Individual FE:} Anderson-Hsiao IV estimator, bias-corrected ($\\\\gamma^*$).",
         " Each demographic split is estimated separately.",
         " Standard errors clustered at the individual level.",
         " * $p<0.10$, ** $p<0.05$, *** $p<0.01$."
@@ -534,10 +530,7 @@ make_rev_att_5y_tex_table <- function(rev_att_5y, digits_coef = 3,
                                        label   = NULL,
                                        min_obs = NULL,
                                        file    = NULL) {
-  if (is.null(label)) {
-    label <- paste0("intercept_5y_robustness",
-                    if (!is.null(min_obs)) paste0("_", min_obs) else "")
-  }
+  if (is.null(label)) label <- "intercept_5y_robustness"
 
   make_coef <- function(beta, se) {
     if (is.na(beta) || is.na(se)) return("")

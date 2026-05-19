@@ -315,8 +315,8 @@ all_var_labels <- list(
 
 rev_att = data.frame(
   label=character(), split=character(), is_first=logical(),
-  gamma_const=numeric(), se_gamma_const=numeric(), p_gamma_const=numeric(), p_trend_const=numeric(),
-  gamma_true_const=numeric(), se_gamma_true_const=numeric(), p_gamma_true_const=numeric(), p_trend_true_const=numeric(),
+  gamma_const=numeric(), se_gamma_const=numeric(), p_gamma_const=numeric(),
+  gamma_true_const=numeric(), se_gamma_true_const=numeric(), p_gamma_true_const=numeric(),
   n=numeric(), individuals=numeric(),
   stringsAsFactors=FALSE
 )
@@ -350,9 +350,9 @@ self_rep_att = data.frame(
 
 rev_att_5y = data.frame(
   label=character(), split=character(), is_first=logical(),
-  gamma_ife=numeric(), se_ife=numeric(), p_ife=numeric(), p_trend_ife=numeric(),
-  gamma_5y_fe=numeric(), se_5y_fe=numeric(), p_5y_fe=numeric(), p_trend_5y_fe=numeric(),
-  gamma_5y_full=numeric(), se_5y_full=numeric(), p_5y_full=numeric(), p_trend_5y_full=numeric(),
+  gamma_ife=numeric(), se_ife=numeric(), p_ife=numeric(),
+  gamma_5y_fe=numeric(), se_5y_fe=numeric(), p_5y_fe=numeric(),
+  gamma_5y_full=numeric(), se_5y_full=numeric(), p_5y_full=numeric(),
   n_ife=numeric(), individuals_ife=numeric(),
   n_5y_fe=numeric(), individuals_5y_fe=numeric(),
   n_5y_full=numeric(), individuals_5y_full=numeric(),
@@ -360,14 +360,11 @@ rev_att_5y = data.frame(
 )
 
 moment_ident = data.frame(
-  sigma_tilde_pi_sq=numeric(), sigma_tilde_fe_sq=numeric(),
-  cov_tilde_pi_tilde_fe=numeric(), Delta=numeric(),
-  empty_col=numeric(),
+  raw_0_5=numeric(), raw_1=numeric(), raw_2=numeric(), raw_2_5=numeric(),
+  raw_5=numeric(), raw_10=numeric(), raw_20=numeric(),
   corr_0_5=numeric(), corr_1=numeric(), corr_2=numeric(), corr_2_5=numeric(),
   corr_5=numeric(), corr_10=numeric(), corr_20=numeric(),
-  empty_col2=numeric(),
-  hat_sigma_xi_sq=numeric(), hat_sigma_pi_sq=numeric(),
-  hat_sigma_fe_sq=numeric(), hat_c=numeric()
+  hat_sigma_xi_sq=numeric(), hat_m_g=numeric()
 )
 
 
@@ -387,6 +384,59 @@ moment_ident = data.frame(
   names(grad) <- c("fit_d_E_tm3", "d_infl_tm1")
   se_ah_pop <- as.numeric(sqrt(t(grad) %*% V_pop[names(grad), names(grad)] %*% grad))
 
+  # Population bias correction (equal weights, no CP reweighting)
+  m_pop  <- with(df[!is.na(df$E_tm6) & !is.na(df$d_E_tm3), ], {
+    mE  <- mean(E_tm6,   na.rm = TRUE)
+    mdE <- mean(d_E_tm3, na.rm = TRUE)
+    mean((E_tm6 - mE) * (d_E_tm3 - mdE), na.rm = TRUE)
+  })
+  ind_pop <- df %>%
+    filter(!is.na(E_tm6), !is.na(d_E_tm3)) %>%
+    group_by(a0010) %>%
+    slice(1L) %>%
+    ungroup() %>%
+    left_join(select(indiv_rounding, a0010, hat_sigma_xi_sq), by = "a0010") %>%
+    filter(!is.na(hat_sigma_xi_sq))
+  sigma_pop  <- mean(ind_pop$hat_sigma_xi_sq)
+  n_pop_ind  <- nrow(ind_pop)
+  var_s_pop  <- var(ind_pop$hat_sigma_xi_sq) / n_pop_ind
+  var_m_pop  <- {
+    mE  <- mean(df$E_tm6[!is.na(df$E_tm6) & !is.na(df$d_E_tm3)], na.rm = TRUE)
+    mdE <- mean(df$d_E_tm3[!is.na(df$E_tm6) & !is.na(df$d_E_tm3)], na.rm = TRUE)
+    ind_S <- df %>%
+      filter(!is.na(E_tm6), !is.na(d_E_tm3)) %>%
+      mutate(h = (E_tm6 - mE) * (d_E_tm3 - mdE)) %>%
+      group_by(a0010) %>%
+      summarise(T_i = n(), S_i = sum(h), .groups = "drop")
+    n_i <- nrow(ind_S); N_obs <- nrow(df[!is.na(df$E_tm6) & !is.na(df$d_E_tm3), ])
+    (n_i / (n_i - 1)) * sum((ind_S$S_i - m_pop * ind_S$T_i)^2) / N_obs^2
+  }
+  gamma_true_pop <- NA_real_; se_gamma_true_pop <- NA_real_
+  if (!is.na(m_pop) && !is.na(sigma_pop) && m_pop != 0 &&
+      (m_pop + sigma_pop) != 0 && m_pop * (m_pop + sigma_pop) > 0) {
+    r_pop   <- m_pop / (m_pop + sigma_pop)
+    c1c_pop <- r_pop * c1_pop
+    denom   <- c1c_pop + c2_pop
+    gamma_true_pop <- as.numeric(c2_pop / denom)
+    g_c1 <- -r_pop * c2_pop / denom^2
+    g_c2 <-  c1c_pop       / denom^2
+    g_r  <- -c1_pop * c2_pop / denom^2
+    g_m  <-  g_r * sigma_pop / (m_pop + sigma_pop)^2
+    g_s  <- -g_r * m_pop     / (m_pop + sigma_pop)^2
+    grad_bc <- c(g_c1, g_c2); names(grad_bc) <- names(grad)
+    var_iv  <- as.numeric(t(grad_bc) %*% V_pop[names(grad_bc), names(grad_bc)] %*% grad_bc)
+    se_gamma_true_pop <- sqrt(var_iv + g_m^2 * var_m_pop + g_s^2 * var_s_pop)
+  }
+
+  # Population CS/GFE (pooled OLS — no group or individual FE)
+  df_cs_pop <- df %>% mutate(FE_tm1 = infl_tm1 - E_tm3)
+  m_cs_pop  <- lm(E_t ~ E_tm3 + FE_tm1, data = df_cs_pop)
+  b1_cs  <- coef(m_cs_pop)["E_tm3"];  b2_cs  <- coef(m_cs_pop)["FE_tm1"]
+  V_cs_pop   <- vcovCL(m_cs_pop, cluster = ~a0010)[c("E_tm3","FE_tm1"), c("E_tm3","FE_tm1")]
+  gamma_cs_pop <- as.numeric(b2_cs / b1_cs)
+  grad_cs  <- c(-b2_cs / b1_cs^2, 1 / b1_cs); names(grad_cs) <- c("E_tm3", "FE_tm1")
+  se_cs_pop    <- sqrt(as.numeric(t(grad_cs) %*% V_cs_pop %*% grad_cs))
+
   rev_att <- rbind(rev_att, data.frame(
     label               = "combined",
     split               = "population",
@@ -394,11 +444,9 @@ moment_ident = data.frame(
     gamma_const         = gamma_ah_pop,
     se_gamma_const      = se_ah_pop,
     p_gamma_const       = NA_real_,
-    p_trend_const       = NA_real_,
-    gamma_true_const    = NA_real_,
-    se_gamma_true_const = NA_real_,
+    gamma_true_const    = gamma_true_pop,
+    se_gamma_true_const = se_gamma_true_pop,
     p_gamma_true_const  = NA_real_,
-    p_trend_true_const  = NA_real_,
     n                   = nrow(df),
     individuals         = n_distinct(df$a0010),
     stringsAsFactors    = FALSE
@@ -408,8 +456,8 @@ moment_ident = data.frame(
     label        = "combined",
     split        = "population",
     is_first     = TRUE,
-    gamma_cs     = NA_real_,
-    se_gamma_cs  = NA_real_,
+    gamma_cs     = gamma_cs_pop,
+    se_gamma_cs  = se_cs_pop,
     p_gamma_cs   = NA_real_,
     gamma_gfe    = NA_real_,
     se_gamma_gfe = NA_real_,
@@ -422,7 +470,11 @@ moment_ident = data.frame(
     stringsAsFactors = FALSE
   ))
 
-  rm(ab_iv_pop, c1_pop, c2_pop, gamma_ah_pop, V_pop, grad, se_ah_pop)
+  rm(ab_iv_pop, c1_pop, c2_pop, V_pop, grad,
+     m_pop, ind_pop, sigma_pop, n_pop_ind, var_s_pop, var_m_pop,
+     df_cs_pop, m_cs_pop, b1_cs, b2_cs, V_cs_pop, grad_cs,
+     gamma_ah_pop, se_ah_pop, gamma_true_pop, se_gamma_true_pop,
+     gamma_cs_pop, se_cs_pop)
 }
 
 
@@ -518,10 +570,20 @@ for (split in splits) {
     filter(!is.na(wb_wgt)) %>%
     group_by(a0010, !!sym(paste0(split, "_var"))) %>%
     summarise(wb_wgt = first(wb_wgt), .groups = "drop") %>%
-    left_join(select(indiv_rounding, a0010, corr_0_5, corr_1, corr_2, corr_2_5,
+    left_join(select(indiv_rounding, a0010,
+                     indiv_p_0_5, indiv_p_1, indiv_p_2, indiv_p_2_5,
+                     indiv_p_5, indiv_p_10, indiv_p_20,
+                     corr_0_5, corr_1, corr_2, corr_2_5,
                      corr_5, corr_10, corr_20, hat_sigma_xi_sq), by = "a0010") %>%
     group_by(!!sym(paste0(split, "_var"))) %>%
     summarise(
+      raw_0_5         = weighted.mean(indiv_p_0_5,     w = wb_wgt, na.rm = TRUE),
+      raw_1           = weighted.mean(indiv_p_1,       w = wb_wgt, na.rm = TRUE),
+      raw_2           = weighted.mean(indiv_p_2,       w = wb_wgt, na.rm = TRUE),
+      raw_2_5         = weighted.mean(indiv_p_2_5,     w = wb_wgt, na.rm = TRUE),
+      raw_5           = weighted.mean(indiv_p_5,       w = wb_wgt, na.rm = TRUE),
+      raw_10          = weighted.mean(indiv_p_10,      w = wb_wgt, na.rm = TRUE),
+      raw_20          = weighted.mean(indiv_p_20,      w = wb_wgt, na.rm = TRUE),
       corr_0_5        = weighted.mean(corr_0_5,        w = wb_wgt, na.rm = TRUE),
       corr_1          = weighted.mean(corr_1,          w = wb_wgt, na.rm = TRUE),
       corr_2          = weighted.mean(corr_2,          w = wb_wgt, na.rm = TRUE),
@@ -533,51 +595,28 @@ for (split in splits) {
       .groups = "drop"
     )
 
-  summary_table <- df_for_split %>%
-    filter(!is.na(wb_wgt)) %>%
-    mutate(FE_tm1 = infl_tm1 - E_tm3) %>%
-    group_by(a0010) %>%
-    mutate(
-      E_tm3_dm  = E_tm3  - mean(E_tm3,  na.rm = TRUE),
-      FE_tm1_dm = FE_tm1 - mean(FE_tm1, na.rm = TRUE),
-      sigma_tilde_pi_sq     = var(E_tm3_dm,  na.rm = TRUE),
-      sigma_tilde_fe_sq     = var(FE_tm1_dm, na.rm = TRUE),
-      cov_tilde_pi_tilde_fe = cov(E_tm3_dm, FE_tm1_dm),
-      Delta = sigma_tilde_pi_sq * sigma_tilde_fe_sq - cov_tilde_pi_tilde_fe^2
-    ) %>%
-    ungroup() %>%
-    group_by(a0010, !!sym(paste0(split, "_var"))) %>%
-    summarise(
-      sigma_tilde_pi_sq     = first(sigma_tilde_pi_sq),
-      sigma_tilde_fe_sq     = first(sigma_tilde_fe_sq),
-      cov_tilde_pi_tilde_fe = first(cov_tilde_pi_tilde_fe),
-      Delta                 = first(Delta),
-      wb_wgt                = first(wb_wgt),
-      .groups = "drop"
-    ) %>%
-    group_by(!!sym(paste0(split, "_var"))) %>%
-    summarise(
-      sigma_tilde_pi_sq     = weighted.mean(sigma_tilde_pi_sq,     w = wb_wgt, na.rm = TRUE),
-      sigma_tilde_fe_sq     = weighted.mean(sigma_tilde_fe_sq,     w = wb_wgt, na.rm = TRUE),
-      cov_tilde_pi_tilde_fe = weighted.mean(cov_tilde_pi_tilde_fe, w = wb_wgt, na.rm = TRUE),
-      Delta                 = weighted.mean(Delta,                  w = wb_wgt, na.rm = TRUE),
-      empty_col             = NA,
-      .groups = "drop"
-    ) %>%
-    left_join(rounding_by_group, by = paste0(split, "_var")) %>%
-    mutate(
-      empty_col2      = NA_real_,
-      hat_sigma_pi_sq = sigma_tilde_pi_sq - hat_sigma_xi_sq,
-      hat_sigma_fe_sq = sigma_tilde_fe_sq - hat_sigma_xi_sq,
-      hat_c           = cov_tilde_pi_tilde_fe + hat_sigma_xi_sq
-    ) %>%
-    select(sigma_tilde_pi_sq, sigma_tilde_fe_sq, cov_tilde_pi_tilde_fe, Delta,
-           empty_col, corr_0_5, corr_1, corr_2, corr_2_5, corr_5, corr_10, corr_20,
-           empty_col2, hat_sigma_xi_sq, hat_sigma_pi_sq, hat_sigma_fe_sq, hat_c) %>%
+  # hat_m_g = Cov(E_tm6, d_E_tm3) per group, weighted, computed per-individual
+  m_g_by_group <- lapply(seq_along(split_labels), function(i) {
+    lbl  <- split_labels[i]
+    df_g <- df_for_split %>%
+      filter(!!sym(paste0(split, "_var")) == i, !is.na(wb_wgt),
+             !is.na(E_tm6), !is.na(d_E_tm3))
+    wt  <- df_g$wb_wgt
+    W_g <- sum(wt, na.rm = TRUE)
+    mE  <- weighted.mean(df_g$E_tm6,   w = wt, na.rm = TRUE)
+    mdE <- weighted.mean(df_g$d_E_tm3, w = wt, na.rm = TRUE)
+    sum(wt * (df_g$E_tm6 - mE) * (df_g$d_E_tm3 - mdE), na.rm = TRUE) / W_g
+  })
+
+  summary_table <- rounding_by_group %>%
+    mutate(hat_m_g = unlist(m_g_by_group)) %>%
+    select(raw_0_5, raw_1, raw_2, raw_2_5, raw_5, raw_10, raw_20,
+           corr_0_5, corr_1, corr_2, corr_2_5, corr_5, corr_10, corr_20,
+           hat_sigma_xi_sq, hat_m_g) %>%
     as.data.frame()
 
   rownames(summary_table) <- split_labels
-  moment_ident = rbind(moment_ident, round(summary_table, 2))
+  moment_ident = rbind(moment_ident, summary_table)
 
 
   #### Bias correction struct_params (group-level σ_ξ² and its variance) ####
@@ -617,12 +656,10 @@ for (split in splits) {
       is_first            = (i == 1),
       gamma_const         = as.numeric(rev_att_res[paste0("$\\gamma_\\text{", lbl, "}$"), "const"]),
       se_gamma_const      = as.numeric(rev_att_res[paste0("se_$\\gamma_\\text{", lbl, "}$"), "const"]),
-      p_gamma_const       = if (i == 1) as.numeric(rev_att_res["p: all $\\gamma$ equal",       "const"]) else NA_real_,
-      p_trend_const       = if (i == 1) as.numeric(rev_att_res["p: linear trend $\\gamma$",   "const"]) else NA_real_,
+      p_gamma_const       = if (i == 1) as.numeric(rev_att_res["p: all $\\gamma$ equal",   "const"]) else NA_real_,
       gamma_true_const    = as.numeric(rev_att_res[paste0("$\\gamma^*_\\text{", lbl, "}$"), "const"]),
       se_gamma_true_const = as.numeric(rev_att_res[paste0("se_$\\gamma^*_\\text{", lbl, "}$"), "const"]),
-      p_gamma_true_const  = if (i == 1) as.numeric(rev_att_res["p: all $\\gamma^*$ equal",     "const"]) else NA_real_,
-      p_trend_true_const  = if (i == 1) as.numeric(rev_att_res["p: linear trend $\\gamma^*$", "const"]) else NA_real_,
+      p_gamma_true_const  = if (i == 1) as.numeric(rev_att_res["p: all $\\gamma^*$ equal", "const"]) else NA_real_,
       n                   = as.numeric(rev_att_res[paste0("$n_\\text{", lbl, "}$"), "const"]),
       individuals         = as.numeric(rev_att_res[paste0("$\\text{individuals}_\\text{", lbl, "}$"), "const"]),
       stringsAsFactors = FALSE
@@ -640,16 +677,13 @@ for (split in splits) {
       is_first            = (i == 1),
       gamma_ife           = as.numeric(rev_att_res[paste0("$\\gamma_\\text{", lbl, "}$"), "const"]),
       se_ife              = as.numeric(rev_att_res[paste0("se_$\\gamma_\\text{", lbl, "}$"), "const"]),
-      p_ife               = if (i == 1) as.numeric(rev_att_res["p: all $\\gamma$ equal",     "const"]) else NA_real_,
-      p_trend_ife         = if (i == 1) as.numeric(rev_att_res["p: linear trend $\\gamma$", "const"]) else NA_real_,
+      p_ife               = if (i == 1) as.numeric(rev_att_res["p: all $\\gamma$ equal", "const"]) else NA_real_,
       gamma_5y_fe         = rev_att_5y_fe_res$gamma[[lbl]],
       se_5y_fe            = rev_att_5y_fe_res$se[[lbl]],
-      p_5y_fe             = if (i == 1) rev_att_5y_fe_res$p       else NA_real_,
-      p_trend_5y_fe       = if (i == 1) rev_att_5y_fe_res$p_trend else NA_real_,
+      p_5y_fe             = if (i == 1) rev_att_5y_fe_res$p else NA_real_,
       gamma_5y_full       = NA_real_,
       se_5y_full          = NA_real_,
       p_5y_full           = NA_real_,
-      p_trend_5y_full     = NA_real_,
       n_ife               = as.numeric(rev_att_res[paste0("$n_\\text{", lbl, "}$"), "const"]),
       individuals_ife     = as.numeric(rev_att_res[paste0("$\\text{individuals}_\\text{", lbl, "}$"), "const"]),
       n_5y_fe             = rev_att_5y_fe_res$n[[lbl]],
@@ -662,7 +696,8 @@ for (split in splits) {
   }
 
   #### Revealed attention FE comparison ####
-  rev_att_fe_comp_res = conduct_rev_att_fe_comp(split, split_labels, data = df_for_split)
+  rev_att_fe_comp_res = conduct_rev_att_fe_comp(split, split_labels, data = df_for_split,
+                                                 struct_params = struct_params)
   for (i in seq_along(split_labels)) {
     lbl = split_labels[i]
     new_row = data.frame(
@@ -686,7 +721,8 @@ for (split in splits) {
   }
 
   # Country FE comparison
-  rev_att_fe_comp_cfe_res = conduct_rev_att_fe_comp_cfe(split, split_labels, data = df_for_split)
+  rev_att_fe_comp_cfe_res = conduct_rev_att_fe_comp_cfe(split, split_labels, data = df_for_split,
+                                                         struct_params = struct_params)
   for (i in seq_along(split_labels)) {
     lbl = split_labels[i]
     new_row = data.frame(
@@ -787,8 +823,7 @@ for (split in splits) {
       idx <- which(rev_att_5y$split == split_5y & rev_att_5y$label == lbl)
       rev_att_5y$gamma_5y_full[idx]       <- rev_att_5y_full_res$gamma[[lbl]]
       rev_att_5y$se_5y_full[idx]          <- rev_att_5y_full_res$se[[lbl]]
-      rev_att_5y$p_5y_full[idx]           <- if (i == 1) rev_att_5y_full_res$p       else NA_real_
-      rev_att_5y$p_trend_5y_full[idx]     <- if (i == 1) rev_att_5y_full_res$p_trend else NA_real_
+      rev_att_5y$p_5y_full[idx]           <- if (i == 1) rev_att_5y_full_res$p else NA_real_
       rev_att_5y$n_5y_full[idx]           <- rev_att_5y_full_res$n[[lbl]]
       rev_att_5y$individuals_5y_full[idx] <- rev_att_5y_full_res$individuals[[lbl]]
     }
@@ -826,7 +861,7 @@ make_rev_att_fe_comp_tex_table(
 make_rev_att_fe_comp_tex_table(
   rev_att_fe_comp_cfe,
   caption    = "Revealed Attention: Fixed Effects Comparison, Controlling for Country Fixed Effects",
-  label      = "fe_comparison_cfe_ah",
+  label      = "fe_comparison_cfe",
   min_obs    = 9L,
   country_fe = TRUE,
   file       = file.path(base_output_path, "fe_comparison_cfe.tex")

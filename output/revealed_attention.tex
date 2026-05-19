@@ -1,42 +1,42 @@
 \begin{table}[!h]
 \centering
-\caption{\label{tab:baseline_estimation_results_9}Revealed Attention Estimates by Demographic Group}
+\caption{\label{tab:revealed_attention}Revealed Attention Estimates by Demographic Group}
 \centering
 \begin{adjustbox}{center}
 \begin{threeparttable}
-\begin{tabular}[t]{>{\raggedright\arraybackslash}p{3cm}c>{\centering\arraybackslash}p{1.3cm}>{\centering\arraybackslash}p{1.3cm}c>{\centering\arraybackslash}p{1.3cm}>{\centering\arraybackslash}p{1.3cm}cc}
+\begin{tabular}[t]{>{\raggedright\arraybackslash}p{3cm}c>{\centering\arraybackslash}p{1.3cm}c>{\centering\arraybackslash}p{1.3cm}cc}
 \toprule
-\multicolumn{1}{c}{ } & \multicolumn{3}{c}{baseline} & \multicolumn{3}{c}{bias-corrected} & \multicolumn{2}{c}{ } \\
-\cmidrule(l{3pt}r{3pt}){2-4} \cmidrule(l{3pt}r{3pt}){5-7}
-  & $\gamma$ & p: all equal & p: not linear & $\gamma^*$ & p: all equal & p: not linear & $n$ & ind.\\
+\multicolumn{1}{c}{ } & \multicolumn{2}{c}{baseline} & \multicolumn{2}{c}{bias-corrected} & \multicolumn{2}{c}{ } \\
+\cmidrule(l{3pt}r{3pt}){2-3} \cmidrule(l{3pt}r{3pt}){4-5}
+  & $\gamma$ & p: all equal & $\gamma^*$ & p: all equal & $n$ & ind.\\
 \midrule
 \addlinespace[0.4em]
-\multicolumn{9}{l}{\textbf{Population}}\\
-\hspace{1em}combined & \makecell{0.273*** \\ (0.014)} &  &  &  &  &  & 617,922 & 45,262\\
+\multicolumn{7}{l}{\textbf{Population}}\\
+\hspace{1em}combined & \makecell{0.273*** \\ (0.014)} &  & \makecell{0.255*** \\ (0.013)} &  & 617,922 & 45,262\\
 \addlinespace[0.4em]
-\multicolumn{9}{l}{\textbf{Gender}}\\
-\hspace{1em}male & \makecell{0.268*** \\ (0.019)} & 0.280 &  &  &  &  & 324,266 & 23,582\\
-\hspace{1em}female & \makecell{0.298*** \\ (0.020)} &  &  &  &  &  & 293,656 & 21,680\\
+\multicolumn{7}{l}{\textbf{Gender}}\\
+\hspace{1em}male & \makecell{0.268*** \\ (0.019)} & 0.280 & \makecell{0.248*** \\ (0.018)} & 0.251 & 324,266 & 23,582\\
+\hspace{1em}female & \makecell{0.298*** \\ (0.020)} &  & \makecell{0.278*** \\ (0.019)} &  & 293,656 & 21,680\\
 \addlinespace[0.4em]
-\multicolumn{9}{l}{\textbf{Age}}\\
-\hspace{1em}18-34 & \makecell{0.252*** \\ (0.035)} & 0.603 & 0.911 &  &  &  & 110,128 & 8,313\\
-\hspace{1em}35-49 & \makecell{0.291*** \\ (0.023)} &  &  &  &  &  & 247,499 & 17,892\\
-\hspace{1em}50+ & \makecell{0.268*** \\ (0.024)} &  &  &  &  &  & 199,741 & 14,686\\
+\multicolumn{7}{l}{\textbf{Age}}\\
+\hspace{1em}18-34 & \makecell{0.252*** \\ (0.035)} & 0.603 & \makecell{0.240*** \\ (0.034)} & 0.644 & 110,128 & 8,313\\
+\hspace{1em}35-49 & \makecell{0.291*** \\ (0.023)} &  & \makecell{0.271*** \\ (0.022)} &  & 247,499 & 17,892\\
+\hspace{1em}50+ & \makecell{0.268*** \\ (0.024)} &  & \makecell{0.247*** \\ (0.022)} &  & 199,741 & 14,686\\
 \addlinespace[0.4em]
-\multicolumn{9}{l}{\textbf{Income}}\\
-\hspace{1em}Q1 & \makecell{0.273*** \\ (0.038)} & 0.933 & 0.954 &  &  &  & 103,065 & 7,653\\
-\hspace{1em}Q2 & \makecell{0.271*** \\ (0.037)} &  &  &  &  &  & 100,160 & 7,455\\
-\hspace{1em}Q3 & \makecell{0.306*** \\ (0.039)} &  &  &  &  &  & 93,770 & 6,871\\
-\hspace{1em}Q4 & \makecell{0.259*** \\ (0.037)} &  &  &  &  &  & 89,604 & 6,572\\
-\hspace{1em}Q5 & \makecell{0.281*** \\ (0.035)} &  &  &  &  &  & 74,642 & 5,527\\
+\multicolumn{7}{l}{\textbf{Income}}\\
+\hspace{1em}Q1 & \makecell{0.273*** \\ (0.038)} & 0.933 & \makecell{0.257*** \\ (0.036)} & 0.933 & 103,065 & 7,653\\
+\hspace{1em}Q2 & \makecell{0.271*** \\ (0.037)} &  & \makecell{0.253*** \\ (0.036)} &  & 100,160 & 7,455\\
+\hspace{1em}Q3 & \makecell{0.306*** \\ (0.039)} &  & \makecell{0.286*** \\ (0.038)} &  & 93,770 & 6,871\\
+\hspace{1em}Q4 & \makecell{0.259*** \\ (0.037)} &  & \makecell{0.240*** \\ (0.035)} &  & 89,604 & 6,572\\
+\hspace{1em}Q5 & \makecell{0.281*** \\ (0.035)} &  & \makecell{0.260*** \\ (0.033)} &  & 74,642 & 5,527\\
 \addlinespace[0.4em]
-\multicolumn{9}{l}{\textbf{Education}}\\
-\hspace{1em}secondary & \makecell{0.283*** \\ (0.021)} & 0.312 & 0.312 &  &  &  & 242,971 & 17,973\\
-\hspace{1em}higher & \makecell{0.250*** \\ (0.024)} &  &  &  &  &  & 281,028 & 20,492\\
+\multicolumn{7}{l}{\textbf{Education}}\\
+\hspace{1em}secondary & \makecell{0.283*** \\ (0.021)} & 0.312 & \makecell{0.265*** \\ (0.020)} & 0.283 & 242,971 & 17,973\\
+\hspace{1em}higher & \makecell{0.250*** \\ (0.024)} &  & \makecell{0.232*** \\ (0.023)} &  & 281,028 & 20,492\\
 \bottomrule
 \end{tabular}
 \begin{tablenotes}
-\item \textit{Note:} Kalman attention parameter $\gamma$ estimated by individual fixed-effects OLS on ECB CES data (outlier-filtered; minimum 9 complete observations per individual). Each demographic split is estimated separately on a ceteris-paribus reweighted sample. $\gamma^*$ corrects for upward measurement error bias from survey rounding. Standard errors clustered at the individual level. * $p<0.10$, ** $p<0.05$, *** $p<0.01$.
+\item \textit{Note:} Kalman attention parameter $\gamma$ estimated via the Anderson-Hsiao IV estimator on ECB CES data (outlier-filtered; minimum 9 complete observations per individual). Each demographic split is estimated separately on a ceteris-paribus reweighted sample. $\gamma^*$ corrects for upward measurement error bias from survey rounding. Standard errors clustered at the individual level. * $p<0.10$, ** $p<0.05$, *** $p<0.01$.
 \end{tablenotes}
 \end{threeparttable}
 \end{adjustbox}

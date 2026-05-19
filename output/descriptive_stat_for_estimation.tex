@@ -1,39 +1,39 @@
 \begin{table}[!h]
 \centering
-\caption{\label{tab:descriptive_stats_for_estimation}Descriptive Stats for Estimation Bias}
+\caption{\label{tab:descriptive_stats_for_estimation}Rounding Propensities, Measurement Error Variance, and First-Stage Covariance by Group}
 \centering
 \begin{adjustbox}{center}
 \begin{threeparttable}
-\begin{tabular}[t]{>{\raggedright\arraybackslash}p{3cm}>{\centering\arraybackslash}p{0.9cm}>{\centering\arraybackslash}p{0.9cm}>{\centering\arraybackslash}p{0.9cm}>{\centering\arraybackslash}p{0.9cm}ccccccccc>{\centering\arraybackslash}p{0.9cm}>{\centering\arraybackslash}p{0.9cm}>{\centering\arraybackslash}p{0.9cm}>{\centering\arraybackslash}p{0.9cm}}
+\begin{tabular}[t]{>{\raggedright\arraybackslash}p{3cm}>{\raggedright\arraybackslash}p{0.75cm}>{\centering\arraybackslash}p{0.75cm}>{\centering\arraybackslash}p{0.75cm}>{\centering\arraybackslash}p{0.75cm}>{\centering\arraybackslash}p{0.75cm}>{\centering\arraybackslash}p{0.75cm}>{\centering\arraybackslash}p{0.75cm}>{\centering\arraybackslash}p{0.75cm}>{\centering\arraybackslash}p{0.75cm}>{\centering\arraybackslash}p{0.75cm}>{\centering\arraybackslash}p{0.75cm}>{\centering\arraybackslash}p{0.75cm}>{\centering\arraybackslash}p{0.75cm}>{\centering\arraybackslash}p{0.75cm}>{\centering\arraybackslash}p{1.1cm}>{\centering\arraybackslash}p{1.1cm}}
 \toprule
-\multicolumn{1}{c}{ } & \multicolumn{4}{c}{Observable Moments} & \multicolumn{1}{c}{ } & \multicolumn{7}{c}{Corrected Rounding Propensities} & \multicolumn{1}{c}{ } & \multicolumn{4}{c}{Inferred True Moments} \\
-\cmidrule(l{3pt}r{3pt}){2-5} \cmidrule(l{3pt}r{3pt}){7-13} \cmidrule(l{3pt}r{3pt}){15-18}
- & $\tilde{\Sigma}_{11}$ & $\tilde{\Sigma}_{22}$ & $\tilde{\Sigma}_{12}$ & $\Delta$ &  & 0.5 & 1 & 2 & 2.5 & 5 & 10 & 20 &  & $\hat{\sigma}_{\xi}^2$ & $\hat{\sigma}_{\pi}^2$ & $\hat{\sigma}_{FE}^2$ & $\hat{c}$\\
+\multicolumn{1}{c}{ } & \multicolumn{7}{c}{Raw Rounding Propensities} & \multicolumn{7}{c}{\hspace{1em}Corrected Rounding Propensities} & \multicolumn{2}{c}{\hspace{1em}Moments} \\
+\cmidrule(l{3pt}r{3pt}){2-8} \cmidrule(l{3pt}r{3pt}){9-15} \cmidrule(l{3pt}r{3pt}){16-17}
+ & 0.5 & 1 & 2 & 2.5 & 5 & 10 & 20 & 0.5 & 1 & 2 & 2.5 & 5 & 10 & 20 & $\hat{\sigma}_{\xi,g}^2$ & $\hat{m}_g$\\
 \midrule
 \addlinespace[0.4em]
-\multicolumn{18}{l}{\textbf{Gender}}\\
-\hspace{1em}male & 0.86 & 1.40 & -0.83 & 0.56 &  & 0.10 & 0.14 & 0.21 & 0.05 & 0.13 & 0.07 & 0.02 &  & 0.09 & 0.77 & 1.30 & -0.74\\
-\hspace{1em}female & 1.39 & 1.93 & -1.35 & 0.87 &  & 0.10 & 0.12 & 0.18 & 0.04 & 0.15 & 0.10 & 0.04 &  & 0.14 & 1.25 & 1.79 & -1.21\\
+\multicolumn{17}{l}{\textbf{Gender}}\\
+\hspace{1em}male & 0.72 & 0.56 & 0.30 & 0.27 & 0.22 & 0.09 & 0.02 & 0.10 & 0.14 & 0.21 & 0.05 & 0.13 & 0.07 & 0.02 & 0.09 & -0.92\\
+\hspace{1em}female & 0.72 & 0.59 & 0.32 & 0.32 & 0.28 & 0.13 & 0.04 & 0.10 & 0.12 & 0.18 & 0.04 & 0.15 & 0.10 & 0.04 & 0.14 & -1.47\\
 \addlinespace[0.4em]
-\multicolumn{18}{l}{\textbf{Age}}\\
-\hspace{1em}18-34 & 1.40 & 2.07 & -1.39 & 0.94 &  & 0.08 & 0.11 & 0.16 & 0.03 & 0.11 & 0.07 & 0.02 &  & 0.10 & 1.30 & 1.97 & -1.29\\
-\hspace{1em}35-49 & 1.39 & 1.93 & -1.35 & 0.84 &  & 0.09 & 0.13 & 0.18 & 0.04 & 0.15 & 0.10 & 0.04 &  & 0.14 & 1.25 & 1.79 & -1.21\\
-\hspace{1em}50+ & 1.00 & 1.53 & -0.97 & 0.68 &  & 0.12 & 0.14 & 0.20 & 0.06 & 0.14 & 0.08 & 0.03 &  & 0.11 & 0.89 & 1.42 & -0.85\\
+\multicolumn{17}{l}{\textbf{Age}}\\
+\hspace{1em}18-34 & 0.59 & 0.47 & 0.25 & 0.24 & 0.21 & 0.09 & 0.02 & 0.08 & 0.11 & 0.16 & 0.03 & 0.11 & 0.07 & 0.02 & 0.10 & -1.50\\
+\hspace{1em}35-49 & 0.71 & 0.59 & 0.31 & 0.32 & 0.28 & 0.13 & 0.04 & 0.09 & 0.13 & 0.18 & 0.04 & 0.15 & 0.10 & 0.04 & 0.14 & -1.47\\
+\hspace{1em}50+ & 0.76 & 0.59 & 0.31 & 0.30 & 0.25 & 0.11 & 0.03 & 0.12 & 0.14 & 0.20 & 0.06 & 0.14 & 0.08 & 0.03 & 0.11 & -1.06\\
 \addlinespace[0.4em]
-\multicolumn{18}{l}{\textbf{Income}}\\
-\hspace{1em}Q1 & 1.88 & 2.45 & -1.85 & 1.09 &  & 0.09 & 0.11 & 0.16 & 0.03 & 0.15 & 0.11 & 0.05 &  & 0.16 & 1.72 & 2.29 & -1.69\\
-\hspace{1em}Q2 & 1.46 & 2.06 & -1.42 & 0.97 &  & 0.09 & 0.12 & 0.17 & 0.04 & 0.14 & 0.10 & 0.04 &  & 0.14 & 1.32 & 1.92 & -1.28\\
-\hspace{1em}Q3 & 1.30 & 1.86 & -1.26 & 0.84 &  & 0.09 & 0.12 & 0.18 & 0.04 & 0.14 & 0.09 & 0.03 &  & 0.13 & 1.17 & 1.73 & -1.13\\
-\hspace{1em}Q4 & 1.09 & 1.61 & -1.05 & 0.72 &  & 0.10 & 0.13 & 0.19 & 0.05 & 0.14 & 0.08 & 0.03 &  & 0.11 & 0.98 & 1.50 & -0.94\\
-\hspace{1em}Q5 & 0.95 & 1.49 & -0.90 & 0.66 &  & 0.10 & 0.14 & 0.21 & 0.04 & 0.14 & 0.08 & 0.02 &  & 0.10 & 0.85 & 1.39 & -0.80\\
+\multicolumn{17}{l}{\textbf{Income}}\\
+\hspace{1em}Q1 & 0.69 & 0.57 & 0.32 & 0.33 & 0.30 & 0.16 & 0.05 & 0.09 & 0.11 & 0.16 & 0.03 & 0.15 & 0.11 & 0.05 & 0.16 & -1.98\\
+\hspace{1em}Q2 & 0.71 & 0.58 & 0.31 & 0.32 & 0.28 & 0.14 & 0.04 & 0.09 & 0.12 & 0.17 & 0.04 & 0.14 & 0.10 & 0.04 & 0.14 & -1.60\\
+\hspace{1em}Q3 & 0.71 & 0.57 & 0.31 & 0.31 & 0.27 & 0.13 & 0.03 & 0.09 & 0.12 & 0.18 & 0.04 & 0.14 & 0.09 & 0.03 & 0.13 & -1.40\\
+\hspace{1em}Q4 & 0.72 & 0.57 & 0.30 & 0.30 & 0.25 & 0.11 & 0.03 & 0.10 & 0.13 & 0.19 & 0.05 & 0.14 & 0.08 & 0.03 & 0.11 & -1.19\\
+\hspace{1em}Q5 & 0.73 & 0.58 & 0.31 & 0.28 & 0.23 & 0.10 & 0.02 & 0.10 & 0.14 & 0.21 & 0.04 & 0.14 & 0.08 & 0.02 & 0.10 & -0.99\\
 \addlinespace[0.4em]
-\multicolumn{18}{l}{\textbf{Education}}\\
-\hspace{1em}secondary & 1.42 & 2.05 & -1.39 & 1.00 &  & 0.09 & 0.13 & 0.18 & 0.04 & 0.14 & 0.09 & 0.03 &  & 0.13 & 1.29 & 1.92 & -1.26\\
-\hspace{1em}higher & 1.14 & 1.62 & -1.11 & 0.65 &  & 0.10 & 0.13 & 0.19 & 0.05 & 0.14 & 0.08 & 0.03 &  & 0.12 & 1.02 & 1.50 & -0.99\\
+\multicolumn{17}{l}{\textbf{Education}}\\
+\hspace{1em}secondary & 0.70 & 0.57 & 0.31 & 0.31 & 0.27 & 0.13 & 0.03 & 0.09 & 0.13 & 0.18 & 0.04 & 0.14 & 0.09 & 0.03 & 0.13 & -1.48\\
+\hspace{1em}higher & 0.72 & 0.57 & 0.31 & 0.30 & 0.25 & 0.12 & 0.03 & 0.10 & 0.13 & 0.19 & 0.05 & 0.14 & 0.08 & 0.03 & 0.12 & -1.25\\
 \bottomrule
 \end{tabular}
 \begin{tablenotes}
-\item \textit{Note:} $\tilde{\Sigma}_{11} = \sigma_{\pi}^2 + \sigma_{\xi}^2$, $\tilde{\Sigma}_{22} = \sigma_{FE}^2 + \sigma_{\xi}^2$, $\tilde{\Sigma}_{12} = c - \sigma_{\xi}^2$.
+\item \textit{Note:} Raw rounding propensities are the share of non-zero responses divisible by the given grid value. Corrected propensities remove double-counting across grid levels (see Appendix \ref{sec:cor_rounding_prop}). $\hat{\sigma}_{\xi,g}^2 = \sum_k \tilde{p}_{k,g} \cdot k^2/12$ is the implied group-average measurement error variance. $\hat{m}_g = \widehat{\text{Cov}}_g(\tilde{E}_{i,t-6}, \Delta_3\tilde{E}_{i,t-3})$ is the first-stage covariance used in the bias correction. All moments are weighted by within-bin CP weights.
 \end{tablenotes}
 \end{threeparttable}
 \end{adjustbox}
