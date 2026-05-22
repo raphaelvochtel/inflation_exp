@@ -350,7 +350,7 @@ make_dropped_bins_tex_table <- function(dropped_bins_list, file = NULL) {
     tab <- df_split
     tab[, (n_cov + 1L):n_all] <- lapply(
       tab[, (n_cov + 1L):n_all, drop = FALSE],
-      function(x) as.character(as.integer(x))
+      function(x) format(as.integer(x), big.mark = ",", trim = TRUE)
     )
 
     # total row
@@ -359,7 +359,7 @@ make_dropped_bins_tex_table <- function(dropped_bins_list, file = NULL) {
     )
     total_row <- c(
       rep("", n_cov - 1L), "\\textit{Total}",
-      as.character(as.integer(col_totals))
+      format(as.integer(col_totals), big.mark = ",", trim = TRUE)
     )
     tab <- rbind(tab, setNames(as.list(total_row), colnames(tab)))
 
@@ -625,6 +625,126 @@ make_rev_att_5y_tex_table <- function(rev_att_5y, digits_coef = 3,
 
   first_rows <- sapply(splits, function(s) min(which(rev_att_5y$split == s)))
   last_rows  <- sapply(splits, function(s) max(which(rev_att_5y$split == s)))
+
+  for (i in seq_along(splits)) {
+    lbl <- if (splits[i] %in% names(split_labels_map)) split_labels_map[[splits[i]]] else splits[i]
+    k <- k |> kableExtra::pack_rows(
+      lbl,
+      start_row       = first_rows[i],
+      end_row         = last_rows[i],
+      bold            = TRUE,
+      latex_gap_space = "0.4em"
+    )
+  }
+
+  k <- gsub("(\\\\begin\\{threeparttable\\})", "\\\\begin{adjustbox}{center}\n\\1", k)
+  k <- gsub("(\\\\end\\{threeparttable\\})",   "\\1\n\\\\end{adjustbox}",           k)
+
+  if (!is.null(file)) cat(k, file = file)
+  invisible(k)
+}
+
+make_rev_att_tenure_tex_table <- function(rev_att_tenure, digits_coef = 3,
+                                          file = NULL, label = NULL,
+                                          min_obs = NULL) {
+  if (is.null(label)) label <- "revealed_attention_tenure"
+
+  make_coef <- function(beta, se) {
+    if (is.na(beta) || is.na(se)) return("")
+    tval  <- abs(beta / se)
+    stars <- ifelse(tval > 2.58, "***",
+               ifelse(tval > 1.96, "**",
+                 ifelse(tval > 1.64, "*", "")))
+    paste0(
+      "\\makecell{",
+      sprintf(paste0("%.", digits_coef, "f"), beta), stars,
+      " \\\\ (",
+      sprintf(paste0("%.", digits_coef, "f"), se),
+      ")}"
+    )
+  }
+
+  fmt_p <- function(x) {
+    ifelse(is.na(x), "",
+      ifelse(x < 0.001, "$<$0.001", sprintf("%.3f", x)))
+  }
+
+  fmt_int <- function(x) {
+    ifelse(is.na(x), "",
+           formatC(x, format = "f", big.mark = ",", digits = 0))
+  }
+
+  tab <- data.frame(
+    gamma_const         = mapply(make_coef, rev_att_tenure$gamma_const,      rev_att_tenure$se_gamma_const),
+    p_gamma_const       = ifelse(rev_att_tenure$is_first, fmt_p(rev_att_tenure$p_gamma_const), ""),
+    gamma_true_const    = mapply(make_coef, rev_att_tenure$gamma_true_const, rev_att_tenure$se_gamma_true_const),
+    p_gamma_true_const  = ifelse(rev_att_tenure$is_first, fmt_p(rev_att_tenure$p_gamma_true_const), ""),
+    n                   = fmt_int(rev_att_tenure$n),
+    individuals         = fmt_int(rev_att_tenure$individuals),
+    stringsAsFactors    = FALSE
+  )
+  rownames(tab) <- rev_att_tenure$label
+
+  k <- kableExtra::kbl(
+    tab,
+    format    = "latex",
+    label     = label,
+    booktabs  = TRUE,
+    escape    = FALSE,
+    caption   = "Revealed Attention Estimates by Demographic Group, Controlling for Survey Tenure",
+    linesep   = c("", "", "", "", ""),
+    col.names = c(
+      "$\\gamma$",
+      "p: all equal",
+      "$\\gamma^*$",
+      "p: all equal",
+      "$n$", "ind."
+    ),
+    align = c(rep("c", 6))
+  ) |>
+    kableExtra::add_header_above(
+      c(" " = 1, "baseline" = 2, "bias-corrected" = 2, " " = 2),
+      escape = FALSE
+    ) |>
+    kableExtra::kable_styling(latex_options = "hold_position") |>
+    kableExtra::column_spec(1,        width = "3cm") |>
+    kableExtra::column_spec(c(3, 5),  width = "1.3cm") |>
+    kableExtra::footnote(
+      general       = paste0(
+        "\\\\textit{Note:} Robustness check for survey-tenure effects.",
+        " Specification augments the baseline FD equation with",
+        " $\\\\Delta \\\\log \\\\tau_{i,t} = \\\\log \\\\tau_{i,t} - \\\\log(\\\\tau_{i,t}-1)$,",
+        " where $\\\\tau_{i,t}$ is the raw survey tenure (number of waves observed).",
+        " This imposes a log-linear level effect $f(\\\\tau)=\\\\alpha\\\\log\\\\tau$,",
+        " motivated by \\\\textcite{gautier_measuring_2025}.",
+        " Under this specification no intercept is added.",
+        " $\\\\gamma^*$ corrects for upward measurement error bias from survey rounding.",
+        " Standard errors clustered at the individual level.",
+        " * $p<0.10$, ** $p<0.05$, *** $p<0.01$."
+      ),
+      general_title  = "",
+      escape         = FALSE,
+      threeparttable = TRUE
+    )
+
+  splits           <- unique(rev_att_tenure$split)
+  split_labels_map <- c(gender = "Gender", age = "Age",
+                        quint  = "Income", educ = "Education")
+
+  pop_rows <- which(rev_att_tenure$split == "population")
+  if (length(pop_rows) > 0) {
+    k <- k |> kableExtra::pack_rows(
+      "Population",
+      start_row       = min(pop_rows),
+      end_row         = max(pop_rows),
+      bold            = TRUE,
+      latex_gap_space = "0.4em"
+    )
+  }
+
+  splits <- splits[splits != "population"]
+  first_rows <- sapply(splits, function(s) min(which(rev_att_tenure$split == s)))
+  last_rows  <- sapply(splits, function(s) max(which(rev_att_tenure$split == s)))
 
   for (i in seq_along(splits)) {
     lbl <- if (splits[i] %in% names(split_labels_map)) split_labels_map[[splits[i]]] else splits[i]

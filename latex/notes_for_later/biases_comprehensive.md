@@ -319,6 +319,38 @@ Measurement error in Kalman-gain regressions has been noted but not systematical
 
 ---
 
+---
+
+## 6. 5y-Intercept Robustness: Why γ Drops and Why Heterogeneously
+
+The 5y robustness specification adds Δ₃exp5y as an additional exogenous regressor:
+
+$$\Delta_3 E_{i,t} = c_1\,\Delta_3 E_{i,t-3} + c_2\,\Delta_3\pi_{t-1} + \delta\,\Delta_3\text{exp5y}_{i,t} + \Delta_3 u_{i,t}$$
+
+This is motivated by the Kalman framework: the intercept α_i captures the individual's long-run inflation anchor, and 5y expectations are a natural observable proxy for it. Including Δ₃exp5y controls for within-individual drift in the anchor instead of relying on first-differencing to remove it.
+
+γ is systematically lower in this specification than in the baseline AH IV. Two channels explain the cross-group heterogeneity in the shift.
+
+### Channel (i): How well exp5y proxies α_i
+
+If 5y expectations closely track the individual fixed effect (persistent bias), including Δ₃exp5y removes the same misspecification that the within-FD removes. Groups where 5y is a better proxy for persistent individual biases face less residual omitted-variable bias from the imperfect intercept approximation, and their γ shifts less.
+
+### Channel (ii): Covariance of Δ₃exp5y with the inflation regressor
+
+This is the more mechanical channel. Suppose 5y expectations partly track the inflation cycle within-individual:
+
+$$\Delta_3\text{exp5y}_{i,t} \approx \rho_g\,\Delta_3\pi_{t-1} + \text{noise}_{i,t}$$
+
+where ρ_g is group-specific sensitivity. Substituting, the effective coefficient on Δ₃π_{t-1} in the regression becomes c₂ − δρ_g. The 5y regressor absorbs part of the identifying variation for c₂ (the numerator of γ = c₂/(c₁+c₂)), reducing the estimated γ.
+
+**The relevant quantity is the covariance of Δ₃exp5y with Δ₃π, not the variance of Δ₃exp5y alone.** If Δ₃exp5y were orthogonal to both Δ₃π and Δ₃E_{i,t-3}, adding it as a control would only reduce residual variance without moving the point estimates. The downward bias in γ is driven entirely by Cov(Δ₃exp5y, Δ₃π) > 0.
+
+Groups with higher ρ_g — where 5y expectations respond more to the inflation cycle within-individual — see a larger downward shift in γ because more of the c₂-identifying variation is absorbed. Groups with more anchored/stable 5y expectations (lower ρ_g) see a smaller shift.
+
+**Secondary c₁ channel.** If Δ₃exp5y also correlates with E_{i,t-6} (the instrument), including it as a control weakens the first stage by partialing out some structural variation in the instrument. This could partly offset the c₂ channel by reducing c₁ (pushing γ up), but is second-order relative to the c₂ channel unless 5y and 1y expectations at t-6 are highly collinear.
+
+---
+
 ## References
 
 - Abel, A. (n.d.). "Classical Measurement Error with Several Regressors." Wharton working paper.

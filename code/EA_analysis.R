@@ -183,7 +183,7 @@ ah_lookup <- df_comb %>%
     E_t = bring_to_qoq(exp_infl_1y_pf)
   ) %>%
   filter(!is.na(E_t), !is.na(gender_var), !is.na(age_var), !is.na(educ_var)) %>%
-  select(a0010, a0030, E_t, infl_tm1)
+  select(a0010, a0030, E_t, infl_tm1, tenure)
 
 # Rearranged FD equation
 #   Δ₃E_{i,t} = (β₁−β₂)·Δ₃E_{i,t-3}  +  β₂·Δ₃π_{t-1}  +  Δ₃u_{i,t}
@@ -243,7 +243,7 @@ ind_demog <- df_comb %>%
 df_fd_demog <- df_fd %>%
   left_join(ind_demog, by = "a0010") %>%
   left_join(
-    df_comb %>% select(a0010, a0030, self_assessed_att, exp_infl_5y_pf),
+    df_comb %>% select(a0010, a0030, exp_infl_5y_pf),
     by = c("a0010", "a0030")
   ) %>%
   left_join(
@@ -254,12 +254,11 @@ df_fd_demog <- df_fd %>%
 
 #### AH estimation sample ####
 
-# Filter: n_raw >= 9, n_ah >= 3; no upper bound — long-tenure individuals are
-# included but capped at their first 18 AH obs (≈ first 24 raw waves).
+# Filter: n_ah >= 3; long-tenure individuals are included but capped at their first 18 AH obs
 ah_ids <- n_raw_per_ind %>%
   left_join(n_ah_per_ind, by = "a0010") %>%
   replace_na(list(n_ah = 0L)) %>%
-  filter(n_raw >= 9L, n_ah >= 3L) %>%
+  filter(n_ah >= 3L) %>%
   pull(a0010)
 
 df_ah <- df_fd_demog %>%
@@ -275,8 +274,6 @@ cat("AH estimation sample:", nrow(df_ah), "obs,", n_distinct(df_ah$a0010), "indi
 #### Diagnostic plots ####
 plot_panel_depth(core, df_fd, base_output_path)
 att_by_compl_obs_group(df_ah, output_path = base_output_path)
-plot_attrition_by_split(df_comb, base_output_path)
-plot_obs_per_wave(df_ah, base_output_path)
 
 
 
@@ -345,6 +342,14 @@ self_rep_att = data.frame(
   ame_1=numeric(), ame_2=numeric(), ame_3=numeric(),
   ame_4=numeric(), ame_5=numeric(),
   n=numeric(),
+  stringsAsFactors=FALSE
+)
+
+rev_att_tenure = data.frame(
+  label=character(), split=character(), is_first=logical(),
+  gamma_const=numeric(), se_gamma_const=numeric(), p_gamma_const=numeric(),
+  gamma_true_const=numeric(), se_gamma_true_const=numeric(), p_gamma_true_const=numeric(),
+  n=numeric(), individuals=numeric(),
   stringsAsFactors=FALSE
 )
 
@@ -478,6 +483,13 @@ moment_ident = data.frame(
 }
 
 
+top_by_ind <- df_comb %>%
+  filter(!is.na(self_assessed_att)) %>%
+  group_by(a0010) %>%
+  slice_min(a0030, n = 1, with_ties = FALSE) %>%
+  ungroup() %>%
+  select(a0010, a0030, self_assessed_att)
+
 for (split in splits) {
   #### Within-bin weights (ceteris paribus reweighting) ####
   split_var    <- paste0(split, "_var")
@@ -564,6 +576,17 @@ for (split in splits) {
   df_for_split <- df %>% left_join(df_wb_ind, by = "a0010")
   rm(df_wb_ind)
 
+  plot_obs_per_wave(df, split_var, all_var_labels[[split_var]],
+                    unname(cov_labels_map[split_var]), split, base_output_path)
+  plot_obs_per_topical_wave(top_by_ind, df, split_var, all_var_labels[[split_var]],
+                             unname(cov_labels_map[split_var]), split, base_output_path)
+  plot_self_rep_att_dist(top_by_ind, df, split_var, all_var_labels[[split_var]],
+                         split, base_output_path)
+  plot_self_rep_att_dist_wtd(top_by_ind, df, df_for_split, split_var, all_var_labels[[split_var]],
+                              split, base_output_path)
+  plot_attrition_by_split(df_comb, split_var, all_var_labels[[split_var]],
+                          unname(cov_labels_map[split_var]), split, base_output_path,
+                          ah_ids = unique(df_ah$a0010))
 
   #### Descriptive moments for estimation table ####
   rounding_by_group <- df_for_split %>%
@@ -667,6 +690,28 @@ for (split in splits) {
     rev_att = rbind(rev_att, new_row)
   }
 
+  #### Tenure robustness ####
+  rev_att_tenure_res = conduct_rev_att_tenure(split, split_labels, data = df_for_split,
+                                              struct_params = struct_params)
+  for (i in seq_along(split_labels)) {
+    lbl = split_labels[i]
+    new_row = data.frame(
+      label               = lbl,
+      split               = split,
+      is_first            = (i == 1),
+      gamma_const         = as.numeric(rev_att_tenure_res[paste0("$\\gamma_\\text{", lbl, "}$"), "const"]),
+      se_gamma_const      = as.numeric(rev_att_tenure_res[paste0("se_$\\gamma_\\text{", lbl, "}$"), "const"]),
+      p_gamma_const       = if (i == 1) as.numeric(rev_att_tenure_res["p: all $\\gamma$ equal",   "const"]) else NA_real_,
+      gamma_true_const    = as.numeric(rev_att_tenure_res[paste0("$\\gamma^*_\\text{", lbl, "}$"), "const"]),
+      se_gamma_true_const = as.numeric(rev_att_tenure_res[paste0("se_$\\gamma^*_\\text{", lbl, "}$"), "const"]),
+      p_gamma_true_const  = if (i == 1) as.numeric(rev_att_tenure_res["p: all $\\gamma^*$ equal", "const"]) else NA_real_,
+      n                   = as.numeric(rev_att_tenure_res[paste0("$n_\\text{", lbl, "}$"), "const"]),
+      individuals         = as.numeric(rev_att_tenure_res[paste0("$\\text{individuals}_\\text{", lbl, "}$"), "const"]),
+      stringsAsFactors = FALSE
+    )
+    rev_att_tenure = rbind(rev_att_tenure, new_row)
+  }
+
   # 5y-intercept robustness — estimation sample (same obs and weights as baseline)
   rev_att_5y_fe_res <- conduct_rev_att_5y(split, split_labels, data = df_for_split)
   for (i in seq_along(split_labels)) {
@@ -747,7 +792,7 @@ for (split in splits) {
 
 
   #### Self-assessed attention (estimator-agnostic, uses waves 44/56/68) ####
-  self_rep_att_res <- conduct_self_rep_att(split, split_labels, data = df_for_split)
+  self_rep_att_res <- conduct_self_rep_att(split, split_labels, data = df_for_split, top_by_ind = top_by_ind)
   for (lbl in split_labels) {
     is_ref  <- (lbl == split_labels[1])
     new_row <- data.frame(
@@ -772,7 +817,7 @@ for (split in splits) {
 
 #### 5y-intercept robustness: full pre-filter AH sample ####
 {
-  df_full <- df_fd_demog  # full AH sample before strict 9/24/3 filter
+  df_full <- df_fd_demog  # full AH sample before the n_ah >= 3 filter and 18-obs cap
 
   for (split_5y in splits) {
     split_var_5y    <- paste0(split_5y, "_var")
@@ -836,7 +881,7 @@ for (split in splits) {
 
 make_rev_att_tex_table(
   rev_att,
-  min_obs = 9L,
+  min_obs = 3L,
   file    = file.path(base_output_path, "revealed_attention.tex")
 )
 
@@ -848,13 +893,13 @@ make_moment_ident_tex_table(
 
 make_self_rep_att_tex_table(
   self_rep_att,
-  min_obs = 9L,
+  min_obs = 3L,
   file    = file.path(base_output_path, "self_reported_attention.tex")
 )
 
 make_rev_att_fe_comp_tex_table(
   rev_att_fe_comp,
-  min_obs = 9L,
+  min_obs = 3L,
   file    = file.path(base_output_path, "fe_comparison.tex")
 )
 
@@ -862,7 +907,7 @@ make_rev_att_fe_comp_tex_table(
   rev_att_fe_comp_cfe,
   caption    = "Revealed Attention: Fixed Effects Comparison, Controlling for Country Fixed Effects",
   label      = "fe_comparison_cfe",
-  min_obs    = 9L,
+  min_obs    = 3L,
   country_fe = TRUE,
   file       = file.path(base_output_path, "fe_comparison_cfe.tex")
 )
@@ -874,6 +919,12 @@ make_dropped_bins_tex_table(
 
 make_rev_att_5y_tex_table(
   rev_att_5y,
-  min_obs = 9L,
+  min_obs = 3L,
   file    = file.path(base_output_path, "intercept_5y_robustness.tex")
+)
+
+make_rev_att_tenure_tex_table(
+  rev_att_tenure,
+  min_obs = 3L,
+  file    = file.path(base_output_path, "revealed_attention_tenure.tex")
 )

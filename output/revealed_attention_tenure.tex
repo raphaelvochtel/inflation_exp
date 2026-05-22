@@ -1,0 +1,40 @@
+\begin{table}[!h]
+\centering
+\caption{\label{tab:revealed_attention_tenure}Revealed Attention Estimates by Demographic Group, Controlling for Survey Tenure}
+\centering
+\begin{adjustbox}{center}
+\begin{threeparttable}
+\begin{tabular}[t]{>{\raggedright\arraybackslash}p{3cm}c>{\centering\arraybackslash}p{1.3cm}c>{\centering\arraybackslash}p{1.3cm}cc}
+\toprule
+\multicolumn{1}{c}{ } & \multicolumn{2}{c}{baseline} & \multicolumn{2}{c}{bias-corrected} & \multicolumn{2}{c}{ } \\
+\cmidrule(l{3pt}r{3pt}){2-3} \cmidrule(l{3pt}r{3pt}){4-5}
+  & $\gamma$ & p: all equal & $\gamma^*$ & p: all equal & $n$ & ind.\\
+\midrule
+\addlinespace[0.4em]
+\multicolumn{7}{l}{\textbf{Gender}}\\
+\hspace{1em}male & \makecell{0.274*** \\ (0.019)} & 0.147 & \makecell{0.253*** \\ (0.018)} & 0.129 & 324,323 & 23,601\\
+\hspace{1em}female & \makecell{0.315*** \\ (0.021)} &  & \makecell{0.294*** \\ (0.020)} &  & 293,739 & 21,707\\
+\addlinespace[0.4em]
+\multicolumn{7}{l}{\textbf{Age}}\\
+\hspace{1em}18-34 & \makecell{0.264*** \\ (0.036)} & 0.535 & \makecell{0.251*** \\ (0.035)} & 0.567 & 110,144 & 8,318\\
+\hspace{1em}35-49 & \makecell{0.308*** \\ (0.024)} &  & \makecell{0.288*** \\ (0.023)} &  & 247,550 & 17,909\\
+\hspace{1em}50+ & \makecell{0.280*** \\ (0.024)} &  & \makecell{0.258*** \\ (0.023)} &  & 199,802 & 14,706\\
+\addlinespace[0.4em]
+\multicolumn{7}{l}{\textbf{Income}}\\
+\hspace{1em}Q1 & \makecell{0.297*** \\ (0.040)} & 0.844 & \makecell{0.280*** \\ (0.039)} & 0.835 & 103,080 & 7,658\\
+\hspace{1em}Q2 & \makecell{0.286*** \\ (0.039)} &  & \makecell{0.267*** \\ (0.037)} &  & 100,172 & 7,459\\
+\hspace{1em}Q3 & \makecell{0.331*** \\ (0.042)} &  & \makecell{0.310*** \\ (0.040)} &  & 93,785 & 6,876\\
+\hspace{1em}Q4 & \makecell{0.266*** \\ (0.037)} &  & \makecell{0.247*** \\ (0.035)} &  & 89,642 & 6,584\\
+\hspace{1em}Q5 & \makecell{0.295*** \\ (0.036)} &  & \makecell{0.273*** \\ (0.034)} &  & 74,669 & 5,536\\
+\addlinespace[0.4em]
+\multicolumn{7}{l}{\textbf{Education}}\\
+\hspace{1em}secondary & \makecell{0.303*** \\ (0.023)} & 0.206 & \makecell{0.284*** \\ (0.022)} & 0.184 & 243,017 & 17,988\\
+\hspace{1em}higher & \makecell{0.261*** \\ (0.025)} &  & \makecell{0.242*** \\ (0.024)} &  & 281,092 & 20,513\\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}
+\item \textit{Note:} Robustness check for survey-tenure effects. Specification augments the baseline FD equation with $\Delta \log \tau_{i,t} = \log \tau_{i,t} - \log(\tau_{i,t}-1)$, where $\tau_{i,t}$ is the raw survey tenure (number of waves observed). This imposes a log-linear level effect $f(\tau)=\alpha\log\tau$, motivated by \textcite{gautier_measuring_2025}. Under this specification no intercept is added. $\gamma^*$ corrects for upward measurement error bias from survey rounding. Standard errors clustered at the individual level. * $p<0.10$, ** $p<0.05$, *** $p<0.01$.
+\end{tablenotes}
+\end{threeparttable}
+\end{adjustbox}
+\end{table}

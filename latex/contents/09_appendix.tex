@@ -4,7 +4,6 @@
 \renewcommand{\thesubsection}{\thesection\arabic{subsection}}
 
 
-\clearpage
 \section{CES Survey Question Wording}\label{sec:survey_wording}
 
 \subsection{Monthly Core Survey}\label{sec:core_module}
@@ -49,10 +48,11 @@ You can provide a number up to one decimal place.
 \subsection{Observations}\label{sec:useable_obs}
 \begin{figure}[ht]
 \centering
-\includegraphics[width=0.79\linewidth]{../output/panel_depth.png}
+\includegraphics[width=\linewidth]{../output/panel_depth.png}
 \caption{}
 \label{fig:panel_depth}
 \end{figure}
+
 
 \clearpage
 \begin{landscape}
@@ -79,30 +79,142 @@ You can provide a number up to one decimal place.
     \includegraphics[width=\linewidth]{../output/attrition_educ.png}
     \caption{Education}
 \end{subfigure}
-\caption{Survey attrition by demographic group. Each panel shows the share of a group's initial sample still present in the survey after $x$ waves. Solid lines refer to the sample filtered for outliers or extreme swings in expectations and the availability of a three months lagged expectation; dashed lines refer to the full unfiltered CES sample.}
+\caption{Survey attrition by demographic group. Each panel shows the share of a group's initial sample still present in the survey after $x$ waves. Dashed lines plot the attrition among members of the estimation sample.}
 \label{fig:attrition}
 \end{figure}
 \end{landscape}
 
-\begin{figure}[ht]
-\centering
-\includegraphics[width=0.79\linewidth]{../output/obs_per_wave.png}
-\caption{}
-\label{fig:obs_per_wave}
-\end{figure}
 
 \clearpage
-\subsection{Nickell-Bias Check}\label{sec:nickell_check}
-Here, I shortly want to outline why I choose 15 complete observations (or equivalently 18 wave participations) as the threshold to include individuals in the estimation. The analysis is build on the sample that is already filtered for outliers and extreme expectation swings but not for minimum number of observations. For each individual one determines first how many complete observations there are for him or her. Second, one estimates for each window consisting for example of individuals that exhibit 6, 7 or 8 complete observations a separate attention estimate using the baseline model. Estimates are then displayed for each such window in Figure \ref{fig:att_by_compl_obs_group}.
+\begin{landscape}
+\begin{figure}[ht]
+\centering
+\begin{subfigure}[t]{0.48\linewidth}
+    \includegraphics[width=\linewidth]{../output/obs_per_wave_gender.png}
+    \caption{Gender}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.48\linewidth}
+    \includegraphics[width=\linewidth]{../output/obs_per_wave_age.png}
+    \caption{Age}
+\end{subfigure}
 
+\medskip
+
+\begin{subfigure}[t]{0.48\linewidth}
+    \includegraphics[width=\linewidth]{../output/obs_per_wave_quint.png}
+    \caption{Income quintile}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.48\linewidth}
+    \includegraphics[width=\linewidth]{../output/obs_per_wave_educ.png}
+    \caption{Education}
+\end{subfigure}
+\caption{Sample Composition by wave and group. Each panel shows for the respective split how many observations are available in total for a given survey wave and how the observations are distributed across that split's groups. The visible "obsevations drop" in 2022 is a result of restricting the sample to the first 24 obsevations for respondents with more observations as this limit was introduced later on.}
+\label{fig:decomp_wave_group}
+\end{figure}
+\end{landscape}
+
+
+\clearpage
+\begin{figure}[ht]
+\centering
+\begin{subfigure}[t]{0.48\linewidth}
+    \includegraphics[width=\linewidth]{../output/obs_per_topical_wave_gender.png}
+    \caption{Gender}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.48\linewidth}
+    \includegraphics[width=\linewidth]{../output/obs_per_topical_wave_age.png}
+    \caption{Age}
+\end{subfigure}
+
+\medskip
+
+\begin{subfigure}[t]{0.48\linewidth}
+    \includegraphics[width=\linewidth]{../output/obs_per_topical_wave_quint.png}
+    \caption{Income quintile}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.48\linewidth}
+    \includegraphics[width=\linewidth]{../output/obs_per_topical_wave_educ.png}
+    \caption{Education}
+\end{subfigure}
+\caption{Topical Sample Composition by wave and group. Each panel shows for the respective split how many observations are available in total for a given survey wave and how the observations are distributed across that split's groups. The yearly topical survey on "Central Banking" was only conducted in August of 2023, 2024 and 2025.}
+\label{fig:decomp_wave_group_top}
+\end{figure}
+
+
+\clearpage
+\begin{landscape}
+\begin{figure}[ht]
+\centering
+\begin{subfigure}[t]{0.48\linewidth}
+    \includegraphics[width=\linewidth]{../output/self_rep_att_dist_gender.png}
+    \caption{Gender}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.48\linewidth}
+    \includegraphics[width=\linewidth]{../output/self_rep_att_dist_educ.png}
+    \caption{Education}
+\end{subfigure}
+
+\medskip
+
+\begin{subfigure}[t]{0.48\linewidth}
+    \includegraphics[width=\linewidth]{../output/self_rep_att_dist_quint.png}
+    \caption{Income quintile}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.48\linewidth}
+    \includegraphics[width=\linewidth]{../output/self_rep_att_dist_age.png}
+    \caption{Age}
+\end{subfigure}
+\caption{Self Reported Attention by group (Unweighted). The question is: "How much attention do you currently pay to changes in prices in general in the country you currently live in?" (for the full question see Appendix \ref{sec:yearly_topical_module}). Respondents can answer from 1 ("almost no attention") to 5 ("a great deal of attention").}
+\label{fig:self_reported_by_split}
+\end{figure}
+\end{landscape}
+
+
+\clearpage
+\begin{landscape}
+\begin{figure}[ht]
+\centering
+\begin{subfigure}[t]{0.48\linewidth}
+    \includegraphics[width=\linewidth]{../output/self_rep_att_dist_gender.png}
+    \caption{Gender}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.48\linewidth}
+    \includegraphics[width=\linewidth]{../output/self_rep_att_dist_educ.png}
+    \caption{Education}
+\end{subfigure}
+
+\medskip
+
+\begin{subfigure}[t]{0.48\linewidth}
+    \includegraphics[width=\linewidth]{../output/self_rep_att_dist_quint.png}
+    \caption{Income quintile}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.48\linewidth}
+    \includegraphics[width=\linewidth]{../output/self_rep_att_dist_age.png}
+    \caption{Age}
+\end{subfigure}
+\caption{Self Reported Attention by group (Weighted). The question is: "How much attention do you currently pay to changes in prices in general in the country you currently live in?" (for the full question see Appendix \ref{sec:yearly_topical_module}). Respondents can answer from 1 ("almost no attention") to 5 ("a great deal of attention").}
+\label{fig:self_reported_by_split_wgt}
+\end{figure}
+\end{landscape}
+
+
+
+\clearpage
 \begin{figure}[ht]
 \centering
 \includegraphics[width=0.79\linewidth]{../output/att_by_compl_obs_group.png}
-\caption{}
+\caption{Revealed attention for different individual panel lengths. The motivation is to test whether revealed attention differs across individual panel lengths to check for Nickel-Bias. This naive test is of course not definitive but seems to validate the estimator choice.}
 \label{fig:att_by_compl_obs_group}
 \end{figure}
-
-One can see that estimates are higher and very uncertain for lower counts but stabilize with more complete observations. 15 seems like a reasonable cutoff for the useable sample. As results are robust to chosing other cutoffs (see Section \ref{sec:robustness_checks}), selecting the correct cutoff is not critical for this paper. However, it is important to note that 12 is lower bound for the threshold as with fewer complete observations estimates are increasingly uncertain and potentially biased due to Nickel-Bias.
 
 
 
@@ -114,6 +226,8 @@ One can see that estimates are higher and very uncertain for lower counts but st
 \subsection{Derivations for Bias due to Misspecification}\label{sec:missspec_derivations}
 
 \subsection{Derivations for Bias due to Measurement Error}\label{sec:ME_derivations}
+
+\subsection{Derivation for Bias with 5-year-ahead inflation expectations as anchor}\label{sec:5y_bias_derivation}
 
 
 \subsection{Corrected Rounding Propensities}\label{sec:cor_rounding_prop}
@@ -142,17 +256,17 @@ An implicit assumption is that a respondent which rounded to e.g. multiples of 2
 \section{Dropped Bins}\label{sec:dropped_bins}
 \input{../output/dropped_bins.tex}
 
+\clearpage
 \section{Robustness Checks}\label{sec:robustness_checks}
+\input{../output/revealed_attention_tenure.tex}
 
-\subsection{Additional Controls}\label{sec:robustness_additional_controls}
+\clearpage
 \input{../output/fe_comparison_cfe.tex}
 
 \clearpage
-\subsection{5-Year Expectations as Intercept}\label{sec:5y_exp_intrcpt}
 \input{../output/intercept_5y_robustness.tex}
 
 
 
 % potential further robustness checks:
 % - US sample
-% - investigate differences in long term inflation expectations

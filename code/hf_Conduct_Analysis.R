@@ -110,85 +110,200 @@ att_by_compl_obs_group <- function(data, output_path) {
 }
 
 
-plot_obs_per_wave <- function(df, output_path) {
+plot_obs_per_wave <- function(df, split_var, var_labels, legend_title, split_name, output_path) {
   obs_per_wave <- df %>%
-    mutate(country_grp = ifelse(a0020 %in% c("DE", "ES", "FR", "IT"), a0020, "Others")) %>%
-    count(country_grp, a0030) %>%
-    mutate(date = ym("2020-01") + months(a0030 - 1))
+    filter(!is.na(!!sym(split_var))) %>%
+    count(!!sym(split_var), a0030) %>%
+    mutate(
+      date        = ym("2020-01") + months(a0030 - 1),
+      group_label = factor(var_labels[as.character(!!sym(split_var))], levels = unname(var_labels))
+    )
 
-  p <- ggplot(obs_per_wave, aes(x = date, y = n, fill = country_grp)) +
+  pal        <- c("#006FB4", "#F29527", "#467A39", "#DA2131", "#707070")
+  grp_colors <- setNames(pal[seq_along(var_labels)], unname(var_labels))
+
+  p <- ggplot(obs_per_wave, aes(x = date, y = n, fill = group_label)) +
     geom_col(width = 20) +
     scale_x_date(breaks = seq(ym("2020-07"), max(obs_per_wave$date), by = "6 months"),
                  date_labels = "%b %Y") +
-    labs(x = NULL, y = "used observations", fill = "Country") +
-    scale_fill_manual(values = c("DE" = "#006FB4", "ES" = "#F29527", "FR" = "#467A39",
-                                 "IT" = "#DA2131", "Others" = "#707070")) +
+    scale_y_continuous(limits = c(0, 15000)) +
+    scale_fill_manual(values = grp_colors) +
+    labs(x = NULL, y = "observations", fill = NULL) +
     theme_minimal(base_family = "LM Roman") +
     theme(axis.text.x = element_text(angle = 45, hjust = 1, size = 12),
           axis.title = element_text(size = 14), axis.text.y = element_text(size = 12),
-          legend.position = "bottom")
+          legend.position = c(0.03, 0.97), legend.justification = c("left", "top"),
+          legend.background = element_rect(fill = "white", colour = NA))
 
-  ggsave(file.path(output_path, "obs_per_wave.png"), plot = p, device = "png",
-         width = 7, height = 4, dpi = 300)
+  ggsave(file.path(output_path, paste0("obs_per_wave_", split_name, ".png")), plot = p,
+         device = "png", width = 7, height = 4, dpi = 300)
 }
 
 
-plot_attrition_by_split <- function(df_comb, output_path, min_raw = 7L) {
-  # Solid lines: all individuals (raw sample).
-  # Dashed lines: individuals with >= min_raw raw obs (at least one AH obs possible).
+plot_obs_per_topical_wave <- function(top_by_ind, df, split_var, var_labels, legend_title, split_name, output_path) {
+  ind_grp <- df %>%
+    distinct(a0010, !!sym(split_var))
 
-  split_vars <- c(gender_var = "Gender", age_var = "Age",
-                  quint_var = "Income", educ_var = "Education")
-  label_maps <- list(
-    gender_var = setNames(c("male", "female"),
-                          as.character(sort(unique(na.omit(as.character(df_comb$gender_var)))))),
-    age_var    = setNames(c("18-34", "35-49", "50+"),
-                          as.character(sort(unique(na.omit(as.character(df_comb$age_var)))))),
-    quint_var  = setNames(c("Q1", "Q2", "Q3", "Q4", "Q5"),
-                          as.character(sort(unique(na.omit(as.character(df_comb$quint_var)))))),
-    educ_var   = setNames(c("secondary", "higher"),
-                          as.character(sort(unique(na.omit(as.character(df_comb$educ_var))))))
-  )
+  obs_per_wave <- top_by_ind %>%
+    inner_join(ind_grp, by = "a0010") %>%
+    filter(!is.na(!!sym(split_var))) %>%
+    count(!!sym(split_var), a0030) %>%
+    mutate(
+      date        = ym("2020-01") + months(a0030 - 1),
+      group_label = factor(var_labels[as.character(!!sym(split_var))], levels = unname(var_labels))
+    )
+
+  pal        <- c("#006FB4", "#F29527", "#467A39", "#DA2131", "#707070")
+  grp_colors <- setNames(pal[seq_along(var_labels)], unname(var_labels))
+
+  x_breaks <- sort(unique(obs_per_wave$date))
+
+  p <- ggplot(obs_per_wave, aes(x = date, y = n, fill = group_label)) +
+    geom_col(width = 60) +
+    scale_x_date(breaks = x_breaks, date_labels = "%b %Y") +
+    scale_fill_manual(values = grp_colors) +
+    labs(x = NULL, y = "observations", fill = NULL) +
+    theme_minimal(base_family = "LM Roman") +
+    theme(axis.text.x = element_text(angle = 45, hjust = 1, size = 12),
+          axis.title = element_text(size = 14), axis.text.y = element_text(size = 12),
+          legend.position = c(0.97, 0.97), legend.justification = c("right", "top"),
+          legend.background = element_rect(fill = "white", colour = NA))
+
+  ggsave(file.path(output_path, paste0("obs_per_topical_wave_", split_name, ".png")), plot = p,
+         device = "png", width = 4.5, height = 4, dpi = 300)
+}
+
+
+plot_self_rep_att_dist <- function(top_by_ind, df, split_var, var_labels, split_name, output_path) {
+  ind_grp <- df %>%
+    distinct(a0010, !!sym(split_var))
+
+  plot_df <- top_by_ind %>%
+    inner_join(ind_grp, by = "a0010") %>%
+    filter(!is.na(!!sym(split_var)), !is.na(self_assessed_att)) %>%
+    count(!!sym(split_var), self_assessed_att) %>%
+    group_by(!!sym(split_var)) %>%
+    mutate(prop = n / sum(n)) %>%
+    ungroup() %>%
+    mutate(
+      group_label = factor(var_labels[as.character(!!sym(split_var))],
+                           levels = rev(unname(var_labels))),
+      att_factor  = factor(self_assessed_att, levels = 1:5)
+    )
+
+  att_pal <- c("1" = "#006FB4", "2" = "#88B4D8", "3" = "#D4D4D4", "4" = "#E8A090", "5" = "#C0392B")
+
+  bar_h  <- 0.35
+  margin <- 1.4
+
+  p <- ggplot(plot_df, aes(x = prop, y = group_label, fill = att_factor)) +
+    geom_col(width = 0.6, position = position_stack(reverse = TRUE)) +
+    scale_x_continuous(labels = scales::percent_format(accuracy = 1), expand = c(0, 0)) +
+    scale_fill_manual(values = att_pal, labels = c("1", "2", "3", "4", "5")) +
+    labs(x = NULL, y = NULL, fill = NULL) +
+    theme_minimal(base_family = "LM Roman") +
+    theme(axis.text  = element_text(size = 12),
+          axis.title = element_text(size = 14),
+          legend.position = "bottom",
+          legend.title    = element_text(size = 12),
+          legend.text     = element_text(size = 11),
+          panel.grid.major.y = element_blank())
+
+  ggsave(file.path(output_path, paste0("self_rep_att_dist_", split_name, ".png")), plot = p,
+         device = "png", width = 6, height = margin + length(var_labels) * bar_h, dpi = 300)
+}
+
+
+plot_self_rep_att_dist_wtd <- function(top_by_ind, df, df_ws, split_var, var_labels, split_name, output_path) {
+  wb_ind <- df_ws %>%
+    distinct(a0010, wb_wgt) %>%
+    filter(!is.na(wb_wgt))
+
+  ind_grp <- df %>%
+    distinct(a0010, !!sym(split_var))
+
+  plot_df <- top_by_ind %>%
+    inner_join(ind_grp, by = "a0010") %>%
+    inner_join(wb_ind, by = "a0010") %>%
+    filter(!is.na(!!sym(split_var)), !is.na(self_assessed_att)) %>%
+    group_by(!!sym(split_var), self_assessed_att) %>%
+    summarise(wt = sum(wb_wgt), .groups = "drop") %>%
+    group_by(!!sym(split_var)) %>%
+    mutate(prop = wt / sum(wt)) %>%
+    ungroup() %>%
+    mutate(
+      group_label = factor(var_labels[as.character(!!sym(split_var))],
+                           levels = rev(unname(var_labels))),
+      att_factor  = factor(self_assessed_att, levels = 1:5)
+    )
+
+  att_pal <- c("1" = "#006FB4", "2" = "#88B4D8", "3" = "#D4D4D4", "4" = "#E8A090", "5" = "#C0392B")
+
+  bar_h  <- 0.35
+  margin <- 1.4
+
+  p <- ggplot(plot_df, aes(x = prop, y = group_label, fill = att_factor)) +
+    geom_col(width = 0.6, position = position_stack(reverse = TRUE)) +
+    scale_x_continuous(labels = scales::percent_format(accuracy = 1), expand = c(0, 0)) +
+    scale_fill_manual(values = att_pal, labels = c("1", "2", "3", "4", "5")) +
+    labs(x = NULL, y = NULL, fill = NULL) +
+    theme_minimal(base_family = "LM Roman") +
+    theme(axis.text  = element_text(size = 12),
+          axis.title = element_text(size = 14),
+          legend.position = "bottom",
+          legend.title    = element_text(size = 12),
+          legend.text     = element_text(size = 11),
+          panel.grid.major.y = element_blank())
+
+  ggsave(file.path(output_path, paste0("self_rep_att_dist_wtd_", split_name, ".png")), plot = p,
+         device = "png", width = 6, height = margin + length(var_labels) * bar_h, dpi = 300)
+}
+
+
+plot_attrition_by_split <- function(df_comb, split_var, var_labels, legend_title, split_name, output_path, ah_ids) {
+  # Solid lines: all individuals (raw sample).
+  # Dashed lines: individuals in the AH estimation sample.
 
   ind_comb <- df_comb %>%
+    filter(!is.na(!!sym(split_var))) %>%
     arrange(a0010, a0030) %>%
     group_by(a0010) %>%
-    summarise(max_tenure = n(), gender_var = first(gender_var), age_var = first(age_var),
-              quint_var = first(quint_var), educ_var = first(educ_var), .groups = "drop")
-  ind_filtered <- ind_comb %>% filter(max_tenure >= min_raw)
+    summarise(max_tenure = n(), grp = first(!!sym(split_var)), .groups = "drop")
+  ind_filtered <- ind_comb %>% filter(a0010 %in% ah_ids)
   max_t <- max(ind_comb$max_tenure)
 
-  make_curves <- function(idata, sv, lmap) {
-    bind_rows(lapply(names(lmap), function(g) {
-      mt <- idata$max_tenure[!is.na(idata[[sv]]) & as.character(idata[[sv]]) == g]
+  make_curves <- function(idata) {
+    bind_rows(lapply(names(var_labels), function(g) {
+      mt <- idata$max_tenure[!is.na(idata$grp) & as.character(idata$grp) == g]
       if (length(mt) == 0) return(NULL)
-      tibble(group = lmap[[g]], tenure = seq_len(max_t),
+      tibble(group = var_labels[[g]], tenure = seq_len(max_t),
              pct = vapply(seq_len(max_t), function(t) mean(mt >= t) * 100, numeric(1)))
     }))
   }
 
-  for (sv in names(split_vars)) {
-    lmap         <- label_maps[[sv]]
-    att_filtered <- make_curves(ind_filtered, sv, lmap)
-    att_comb     <- make_curves(ind_comb,     sv, lmap)
+  att_comb     <- make_curves(ind_comb)
+  att_filtered <- make_curves(ind_filtered)
 
-    p <- ggplot() +
-      geom_line(data = att_comb,     aes(x = tenure, y = pct, color = group),
-                linetype = "solid",  linewidth = 0.8) +
-      geom_line(data = att_filtered, aes(x = tenure, y = pct, color = group),
-                linetype = "dashed", linewidth = 0.6) +
-      scale_x_continuous(limits = c(1, 24), breaks = seq(0, 24, by = 6),
-                         expand = expansion(0)) +
-      scale_y_continuous(limits = c(0, 100), labels = function(x) paste0(x, "%")) +
-      labs(x = "Tenure", y = "Attrition", color = split_vars[[sv]]) +
-      theme_minimal(base_family = "LM Roman") +
-      theme(legend.position = c(0.97, 0.97), legend.justification = c("right", "top"),
-            legend.background = element_rect(fill = "white", colour = NA),
-            axis.text = element_text(size = 11), axis.title = element_text(size = 12))
+  pal        <- c("#006FB4", "#F29527", "#467A39", "#DA2131", "#707070")
+  grp_colors <- setNames(pal[seq_along(var_labels)], unname(var_labels))
 
-    ggsave(filename = file.path(output_path, paste0("attrition_", gsub("_var", "", sv), ".png")),
-           plot = p, device = "png", width = 7, height = 4, dpi = 300)
-  }
+  p <- ggplot() +
+    geom_line(data = att_comb,     aes(x = tenure, y = pct, color = group),
+              linetype = "solid",  linewidth = 0.8) +
+    geom_line(data = att_filtered, aes(x = tenure, y = pct, color = group),
+              linetype = "dashed", linewidth = 0.6) +
+    scale_x_continuous(limits = c(1, 24), breaks = seq(0, 24, by = 6),
+                       expand = expansion(0)) +
+    scale_y_continuous(limits = c(0, 100), labels = function(x) paste0(x, "%")) +
+    scale_color_manual(values = grp_colors) +
+    labs(x = "Tenure", y = "Attrition", color = NULL) +
+    theme_minimal(base_family = "LM Roman") +
+    theme(legend.position = c(0.97, 0.97), legend.justification = c("right", "top"),
+          legend.background = element_rect(fill = "white", colour = NA),
+          axis.text = element_text(size = 11), axis.title = element_text(size = 12))
+
+  ggsave(filename = file.path(output_path, paste0("attrition_", split_name, ".png")),
+         plot = p, device = "png", width = 7, height = 4, dpi = 300)
 }
 
 
@@ -329,6 +444,202 @@ conduct_rev_att <- function(split, split_labels, data = NULL, struct_params = NU
   # Correction: c1_corr = c1_IV · m / (m + σ_ξ²)
   # SE propagates uncertainty from (c1,c2) via 2SLS VCV, from m via HC1
   # cluster-robust sample-covariance variance, and from σ_ξ² via struct_params.
+
+  if (!is.null(struct_params)) {
+
+    gamma_true <- numeric(N)
+    se_true    <- numeric(N)
+
+    for (i in seq_along(split_labels)) {
+      lbl     <- split_labels[i]
+      c1      <- beta[paste0("fit_d_E_tm3_", lbl)]
+      c2      <- beta[paste0("d_infl_tm1_",  lbl)]
+      m_g     <- m_by_lbl[[lbl]]
+      var_m_g <- var_m_by_lbl[[lbl]]
+      sigma_g <- struct_params[[lbl]]$sigma_xi_sq
+      var_s_g <- struct_params[[lbl]]$var_sigma
+
+      if (is.na(m_g) || is.na(sigma_g) || m_g == 0 || (m_g + sigma_g) == 0 || m_g * (m_g + sigma_g) < 0) {
+        gamma_true[i] <- NA_real_; se_true[i] <- NA_real_; next
+      }
+
+      r_g   <- m_g / (m_g + sigma_g)
+      c1_c  <- r_g * c1
+      denom <- c1_c + c2
+
+      gamma_true[i] <- as.numeric(c2 / denom)
+
+      g_c1    <- -r_g * c2 / denom^2
+      g_c2    <-  c1_c    / denom^2
+      g_r     <- -c1 * c2 / denom^2
+      g_m     <-  g_r * sigma_g / (m_g + sigma_g)^2
+      g_sigma <- -g_r * m_g     / (m_g + sigma_g)^2
+
+      grad_iv <- rep(0, 2*N); names(grad_iv) <- names(beta)
+      grad_iv[paste0("fit_d_E_tm3_", lbl)] <- g_c1
+      grad_iv[paste0("d_infl_tm1_",  lbl)] <- g_c2
+      var_iv  <- as.numeric(t(grad_iv) %*% V %*% grad_iv)
+
+      se_true[i] <- as.numeric(sqrt(var_iv + g_m^2 * var_m_g + g_sigma^2 * var_s_g))
+    }
+
+    results[paste0("$\\gamma^*_\\text{",    split_labels, "}$"), "const"] <- gamma_true
+    results[paste0("se_$\\gamma^*_\\text{", split_labels, "}$"), "const"] <- se_true
+
+    H_fun_true <- function(b) {
+      g_t <- sapply(seq_along(split_labels), function(i) {
+        lbl   <- split_labels[i]
+        c1    <- b[paste0("fit_d_E_tm3_", lbl)]
+        c2    <- b[paste0("d_infl_tm1_",  lbl)]
+        m_g   <- m_by_lbl[[lbl]]
+        sig_g <- struct_params[[lbl]]$sigma_xi_sq
+        if (is.na(m_g) || is.na(sig_g) || m_g == 0 || (m_g + sig_g) == 0 || m_g * (m_g + sig_g) < 0) return(NA_real_)
+        r <- m_g / (m_g + sig_g)
+        as.numeric(c2 / (r * c1 + c2))
+      })
+      if (any(is.na(g_t))) return(rep(NA_real_, N - 1L))
+      sapply(2:N, function(i) g_t[i] - g_t[1])
+    }
+    p_val_true <- tryCatch(wald_test(H_fun_true, beta, V), error = function(e) NA_real_)
+    results["p: all $\\gamma^*$ equal", "const"] <- p_val_true
+  }
+
+  return(results)
+}
+
+
+conduct_rev_att_tenure <- function(split, split_labels, data = NULL, struct_params = NULL) {
+  # Identical to conduct_rev_att() except the FD regression includes the control
+  # variable d_log_tenure = log(τ_t) − log(τ_{t-1}), the first difference of
+  # log raw survey tenure.  This imposes f(τ) = α·log(τ) as the functional form
+  # for the level tenure effect (motivated by Gautier et al. 2025), under which
+  # Δ₃f = α·[log(τ_t) − log(τ_{t-3})].  Using raw tenure τ_{t-1} as the lagged
+  # value (one raw obs back rather than three months back) captures the step-size
+  # of each AH observation's advancement in the panel.  No intercept is added:
+  # under the log specification no constant term survives first-differencing.
+  # γ = c2/(c1+c2) is computed from the same two coefficients as the baseline;
+  # the bias correction logic is unchanged.
+
+  N <- length(split_labels)
+
+  rn <- c(
+    paste0("$\\gamma_\\text{",      split_labels, "}$"),
+    paste0("se_$\\gamma_\\text{",   split_labels, "}$"),
+    "p: all $\\gamma$ equal",
+    paste0("$\\gamma^*_\\text{",    split_labels, "}$"),
+    paste0("se_$\\gamma^*_\\text{", split_labels, "}$"),
+    "p: all $\\gamma^*$ equal",
+    paste0("$n_\\text{",            split_labels, "}$"),
+    paste0("$\\text{individuals}_\\text{", split_labels, "}$")
+  )
+  results <- matrix(NA_real_, length(rn), 1L, dimnames = list(rn, "const"))
+
+
+  ##### Helper #####
+
+  wald_test <- function(H_fun, beta, V) {
+    J     <- jacobian(H_fun, beta)
+    if (is.null(dim(J))) J <- matrix(J, nrow = 1L)
+    cov_H <- J %*% V %*% t(J)
+    H_val <- H_fun(beta)
+    W     <- as.numeric(t(H_val) %*% solve(cov_H) %*% H_val)
+    pchisq(W, df = length(H_val), lower.tail = FALSE)
+  }
+
+
+  ##### Per-group IV regressions #####
+
+  df_est <- data %>%
+    filter(!is.na(wb_wgt)) %>%
+    mutate(d_log_tenure = log(tenure) - log(tenure - 1L))
+
+  beta     <- numeric(0)
+  V_list   <- list()
+  m_by_lbl     <- if (!is.null(struct_params)) vector("list", N) else NULL
+  var_m_by_lbl <- if (!is.null(struct_params)) vector("list", N) else NULL
+  if (!is.null(m_by_lbl)) { names(m_by_lbl) <- split_labels; names(var_m_by_lbl) <- split_labels }
+
+  for (i in seq_along(split_labels)) {
+    lbl  <- split_labels[i]
+    df_g <- df_est %>% filter(!!sym(paste0(split, "_var")) == i)
+
+    results[paste0("$n_\\text{",            lbl, "}$"), "const"] <- nrow(df_g)
+    results[paste0("$\\text{individuals}_\\text{", lbl, "}$"), "const"] <- n_distinct(df_g$a0010)
+
+    m_g  <- feols(d_E_t ~ 0 + d_infl_tm1 + d_log_tenure | d_E_tm3 ~ 0 + E_tm6,
+                  data = df_g, weights = ~wb_wgt, cluster = ~a0010,
+                  warn = FALSE, notes = FALSE)
+    c1_g <- coef(m_g)["fit_d_E_tm3"]
+    c2_g <- coef(m_g)["d_infl_tm1"]
+    V_g  <- vcov(m_g)[c("fit_d_E_tm3", "d_infl_tm1"),
+                      c("fit_d_E_tm3", "d_infl_tm1")]
+
+    nm_g          <- c(paste0("fit_d_E_tm3_", lbl), paste0("d_infl_tm1_", lbl))
+    beta_g        <- c(c1_g, c2_g); names(beta_g) <- nm_g
+    beta          <- c(beta, beta_g)
+    dimnames(V_g) <- list(nm_g, nm_g)
+    V_list[[lbl]] <- V_g
+
+    if (!is.null(struct_params)) {
+      wt      <- df_g$wb_wgt
+      W_g     <- sum(wt, na.rm = TRUE)
+      mE      <- weighted.mean(df_g$E_tm6,   w = wt, na.rm = TRUE)
+      mdE     <- weighted.mean(df_g$d_E_tm3, w = wt, na.rm = TRUE)
+      m_g_val <- sum(wt * (df_g$E_tm6 - mE) * (df_g$d_E_tm3 - mdE), na.rm = TRUE) / W_g
+
+      ind_S   <- df_g %>%
+        mutate(h = (E_tm6 - mE) * (d_E_tm3 - mdE)) %>%
+        group_by(a0010) %>%
+        summarise(wb_wgt = first(wb_wgt), T_i = n(), S_i = sum(h, na.rm = TRUE),
+                  .groups = "drop")
+      n_ind   <- nrow(ind_S)
+      var_m_g_val <- (n_ind / (n_ind - 1)) *
+        sum(ind_S$wb_wgt^2 * (ind_S$S_i - m_g_val * ind_S$T_i)^2, na.rm = TRUE) / W_g^2
+
+      m_by_lbl[[lbl]]     <- m_g_val
+      var_m_by_lbl[[lbl]] <- var_m_g_val
+    }
+  }
+
+  V <- matrix(0, 2*N, 2*N, dimnames = list(names(beta), names(beta)))
+  for (i in seq_along(split_labels)) {
+    pos <- (2*i - 1):(2*i); V[pos, pos] <- V_list[[split_labels[i]]]
+  }
+
+
+  ##### Attention estimates #####
+
+  attn    <- numeric(N)
+  se_attn <- numeric(N)
+
+  for (i in seq_along(split_labels)) {
+    lbl <- split_labels[i]
+    c1  <- beta[paste0("fit_d_E_tm3_", lbl)]
+    c2  <- beta[paste0("d_infl_tm1_",  lbl)]
+    attn[i] <- as.numeric(c2 / (c1 + c2))
+
+    grad <- rep(0, 2*N); names(grad) <- names(beta)
+    grad[paste0("fit_d_E_tm3_", lbl)] <- -c2 / (c1 + c2)^2
+    grad[paste0("d_infl_tm1_",  lbl)] <-  c1 / (c1 + c2)^2
+    se_attn[i] <- as.numeric(sqrt(t(grad) %*% V %*% grad))
+  }
+
+  results[paste0("$\\gamma_\\text{",    split_labels, "}$"), "const"] <- attn
+  results[paste0("se_$\\gamma_\\text{", split_labels, "}$"), "const"] <- se_attn
+
+  H_fun <- function(b) {
+    g <- sapply(seq_along(split_labels), function(i) {
+      c2 <- b[paste0("d_infl_tm1_",  split_labels[i])]
+      c1 <- b[paste0("fit_d_E_tm3_", split_labels[i])]
+      as.numeric(c2 / (c1 + c2))
+    })
+    sapply(2:N, function(i) g[i] - g[1])
+  }
+  p_val <- wald_test(H_fun, beta, V)
+  results["p: all $\\gamma$ equal", "const"] <- p_val
+
+
+  ##### Bias correction #####
 
   if (!is.null(struct_params)) {
 
@@ -773,17 +1084,18 @@ conduct_rev_att_fe_comp_cfe <- function(split, split_labels, data = NULL, struct
 }
 
 
-conduct_self_rep_att <- function(split, split_labels, data = NULL) {
+conduct_self_rep_att <- function(split, split_labels, data = NULL, top_by_ind = NULL) {
 
   N         <- length(split_labels)
   ref_label <- split_labels[1]
   non_ref   <- split_labels[-1]
 
-  df_ord <- data %>%
-    filter(a0030 %in% c(44L, 56L, 68L), !is.na(self_assessed_att), !is.na(wb_wgt)) %>%
-    group_by(a0010) %>%
-    slice_min(a0030, n = 1, with_ties = FALSE) %>%
-    ungroup()
+  ind_data <- data %>%
+    filter(!is.na(wb_wgt)) %>%
+    distinct(a0010, wb_wgt, !!sym(paste0(split, "_var")))
+
+  df_ord <- ind_data %>%
+    inner_join(top_by_ind, by = "a0010")
 
   df_ord$att_factor <- factor(df_ord$self_assessed_att, levels = 1:5, ordered = TRUE)
   df_ord$grp <- factor(df_ord[[paste0(split, "_var")]], levels = seq_len(N),

@@ -16,9 +16,9 @@ For the next two subsections it is useful to rearrange our initial model (\ref{e
     \pi_{i,t+2|t}=\alpha_i+\underbrace{\big(\rho (1-\gamma)\big)}_{:=c_1} \pi_{i,t-1|t-3}+ \underbrace{\rho\gamma}_{:=c_2} \pi_{i,t-1} + u_{i,t},
 \end{equation}
 where I used the defintion of the forecast error, $FE_{i,t-3}:=\pi_{i,t-1}-\pi_{i,t-1|t-3}$. Note that $\pi_{i,t-1}$ does not depend on any $u_{i,t\pm s}=\rho_\pi \gamma \varepsilon_{i,t\pm s}$ and is therefore exogenous. Attention $\gamma$ is then given by
-\begin{equation}
+\begin{equation*}
     \gamma=\frac{c_2}{c_1+c_2}.
-\end{equation}
+\end{equation*}
 
 The goal is to show what happens if one estimates the expectations model with a common intercept $\alpha$ instead of the necessary $\alpha_i$ which normally takes care of biased inflation expectations. By adding $\pm \alpha$ to equation (\ref{eq:dynamic_isolated}) one gets
 \begin{equation}
@@ -41,16 +41,16 @@ In total, the two imply for pooled attention estimates $\hat \gamma^{pooled}$
 \begin{equation}\label{eq:pooled_bias}
     \plim(\hat \gamma^{pooled}) - \gamma = -\frac{\gamma B_1 + (1-\gamma)B_2}{\rho + (B_1-B_2)}<0,
 \end{equation}
-where signs follow from $B_1,B_2>0$ and $B_1-B_2>0$, the latter of which I show in Appendix \ref{sec:missspec_derivations}.
+where signs follow from $B_1,B_2>0$ and $B_1-B_2>0$ (for the proof see Appendix \ref{sec:missspec_derivations}).
 
-The bias increases in the cross-sectional variance of persistent individual inflation biases $\sigma_\alpha^2$. In Section \ref{sec:results_revealed_attention} I will show that the size of the bias is significant with pooled attention estimates being only half of their within-individual counterparts. 
+Furthermore, in Appendix \ref{sec:missspec_derivations} I show that the bias in $\hat\gamma^{pooled}$ increases in the cross-sectional variance of persistent individual inflation biases $\sigma_\alpha^2$. This mathematically derived result is validated by the comparison of pooled and within estimates in Section \ref{sec:results_revealed_attention}. The size of the downward bias is significant with pooled attention estimates being only half of their within-individual counterparts.
 
-Note that the common level of bias among members of a split does not affect the estimate, but only the dispersion around it. If for example women have on average higher inflation expectations than men but their biases exhibit in absolute similar dispersion around the respective average bias, both estimates are biased to similar extents. However, in reality determining which part of the estimated difference is determined by bias-dispersion in which by structural attention differences is hard, thereby making the pooled estimates unreliable for cross-group comparisons.
+Note that the \emph{common level} of bias among members of a group does not affect the estimate, but only the dispersion around it. If for example women have on average higher inflation expectations than men but their biases exhibit in absolute similar dispersion around the respective average bias, both estimates are biased to similar extents. However, in reality determining which part of the estimated difference is determined by bias-dispersion in which by structural attention differences is hard, thereby making the pooled estimates unreliable for cross-group comparisons.
 
 
 
 \subsection{Individual Fixed Effects Models}
-In this section I outline how the individual-fixed effect models are estimted via the Anderson-Hsiao estimator \parencite{anderson_formulation_1982} and how I deal with measurement error induced biases.
+In this section I outline how the individual-fixed effect models are estimted via the \textcite{anderson_formulation_1982} estimator and how I deal with measurement error induced bias.
 
 \textbf{Nickell-Bias} \quad By the very nature of the dynamic model, estimating it with individual fixed effects leads to Nickell-Bias \parencite{nickell_biases_1981}. To see the issue, consider first-differencing the equation (\ref{eq:dynamic_isolated})\footnote{Because the model is inherently a quarterly model (and only estimated with monthly observations), first-differencing implies substracting last quarters corresponding values.}
 \begin{align}\label{eq:FD_structural}
@@ -59,9 +59,9 @@ In this section I outline how the individual-fixed effect models are estimted vi
 \end{align}
 Since $\pi_{i,t-1|t-3}$ depends linearly on $u_{i,t-3}$, estimating the FD equation by OLS would yield biased estimates. The same problem arises if one tries to use OLS on demeaned variables.
 
-The Anderson-Hsiao (AH) estimator \parencite{anderson_formulation_1982} eliminiates the Nickell-Bias by using a level-lag of the dynamic regressor as instrument for the first difference. In this specific case, that means using $\pi_{i,t-4|t-6}$ as an instrument for $\Delta_3 \pi_{i,t-1|t-3}=\pi_{i,t-1|t-3} - \pi_{i,t-4|t-6}$.\footnote{Generally, it is also possible to include $\pi_{i,t-7|t-9}$ as an (additional) instrument. However, its inclusion was rejected by the Sargan-Hansen test and it would lead to many obsevations being dropped due to higher lag requirements.} Relevance is confirmed empirically and exclusion is given by sequential exogeneity (so $\pi_{i,t-4|t-6}$ being mean independent of $u_{i,t}$ and $u_{i,t-3}$). One can therefore isolate exogenous variation in $\Delta_3 \pi_{i,t-1|t-3}$ that is no longer corralted with $u_{i,t-3}$, thus giving one an unbiased estimator. Appendix \ref{sec:nickell_check} documents that attention estimates are stable across bins of individual panel depth, suggesting that the AH estimator handels Nickell-Bias well.
+The \textcite{anderson_formulation_1982} estimator eliminiates the Nickell-Bias by using a level-lag of the dynamic regressor as instrument for the first difference. In this specific case, that means using $\pi_{i,t-4|t-6}$ as an instrument for $\Delta_3 \pi_{i,t-1|t-3}=\pi_{i,t-1|t-3} - \pi_{i,t-4|t-6}$.\footnote{Generally, it is also possible to include $\pi_{i,t-7|t-9}$ as an (additional) instrument. However, its inclusion was rejected by the Sargan-Hansen test and it would lead to many obsevations being dropped due to higher lag requirements.} Relevance is confirmed empirically and exclusion is given by sequential exogeneity (so $\pi_{i,t-4|t-6}$ being mean independent of $u_{i,t}$ and $u_{i,t-3}$). One can therefore isolate exogenous variation in $\Delta_3 \pi_{i,t-1|t-3}$ that is no longer corralted with $u_{i,t-3}$, thus giving one an unbiased estimator. Figure \ref{fig:att_by_compl_obs_group} in Appendix \ref{sec:useable_obs} documents that attention estimates are stable across bins of individual panel depth, suggesting that the estimator handels Nickell-Bias well.
 
-Using the AH estimator is motivated by the scale of the CES panel. The more efficient estimators of \textcite{arellano_tests_1991} and \textcite{blundell_initial_nodate} construct a block-diagonal instrument matrix of dimension $N\cdot T(T-1)/2$ which is computationally infeasible with 45,000 individuals. The split-panel jackknife of \textcite{dhaene_split-panel_2015} is also ruled out as its bias correction rests on homogeneity between the full panel and its two halfs which is clearly not given over the period 2020-2026.
+Using the AH estimator is motivated by the scale of the CES panel. The more efficient estimators of \textcite{arellano_tests_1991} and \textcite{blundell_initial_1998} construct a block-diagonal instrument matrix of dimension $N\cdot T(T-1)/2$ which is computationally infeasible with 45,000 individuals. The split-panel jackknife of \textcite{dhaene_split-panel_2015} is also ruled out as its bias correction rests on homogeneity between the full panel and its two halfs which is clearly not given over the period 2020-2026.
 
 
 
@@ -72,22 +72,27 @@ Using the AH estimator is motivated by the scale of the CES panel. The more effi
 \end{equation}
 where $\xi_{i,t}$ is $i$'s iid. measurement error. It captures that not only the information households \emph{receive} but also the survey answers they \emph{give} are prone to noise. $\xi_{i,t}$ is mean-zero with group-specific variance $\sigma_{\xi, g}^2$. Moreover, it is independent of true expectation $\pi_{i,t+2|t}^*$ and of the structural error term $u_{i,t}$. Note, that I assume $\pi_{i,t-1}$ to be measured without error as it is the official inflation rate published by statistical agencies.
 
-If we now replace $\pi_{i,t+2|t}^*= \tilde\pi_{i,t+2|t}-\xi_{i,t}$ in the "true"-expecations FD model (\ref{eq:FD_structural}) we get
+If we now replace $\pi_{i,t+2|t}^*= \tilde\pi_{i,t+2|t}-\xi_{i,t}$ in the "true-expecations" FD model (\ref{eq:FD_structural}) we get
 \begin{equation*}
     \Delta_3 \tilde \pi_{i,t+2|t}= c_1 \; \Delta_3 \tilde \pi_{i,t-1|t-3} + c_2 \; \Delta_3 \pi_{i,t-1} + \underbrace{\Delta_3 u_{i,t} + (\xi_{i,t}- \xi_{i,t-3}) - c_1\; (\xi_{i,t-3}- \xi_{t-6})}_{\eta_{i,t}}.
 \end{equation*}
-Since, $\Cov(\Delta_3 \tilde \pi_{i,t-1|t-3}, \eta_{i,t})=-(1+2c_1)\sigma_{\xi,g}^2 <0$, OLS on the FD equation would yield a downward biased $\hat c_1$ and therefore an inlfated $\hat\gamma=\hat c_2/(\hat c_1 + \hat c_2)$. But since the estimation is based on the AH-estimator, assessment is not as straight forward.
+Since, $\Cov(\Delta_3 \tilde \pi_{i,t-1|t-3}, \eta_{i,t})=-(1+2c_1)\sigma_{\xi,g}^2 <0$, OLS on the FD equation would yield an attenuated $\hat c_1$ and therefore an inlfated $\hat\gamma=\hat c_2/(\hat c_1 + \hat c_2)$. But because the estimation is based on the AH-estimator, assessing the direction of the bias is not as straight forward.
 
-In the just-identified, one regressor/ one instrument case the AH-estimator's bias is given by
+Derivations are outlined in full detail in Appendix \ref{sec:ME_derivations}. In the just-identified case the AH-estimator's bias is given by
 \begin{equation*}
     \plim(\hat c_1^{AH})-c_1 = \frac{\Cov(\tilde \pi_{i,t-4|t-6}, \eta_{i,t})}{\Cov(\tilde \pi_{i,t-4|t-6}, \Delta_3 \tilde \pi_{i,t-1|t-3})}.
 \end{equation*}
-So the initial attenuation problem described above ($\Cov(\Delta_3 \pi_{i,t-1|t-3}, \eta_{i,t})\ne 0$) is completely resolved by the AH-estimator. However, there is another new problem instead. Because $\xi_{i,t-6}$ is part of both $\tilde \pi_{i,t-4|t-6}$ and $\eta_{i,t}$, the exclusion restriction does not hold for the model of observables ($\Cov(\tilde \pi_{i,t-4|t-6}, \eta_{i,t})=c_1\sigma_\xi^2>0$) thus giving us afterall biased estimates. Specifically, let me define the group-specific $m_g:= \Cov(\tilde \pi_{i,t-4|t-6}, \Delta_3\tilde \pi_{i,t-1|t-3})=\Cov(\pi_{i,t-4|t-6}^*, \Delta_3\pi_{i,t-1|t-3}^*)-\sigma_{\xi,g}^2<0$, where I show in Appendix \ref{sec:ME_derivations} that $\Cov(\pi_{i,t-4|t-6}^*, \Delta_3\pi_{i,t-1|t-3}^*)<0$. If follows that $\hat c_1^{AH}$ is downward biased:
+Two things to unpack: 1. The previous attenuation problem is completely resolved by the AH-estimator (as $\Cov(\Delta_3 \tilde \pi_{i,t-1|t-3}, \eta_{i,t})$ doesn't show up anywhere). However, 2. there is another new problem instead originating from the instrument. Because $\xi_{i,t-6}$ is part of both $\tilde \pi_{i,t-4|t-6}$ and $\eta_{i,t}$, the exclusion restriction does not hold anymore ($\Cov(\tilde \pi_{i,t-4|t-6}, \eta_{i,t})=c_1\sigma_\xi^2>0$) thus giving us afterall biased estimates. Specifically, if one defines
+\begin{align*}
+    m_g:=& \Cov(\tilde \pi_{i,t-4|t-6}, \Delta_3\tilde \pi_{i,t-1|t-3})\\
+    =&\Cov(\pi_{i,t-4|t-6}^*, \Delta_3\pi_{i,t-1|t-3}^*)-\sigma_{\xi,g}^2 <0,
+\end{align*}
+it follows that the probability limit of $\hat c_1^{AH}$ is
 \begin{equation}\label{eq:ME_bias}
-    \plim(\hat c_1^{AH})=c_1+ \frac{c_1 \sigma_\xi^2}{m_g}=c_1 \cdot \frac{m_g +\sigma_{\xi,g}^2}{m_g}= c_1 \cdot \frac{\Cov(\pi_{i,t-4|t-6}^*, \Delta_3\pi_{i,t-1|t-3}^*)}{\Cov(\pi_{i,t-4|t-6}^*, \Delta_3\pi_{i,t-1|t-3}^*)-\sigma_{\xi,g}^2}<c_1.
+    \plim(\hat c_1^{AH})=c_1+ \frac{c_1 \sigma_\xi^2}{m_g}=c_1 \cdot \frac{m_g +\sigma_{\xi,g}^2}{m_g}<c_1.
 \end{equation}
 
-Taking stock: Measurement error leads to downward biased $\hat c_1^{AH}$ and therefore to upward biased attention estimates $\hat\gamma$. Importantly, the actual degree of bias is group specific such that estimated cross-group differences do not only capture actual attention differences but also differences in $\sigma_{\xi,g}^2$ and $m_g$.
+Taking stock: Measurement error leads to downward biased $\hat c_1^{AH}$ and therefore to upward biased attention estimates $\hat\gamma$. Importantly, the actual degree of bias is group-specific such that estimated cross-group differences do not only capture attention differences but also differences in $\sigma_{\xi,g}^2$ and $m_g$.
 
 From equation (\ref{eq:ME_bias}) a bias corrected estimator $\hat c^*$ can be derived if (i) $\hat c_1^{AH}\approx \plim(\hat c_1^{AH})$ and (ii) if one can identify $\sigma_{\xi,g}^2$ by other means. Since $m_g$ is a covariance of observable regressors, it can be estimated without further assumptions. The bias corrected estimator for $c_1$ is then
 \begin{equation}\label{eq:bias_corrected_estimator}
@@ -98,7 +103,7 @@ Given that the estimation sample has more than 600,000 observations, assumption 
 \begin{equation}
     \hat\sigma_{\xi,i}^2 = \sum_{k} \tilde p_{k,i} \cdot \frac{k^2}{12},
 \end{equation}
-where $\tilde p_{k,i}$ denotes the corrected propensity to round to the nearest multiple of $k$ which accounts for doubles. A more detailed description of the computation is given in Appendix \ref{sec:cor_rounding_prop}. Using the within-bin-weights derived in \ref{sec:within_bin_weights}, the individual variances are then aggregated to his or her group's average variance. Group-specific corrected rounding propensities, $\hat\sigma_{\xi,g}^2$ and $\hat m_g$ are displayed in Table \ref{tab:descriptive_stats_for_estimation}.
+where $\tilde p_{k,i}$ denotes the corrected propensity to round to the nearest multiple of $k$ which accounts for doubles. A more detailed description of the computation is given in Appendix \ref{sec:cor_rounding_prop}. Using the within-bin-weights derived in \ref{sec:within_bin_weights}, the individual variances are then aggregated to his or her group's average variance. Group-specific raw and corrected rounding propensities as well as $\hat\sigma_{\xi,g}^2$ and $\hat m_g$ are displayed in Table \ref{tab:descriptive_stats_for_estimation}.
 
 \afterpage{%
 \clearpage
@@ -108,4 +113,4 @@ where $\tilde p_{k,i}$ denotes the corrected propensity to round to the nearest 
 \clearpage
 }
 
-Women round more to multiples of 5, 10 or 20 than men. The same is true for lower vs. higher income households. However, these differences are relatively small resulting in comparable measurement error variances $\sigma_\xi^2$. XXXX add description for $\hat m_g$.
+Women round more to multiples of 5, 10 or 20 than men. The same is true for lower vs. higher income households. Differences along the age or education dimension are less pronounced. $\hat m_g$ is XXXX.
