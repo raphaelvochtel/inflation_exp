@@ -225,31 +225,7 @@ You can provide a number up to one decimal place.
 
 \subsection{Derivations for Bias due to Misspecification}\label{sec:missspec_derivations}
 
-\subsection{Derivations for Bias due to Measurement Error}\label{sec:ME_derivations}
-
 \subsection{Derivation for Bias with 5-year-ahead inflation expectations as anchor}\label{sec:5y_bias_derivation}
-
-
-\subsection{Corrected Rounding Propensities}\label{sec:cor_rounding_prop}
-The intuition for the computation is that one substracts the rounding-share that is already accounted for by another, bigger $k$. Also, if one substracts a set twice one has to add one back. Formally:
-\begin{align}
-\tilde p_{20}   &= p_{20}
-&\quad &\text{for } (-40, -20, 20, 40, 60) \nonumber\\
-\tilde p_{10}   &= p_{10} - p_{20}
-&\quad &\text{for } (-30, -10, 10, 30, 50) \nonumber\\
-\tilde p_{5}    &= p_{5} - p_{10}
-&\quad &\text{for } (\dots, 5, 15, 25, 35, \dots) \nonumber\\
-\tilde p_{2.5}  &= p_{2.5} - p_{5}
-&\quad &\text{for } (\dots, 2.5, 7.5, 12.5, \dots) \nonumber\\
-\tilde p_{2}    &= p_{2} - p_{10}
-&\quad &\text{for } (\dots, 2, 4, 6, 8, 12, \dots) \nonumber\\
-\tilde p_{1}    &= p_{1} - p_{2} - p_{5} + p_{10}
-&\quad &\text{for } (\dots, 1, 3, 7, 9, 11, \dots) \nonumber\\
-\tilde p_{0.5}  &= p_{0.5} - p_{1} - p_{2.5} + p_{5}
-&\quad &\text{for } (\dots, 0.5, 1.5, 3.5, 4.5, \dots) \nonumber
-\end{align}
-
-An implicit assumption is that a respondent which rounded to e.g. multiples of 20\% did so conciously and not just that he actually wanted to round to the nearest multiple of 5\% which then coincided with a multiple of 20\%. While this can in principle lead to overestimation of the rounding induced measurement error, the problem is limited as there are at least 15 observations per respondent implying that the probability of many answers falling on multiples of a larger denominators by chance is low.
 
 
 % \clearpage
@@ -258,9 +234,6 @@ An implicit assumption is that a respondent which rounded to e.g. multiples of 2
 
 \clearpage
 \section{Robustness Checks}\label{sec:robustness_checks}
-\input{../output/att_9lag_robustness.tex}
-
-\clearpage
 \input{../output/revealed_attention_tenure.tex}
 
 \clearpage

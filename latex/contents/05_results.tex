@@ -2,11 +2,9 @@
 \subsection{Revealed Inflation Attention}\label{sec:results_revealed_attention}
 Baseline and bias-corrected $\hat\gamma$s are reported in Table \ref{tab:revealed_attention}. Besides the estimates themselves, the table also includes for each split the p-values of a (combined) test on equality. Formally, the null is $\gamma^{g_1}=\gamma^{g_2}=...= \gamma^{g_G}$. All reported SEs and p-values are robust to heteroeskedasticity and serial-correlation within individuals. Reported uncertainty in $\hat c_1^*$ accounts for the uncertainty in each of its components ($\hat c_1^{AH}, \hat m_g, \hat \sigma_{\xi,g}^2$). Remember that estimates can be interpreted as ceteris paribus, meaning that one compares respondents that only differ with respect to that split.
 
-\afterpage{%
 \clearpage
-  \input{../output/revealed_attention.tex}
+\input{../output/revealed_attention.tex}
 \clearpage
-}
 
 The bias corrected population inflation attention estimate is 0.255. Generally, one sees across all demographic groups that the bias-correction shifts the estimate by around 2bp down. Due to size and homogeneity across groups one has to admit that the measurement error bias correction is only of 2nd order of relevance. SEs are relatively high in both specifications, which can (at least partly) be attributed to the larger asymptotic variance of the AH estimator (compared to \citeauthor{arellano_tests_1991} or \citeauthor{blundell_initial_1998}). 
 
@@ -21,11 +19,9 @@ As I put somewhat of an emphasize on relying on within-individual variation and 
 Model (ii) is estimated by the baseline model (\ref{eq:baseline_model_actual_estimation}) with the only difference that the intercept is shared by all members of the group. Model (iii) is estimated by the baseline model (\ref{eq:baseline_model_actual_estimation}).
 } All models are estimated on the same sample that was already used for Table \ref{tab:revealed_attention}. The third column reports the non bias-corrected attention estimate from Table \ref{tab:revealed_attention} to insure comparability as pooled and group-FE estimates are also not corrected for measurement error.
 
-\afterpage{%
 \clearpage
-  \input{../output/fe_comparison.tex}
+\input{../output/fe_comparison.tex}
 \clearpage
-}
 
 The first thing one should directly see is the relatively big gap between columns (i)/ (ii) and (iii). Whereas the non-corrected within-individual estimates are located around 0.25, the other two specifications are around 0.15. Making the same back-of-the-envelope calculation as above, a 10bp difference in $\gamma$ would lead to 14 vs. 8 periods to get from 2\% to 2.9\% posterior inflation expectations.\footnote{Specifically, the assumed setup is that two agents exhibit either $\gamma=0.15$ or $\gamma=0.25$. Both expected initially 2\% inflation and then receive repeatedly signals of 3\% inflation.} So choosing the "wrong model" to recover inflation attention $\gamma$ might result in considerable policy misjudgements. 
 
@@ -41,10 +37,8 @@ So far I showed how \emph{revealed} attention, measured by repeated inflation ex
 
 Table \ref{tab:self_reported_attention} summarizes the estimation results for the logit-model. Remember that respondents have to answer from a scale from 1 ("almost no attention") to 5 ("a great deal of attention") on how attentive they currently are to price changes.\footnote{See again Appendix \ref{sec:yearly_topical_module} for the full survey wording.} $\beta$ measures the marginal effect of being a member of group $g_i$ (relative to the omitted group) on the latent self-reported attention variable $A_i^*$. $\Delta P(Y=y)$ is the difference in mass on a given interval of $A_i^*$'s distribution relative to the omitted group. The estimation is conducted with the same respondents as the revealed attention exercise and uses the same within-bin weights. The raw-unweighted and weighted distributions for each group are visualized in Figure \ref{fig:self_reported_by_split} and \ref{fig:self_reported_by_split_wgt} in Appendix \ref{sec:useable_obs}.
 
-\afterpage{%
 \clearpage
-  \input{../output/self_reported_attention.tex}
+\input{../output/self_reported_attention.tex}
 \clearpage
-}
 
 Starting again at the top with the gender-split. Though women are to some extent more attentive to inflation than men, they report significantly lower attention when asked about it. Specifically, their $A_i^*$-distribution has less mass on the top two intervals but more on the bottom three. Self reported attention across different age-groups is only to some part in line with revealed attention as respondents above 50 see themselves as the most attentive even though their reveald attention was lower compared to those middle-aged. Across income quintiles there is no signficant trend in self-assesed attention. Lastly, higher educated respondents state higher attention and have up to 5\% more mass on the upper two intervals even though they are somewhat less attentive than those with secondary education.

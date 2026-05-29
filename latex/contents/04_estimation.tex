@@ -50,9 +50,7 @@ Note that the \emph{common level} of bias among members of a group does not affe
 
 
 \subsection{Individual Fixed Effects Models}
-In this section I outline how the individual-fixed effect models are estimted via the \textcite{anderson_formulation_1982} estimator and how I deal with measurement error induced bias.
-
-\textbf{Nickell-Bias} \quad By the very nature of the dynamic model, estimating it with individual fixed effects leads to Nickell-Bias \parencite{nickell_biases_1981}. To see the issue, consider first-differencing the equation (\ref{eq:dynamic_isolated})\footnote{Because the model is inherently a quarterly model (and only estimated with monthly observations), first-differencing implies substracting last quarters corresponding values.}
+By the very nature of the dynamic model, estimating it with individual fixed effects leads to Nickell-Bias \parencite{nickell_biases_1981}. To see the issue, consider first-differencing the equation (\ref{eq:dynamic_isolated})\footnote{Because the model is inherently a quarterly model (and only estimated with monthly observations), first-differencing implies substracting last quarters corresponding values.}
 \begin{align}\label{eq:FD_structural}
     \pi_{i,t+2|t} - \pi_{i,t-1|t-3} &= c_1 (\pi_{i,t-1|t-3} - \pi_{i,t-4|t-6})+ c_2 (\pi_{i,t-1}-\pi_{i,t-4}) + (u_{i,t}-u_{i,t-3})\nonumber\\
     \Delta_3 \pi_{i,t+2|t} &= c_1\; \Delta_3 \pi_{i,t-1|t-3} + c_2\; \Delta_3 \pi_{t-1} + \Delta_3 u_{i,t}
@@ -66,7 +64,8 @@ Using the AH estimator is motivated by the scale of the CES panel. The more effi
 
 
 
-\textbf{Measurement Error in Survey Answers} \quad Because this analysis draws on micro survey data that is prone to rounding, lack of attention or understanding, in reality one is stuck with the model of observables that leads to biased estimates all on its own. Formally, observable expectations $\tilde \pi_{i,t+2|t}$ are related to true expectations $\pi_{i,t+2|t}^*$ via
+\subsection{Measurement Error}
+Because this analysis draws on micro survey data that is prone to rounding, lack of attention or understanding, in reality one is stuck with the model of observables that leads to biased estimates all on its own. Formally, observable expectations $\tilde \pi_{i,t+2|t}$ are related to true expectations $\pi_{i,t+2|t}^*$ via
 \begin{equation}
     \tilde \pi_{i,t+2|t} = \pi_{i,t+2|t}^* + \xi_{i,t},
 \end{equation}
@@ -104,13 +103,5 @@ Given that the estimation sample has more than 600,000 observations, assumption 
     \hat\sigma_{\xi,i}^2 = \sum_{k} \tilde p_{k,i} \cdot \frac{k^2}{12},
 \end{equation}
 where $\tilde p_{k,i}$ denotes the corrected propensity to round to the nearest multiple of $k$ which accounts for doubles. A more detailed description of the computation is given in Appendix \ref{sec:cor_rounding_prop}. Using the within-bin-weights derived in \ref{sec:within_bin_weights}, the individual variances are then aggregated to his or her group's average variance. Group-specific raw and corrected rounding propensities as well as $\hat\sigma_{\xi,g}^2$ and $\hat m_g$ are displayed in Table \ref{tab:descriptive_stats_for_estimation}.
-
-\afterpage{%
-\clearpage
-  \begin{landscape}
-    \input{../output/descriptive_stat_for_estimation.tex}
-  \end{landscape}
-\clearpage
-}
 
 Women round more to multiples of 5, 10 or 20 than men. The same is true for lower vs. higher income households. Differences along the age or education dimension are less pronounced. $\hat m_g$ is XXXX.

@@ -4,39 +4,39 @@
 \centering
 \begin{adjustbox}{center}
 \begin{threeparttable}
-\begin{tabular}[t]{>{\raggedright\arraybackslash}p{3cm}c>{\centering\arraybackslash}p{1.3cm}c>{\centering\arraybackslash}p{1.3cm}cc}
+\begin{tabular}[t]{>{\raggedright\arraybackslash}p{3cm}ccccccc}
 \toprule
-\multicolumn{1}{c}{ } & \multicolumn{2}{c}{baseline} & \multicolumn{2}{c}{bias-corrected} & \multicolumn{2}{c}{ } \\
-\cmidrule(l{3pt}r{3pt}){2-3} \cmidrule(l{3pt}r{3pt}){4-5}
-  & $\gamma$ & p: all equal & $\gamma^*$ & p: all equal & $n$ & ind.\\
+\multicolumn{1}{c}{ } & \multicolumn{5}{c}{AH IV ($E_{t-9}$ instrument)} & \multicolumn{2}{c}{ } \\
+\cmidrule(l{3pt}r{3pt}){2-6}
+  & $c_1$ & $c_2$ & $\hat{\gamma}$ & p: all equal & FS $F$ & $n$ & ind.\\
 \midrule
 \addlinespace[0.4em]
-\multicolumn{7}{l}{\textbf{Population}}\\
-\hspace{1em}combined & \makecell{0.273*** \\ (0.014)} &  & \makecell{0.255*** \\ (0.013)} &  & 618,062 & 45,308\\
+\multicolumn{8}{l}{\textbf{Population}}\\
+\hspace{1em}combined & \makecell{0.573 \\ (0.042)} & \makecell{0.040 \\ (0.003)} & \makecell{0.065*** \\ (0.007)} &  & 1,809 & 478,764 & 44,013\\
 \addlinespace[0.4em]
-\multicolumn{7}{l}{\textbf{Gender}}\\
-\hspace{1em}male & \makecell{0.268*** \\ (0.019)} & 0.288 & \makecell{0.248*** \\ (0.018)} & 0.258 & 324,323 & 23,601\\
-\hspace{1em}female & \makecell{0.298*** \\ (0.020)} &  & \makecell{0.278*** \\ (0.019)} &  & 293,739 & 21,707\\
+\multicolumn{8}{l}{\textbf{Gender}}\\
+\hspace{1em}male & \makecell{0.614 \\ (0.067)} & \makecell{0.038 \\ (0.005)} & \makecell{0.059*** \\ (0.009)} & 0.103 & 870 & 251,863 & 22,977\\
+\hspace{1em}female & \makecell{0.514 \\ (0.057)} & \makecell{0.047 \\ (0.005)} & \makecell{0.084*** \\ (0.012)} &  & 876 & 226,901 & 21,036\\
 \addlinespace[0.4em]
-\multicolumn{7}{l}{\textbf{Age}}\\
-\hspace{1em}18-34 & \makecell{0.223*** \\ (0.035)} & 0.282 & \makecell{0.211*** \\ (0.033)} & 0.358 & 117,135 & 8,857\\
-\hspace{1em}35-49 & \makecell{0.287*** \\ (0.021)} &  & \makecell{0.266*** \\ (0.020)} &  & 278,568 & 20,102\\
-\hspace{1em}50+ & \makecell{0.273*** \\ (0.022)} &  & \makecell{0.251*** \\ (0.021)} &  & 222,359 & 16,349\\
+\multicolumn{8}{l}{\textbf{Age}}\\
+\hspace{1em}18-34 & \makecell{0.789 \\ (0.134)} & \makecell{0.031 \\ (0.009)} & \makecell{0.038*** \\ (0.012)} & 0.053 & 330 & 89,805 & 8,594\\
+\hspace{1em}35-49 & \makecell{0.492 \\ (0.059)} & \makecell{0.042 \\ (0.005)} & \makecell{0.078*** \\ (0.013)} &  & 872 & 216,613 & 19,556\\
+\hspace{1em}50+ & \makecell{0.592 \\ (0.073)} & \makecell{0.043 \\ (0.006)} & \makecell{0.068*** \\ (0.012)} &  & 569 & 172,346 & 15,863\\
 \addlinespace[0.4em]
-\multicolumn{7}{l}{\textbf{Income}}\\
-\hspace{1em}Q1 & \makecell{0.267*** \\ (0.035)} & 0.988 & \makecell{0.250*** \\ (0.033)} & 0.991 & 118,040 & 8,750\\
-\hspace{1em}Q2 & \makecell{0.258*** \\ (0.036)} &  & \makecell{0.240*** \\ (0.034)} &  & 120,940 & 8,937\\
-\hspace{1em}Q3 & \makecell{0.279*** \\ (0.033)} &  & \makecell{0.258*** \\ (0.032)} &  & 123,756 & 8,995\\
-\hspace{1em}Q4 & \makecell{0.260*** \\ (0.031)} &  & \makecell{0.240*** \\ (0.030)} &  & 127,082 & 9,254\\
-\hspace{1em}Q5 & \makecell{0.275*** \\ (0.027)} &  & \makecell{0.253*** \\ (0.026)} &  & 128,244 & 9,372\\
+\multicolumn{8}{l}{\textbf{Income}}\\
+\hspace{1em}Q1 & \makecell{0.321 \\ (0.085)} & \makecell{0.043 \\ (0.009)} & \makecell{0.118*** \\ (0.035)} & 0.072 & 447 & 91,027 & 8,482\\
+\hspace{1em}Q2 & \makecell{0.706 \\ (0.109)} & \makecell{0.034 \\ (0.010)} & \makecell{0.046*** \\ (0.015)} &  & 343 & 93,337 & 8,653\\
+\hspace{1em}Q3 & \makecell{0.618 \\ (0.097)} & \makecell{0.031 \\ (0.008)} & \makecell{0.048*** \\ (0.015)} &  & 314 & 96,051 & 8,755\\
+\hspace{1em}Q4 & \makecell{0.705 \\ (0.122)} & \makecell{0.038 \\ (0.008)} & \makecell{0.051*** \\ (0.014)} &  & 291 & 98,667 & 9,025\\
+\hspace{1em}Q5 & \makecell{0.478 \\ (0.086)} & \makecell{0.051 \\ (0.007)} & \makecell{0.097*** \\ (0.019)} &  & 541 & 99,682 & 9,098\\
 \addlinespace[0.4em]
-\multicolumn{7}{l}{\textbf{Education}}\\
-\hspace{1em}secondary & \makecell{0.282*** \\ (0.022)} & 0.461 & \makecell{0.263*** \\ (0.021)} & 0.417 & 264,036 & 19,520\\
-\hspace{1em}higher & \makecell{0.260*** \\ (0.020)} &  & \makecell{0.240*** \\ (0.019)} &  & 354,026 & 25,788\\
+\multicolumn{8}{l}{\textbf{Education}}\\
+\hspace{1em}secondary & \makecell{0.560 \\ (0.065)} & \makecell{0.043 \\ (0.006)} & \makecell{0.072*** \\ (0.013)} & 0.697 & 922 & 204,021 & 18,934\\
+\hspace{1em}higher & \makecell{0.549 \\ (0.062)} & \makecell{0.039 \\ (0.005)} & \makecell{0.066*** \\ (0.010)} &  & 1,001 & 274,743 & 25,079\\
 \bottomrule
 \end{tabular}
 \begin{tablenotes}
-\item \textit{Note:} Kalman attention parameter $\gamma$ estimated via the Anderson-Hsiao IV estimator on ECB CES data (outlier-filtered; minimum 3 complete observations per individual). Each demographic split is estimated separately on a ceteris-paribus reweighted sample. $\gamma^*$ corrects for upward measurement error bias from survey rounding. Standard errors clustered at the individual level. * $p<0.10$, ** $p<0.05$, *** $p<0.01$.
+\item \textit{Note:} Kalman attention parameter $\hat{\gamma} = c_2/(c_1+c_2)$ estimated via the Anderson-Hsiao IV estimator with $E_{t-9}$ as instrument on ECB CES data (outlier-filtered; minimum 3 complete observations per individual). $E_{t-9}$ avoids measurement-error contamination: $\xi_{t-9} \notin \Delta_3 E_{t-3}$. Each demographic split is estimated separately on a ceteris-paribus reweighted sample. FS $F$: first-stage $F$-statistic for the $E_{t-9}$ instrument. Standard errors in parentheses, clustered at the individual level. * $p<0.10$, ** $p<0.05$, *** $p<0.01$.
 \end{tablenotes}
 \end{threeparttable}
 \end{adjustbox}
