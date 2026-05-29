@@ -196,6 +196,10 @@ df_fd <- ah_lookup %>%
     ah_lookup %>% transmute(a0010, a0030_join = a0030 + 6L, E_tm6 = E_t),
     by = c("a0010", "a0030" = "a0030_join")
   ) %>%
+  left_join(
+    ah_lookup %>% transmute(a0010, a0030_join = a0030 + 9L, E_tm9 = E_t),
+    by = c("a0010", "a0030" = "a0030_join")
+  ) %>%
   mutate(
     d_E_t      = E_t   - E_tm3,        # Δ₃E_{i,t}   [LHS]
     d_E_tm3    = E_tm3 - E_tm6,        # Δ₃E_{i,t-3} [endogenous]
@@ -364,6 +368,15 @@ rev_att_5y = data.frame(
   stringsAsFactors=FALSE
 )
 
+rev_att_9lag = data.frame(
+  label=character(), split=character(), is_first=logical(),
+  gamma_e6=numeric(), se_e6=numeric(), p_e6=numeric(),
+  gamma_star=numeric(), se_star=numeric(), p_star=numeric(),
+  gamma_e9=numeric(), se_e9=numeric(), p_e9=numeric(),
+  n_e6=numeric(), n_e9=numeric(),
+  stringsAsFactors=FALSE
+)
+
 moment_ident = data.frame(
   raw_0_5=numeric(), raw_1=numeric(), raw_2=numeric(), raw_2_5=numeric(),
   raw_5=numeric(), raw_10=numeric(), raw_20=numeric(),
@@ -475,11 +488,46 @@ moment_ident = data.frame(
     stringsAsFactors = FALSE
   ))
 
+  # Population 9-lag IV
+  df_pop_9lag    <- df[!is.na(df$E_tm9), ]
+  ab_iv_pop_9lag <- feols(
+    d_E_t ~ 0 + d_infl_tm1 | d_E_tm3 ~ 0 + E_tm9,
+    data = df_pop_9lag, cluster = ~a0010
+  )
+  c1_pop_9   <- coef(ab_iv_pop_9lag)["fit_d_E_tm3"]
+  c2_pop_9   <- coef(ab_iv_pop_9lag)["d_infl_tm1"]
+  gamma_9_pop <- as.numeric(c2_pop_9 / (c1_pop_9 + c2_pop_9))
+  V_pop_9    <- vcov(ab_iv_pop_9lag)[c("fit_d_E_tm3", "d_infl_tm1"),
+                                      c("fit_d_E_tm3", "d_infl_tm1")]
+  grad_9     <- c(-c2_pop_9 / (c1_pop_9 + c2_pop_9)^2, c1_pop_9 / (c1_pop_9 + c2_pop_9)^2)
+  names(grad_9) <- c("fit_d_E_tm3", "d_infl_tm1")
+  se_9_pop   <- sqrt(as.numeric(t(grad_9) %*% V_pop_9 %*% grad_9))
+
+  rev_att_9lag <- rbind(rev_att_9lag, data.frame(
+    label      = "combined",
+    split      = "population",
+    is_first   = TRUE,
+    gamma_e6   = gamma_ah_pop,
+    se_e6      = se_ah_pop,
+    p_e6       = NA_real_,
+    gamma_star = gamma_true_pop,
+    se_star    = se_gamma_true_pop,
+    p_star     = NA_real_,
+    gamma_e9   = gamma_9_pop,
+    se_e9      = se_9_pop,
+    p_e9       = NA_real_,
+    n_e6       = nrow(df),
+    n_e9       = nrow(df_pop_9lag),
+    stringsAsFactors = FALSE
+  ))
+
   rm(ab_iv_pop, c1_pop, c2_pop, V_pop, grad,
      m_pop, ind_pop, sigma_pop, n_pop_ind, var_s_pop, var_m_pop,
      df_cs_pop, m_cs_pop, b1_cs, b2_cs, V_cs_pop, grad_cs,
      gamma_ah_pop, se_ah_pop, gamma_true_pop, se_gamma_true_pop,
-     gamma_cs_pop, se_cs_pop)
+     gamma_cs_pop, se_cs_pop,
+     df_pop_9lag, ab_iv_pop_9lag, c1_pop_9, c2_pop_9,
+     gamma_9_pop, V_pop_9, grad_9, se_9_pop)
 }
 
 
@@ -513,20 +561,7 @@ for (split in splits) {
       sum_n        = sum(n_grp)
     ) %>%
     ungroup() %>%
-    mutate(wb_wgt = if_else(full_support, sum_n / (n_grp*length(split_labels)), NA_real_)) %>%
-    mutate(
-      Q1  = quantile(wb_wgt, 0.25, na.rm = TRUE),
-      Q3  = quantile(wb_wgt, 0.75, na.rm = TRUE),
-      IQR = Q3 - Q1,
-      lower = Q1 - 3 * IQR,
-      upper = Q3 + 3 * IQR
-    ) %>%
-    group_by(bin) %>%
-    mutate(
-      has_outlier = any(wb_wgt < lower | wb_wgt > upper, na.rm = TRUE),
-      wb_wgt = if_else(has_outlier, NA_real_, wb_wgt)
-    ) %>%
-    ungroup()
+    mutate(wb_wgt = if_else(full_support, sum_n / (n_grp*length(split_labels)), NA_real_))
 
   dropped_bin_ids <- df_wb_ind_full %>%
     filter(is.na(wb_wgt)) %>%
@@ -690,6 +725,30 @@ for (split in splits) {
     rev_att = rbind(rev_att, new_row)
   }
 
+  #### 9-lag instrument robustness ####
+  rev_att_9lag_res <- conduct_rev_att_9lag(split, split_labels, data = df_for_split)
+  for (i in seq_along(split_labels)) {
+    lbl     <- split_labels[i]
+    new_row <- data.frame(
+      label      = lbl,
+      split      = split,
+      is_first   = (i == 1),
+      gamma_e6   = as.numeric(rev_att_res[paste0("$\\gamma_\\text{", lbl, "}$"), "const"]),
+      se_e6      = as.numeric(rev_att_res[paste0("se_$\\gamma_\\text{", lbl, "}$"), "const"]),
+      p_e6       = if (i == 1) as.numeric(rev_att_res["p: all $\\gamma$ equal",   "const"]) else NA_real_,
+      gamma_star = as.numeric(rev_att_res[paste0("$\\gamma^*_\\text{", lbl, "}$"), "const"]),
+      se_star    = as.numeric(rev_att_res[paste0("se_$\\gamma^*_\\text{", lbl, "}$"), "const"]),
+      p_star     = if (i == 1) as.numeric(rev_att_res["p: all $\\gamma^*$ equal", "const"]) else NA_real_,
+      gamma_e9   = rev_att_9lag_res$gamma[[lbl]],
+      se_e9      = rev_att_9lag_res$se[[lbl]],
+      p_e9       = if (i == 1) rev_att_9lag_res$p else NA_real_,
+      n_e6       = as.numeric(rev_att_res[paste0("$n_\\text{", lbl, "}$"), "const"]),
+      n_e9       = rev_att_9lag_res$n[[lbl]],
+      stringsAsFactors = FALSE
+    )
+    rev_att_9lag <- rbind(rev_att_9lag, new_row)
+  }
+
   #### Tenure robustness ####
   rev_att_tenure_res = conduct_rev_att_tenure(split, split_labels, data = df_for_split,
                                               struct_params = struct_params)
@@ -842,19 +901,6 @@ for (split in splits) {
       ) %>%
       ungroup() %>%
       mutate(wb_wgt = if_else(full_support, sum_n / (n_grp * length(split_labels_5y)), NA_real_)) %>%
-      mutate(
-        Q1    = quantile(wb_wgt, 0.25, na.rm = TRUE),
-        Q3    = quantile(wb_wgt, 0.75, na.rm = TRUE),
-        IQR   = Q3 - Q1,
-        lower = Q1 - 3 * IQR,
-        upper = Q3 + 3 * IQR
-      ) %>%
-      group_by(bin) %>%
-      mutate(
-        has_outlier = any(wb_wgt < lower | wb_wgt > upper, na.rm = TRUE),
-        wb_wgt      = if_else(has_outlier, NA_real_, wb_wgt)
-      ) %>%
-      ungroup() %>%
       select(a0010, wb_wgt)
 
     df_for_split_5y     <- df_full %>% left_join(df_wb_ind_5y, by = "a0010")
@@ -928,3 +974,75 @@ make_rev_att_tenure_tex_table(
   min_obs = 3L,
   file    = file.path(base_output_path, "revealed_attention_tenure.tex")
 )
+
+make_rev_att_9lag_tex_table(
+  rev_att_9lag,
+  file = file.path(base_output_path, "att_9lag_robustness.tex")
+)
+
+
+
+
+
+# ── E_{t-9} instrument diagnostics ────────────────────────────────────────────
+
+df_diag <- df_ah
+df_9    <- df_diag[!is.na(df_diag$E_tm9), ]
+
+cat("Full sample n:   ", nrow(df_diag), "\n")
+cat("E_tm9 sample n:  ", nrow(df_9), "\n\n")
+
+# ── 1. First-stage comparison (on common sample) ──────────────────────────────
+
+fs_e6 <- feols(d_E_tm3 ~ 0 + E_tm6, data = df_9, cluster = ~a0010)
+fs_e9 <- feols(d_E_tm3 ~ 0 + E_tm9, data = df_9, cluster = ~a0010)
+
+f_from_t <- function(m, var) (coef(m)[var] / se(m)[var])^2
+
+cat("First-stage coefficients (common sample):\n")
+cat(sprintf("  E_tm6: %.4f   F = %.0f\n", coef(fs_e6)["E_tm6"], f_from_t(fs_e6, "E_tm6")))
+cat(sprintf("  E_tm9: %.4f   F = %.0f\n\n", coef(fs_e9)["E_tm9"], f_from_t(fs_e9, "E_tm9")))
+
+# ── 2. Second-stage ───────────────────────────────────────────────────────────
+
+gamma_from <- function(m) {
+  c1 <- as.numeric(coef(m)["fit_d_E_tm3"])
+  c2 <- as.numeric(coef(m)["d_infl_tm1"])
+  V  <- vcov(m)[c("fit_d_E_tm3", "d_infl_tm1"), c("fit_d_E_tm3", "d_infl_tm1")]
+  g  <- c2 / (c1 + c2)
+  gr <- c(-c2 / (c1 + c2)^2, c1 / (c1 + c2)^2)
+  se <- sqrt(as.numeric(t(gr) %*% V %*% gr))
+  c(c1 = c1, c2 = c2, gamma = g, se = se)
+}
+
+iv_e6_full   <- feols(d_E_t ~ 0 + d_infl_tm1 | d_E_tm3 ~ 0 + E_tm6,
+                      data = df_diag, cluster = ~a0010, warn = FALSE, notes = FALSE)
+iv_e6_common <- feols(d_E_t ~ 0 + d_infl_tm1 | d_E_tm3 ~ 0 + E_tm6,
+                      data = df_9,    cluster = ~a0010, warn = FALSE, notes = FALSE)
+iv_e9        <- feols(d_E_t ~ 0 + d_infl_tm1 | d_E_tm3 ~ 0 + E_tm9,
+                      data = df_9,    cluster = ~a0010, warn = FALSE, notes = FALSE)
+
+r_e6f <- gamma_from(iv_e6_full)
+r_e6c <- gamma_from(iv_e6_common)
+r_e9  <- gamma_from(iv_e9)
+
+cat("Second-stage results:\n")
+cat(sprintf("  %-30s  c1=%6.3f  c2=%6.3f  gamma=%5.3f  se=%5.3f\n",
+            "E_tm6 IV (full sample)",   r_e6f["c1"], r_e6f["c2"], r_e6f["gamma"], r_e6f["se"]))
+cat(sprintf("  %-30s  c1=%6.3f  c2=%6.3f  gamma=%5.3f  se=%5.3f\n",
+            "E_tm6 IV (common sample)", r_e6c["c1"], r_e6c["c2"], r_e6c["gamma"], r_e6c["se"]))
+cat(sprintf("  %-30s  c1=%6.3f  c2=%6.3f  gamma=%5.3f  se=%5.3f\n\n",
+            "E_tm9 IV (common sample)", r_e9["c1"],  r_e9["c2"],  r_e9["gamma"],  r_e9["se"]))
+
+# ── 3. Implied monthly persistence ────────────────────────────────────────────
+
+cat(sprintf("Implied rho = c1^(1/3): %.3f\n\n", r_e9["c1"]^(1/3)))
+
+# ── 4. Summary ────────────────────────────────────────────────────────────────
+
+cat("Sample composition check:\n")
+cat(sprintf("  E_tm6 IV full sample:    gamma = %.3f\n", r_e6f["gamma"]))
+cat(sprintf("  E_tm6 IV common sample:  gamma = %.3f  (discrepancy = %.4f)\n",
+            r_e6c["gamma"], abs(r_e6f["gamma"] - r_e6c["gamma"])))
+cat(sprintf("  E_tm9 IV common sample:  gamma = %.3f  (gap vs E_tm6 = %.3f)\n",
+            r_e9["gamma"], r_e6c["gamma"] - r_e9["gamma"]))

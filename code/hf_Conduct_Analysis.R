@@ -1219,3 +1219,98 @@ conduct_rev_att_5y <- function(split, split_labels, data) {
   list(gamma = gamma, se = se_gamma, p = p_val,
        n = n_obs, individuals = n_ind)
 }
+
+
+conduct_rev_att_9lag <- function(split, split_labels, data) {
+  # 9-lag instrument robustness: uses E_{t-9} instead of E_{t-6} as AH instrument.
+  # E_{t-9} does not appear in d_E_tm3 = E_{t-3} - E_{t-6}, so measurement error
+  # in the instrument cannot contaminate the endogenous regressor — the bias
+  # correction (gamma*) is unnecessary here. E_{t-9} is lag 3 in the quarterly
+  # grid; first-stage strength is attenuated by rho^3 relative to the clean
+  # E_{t-6} channel.
+
+  N      <- length(split_labels)
+  splits <- seq_along(split_labels)
+
+
+  ##### Helper #####
+
+  wald_test <- function(H_fun, beta, V) {
+    J     <- jacobian(H_fun, beta)
+    if (is.null(dim(J))) J <- matrix(J, nrow = 1L)
+    cov_H <- J %*% V %*% t(J)
+    H_val <- H_fun(beta)
+    W     <- as.numeric(t(H_val) %*% solve(cov_H) %*% H_val)
+    pchisq(W, df = length(H_val), lower.tail = FALSE)
+  }
+
+
+  ##### Filter to observations with E_tm9 and CP weights #####
+
+  df_est <- data %>%
+    filter(!is.na(wb_wgt), !is.na(E_tm9))
+
+
+  ##### Per-group IV with E_tm9 as instrument #####
+
+  n_obs  <- setNames(numeric(N), split_labels)
+  n_ind  <- setNames(numeric(N), split_labels)
+  beta   <- numeric(0)
+  V_list <- list()
+
+  for (i in splits) {
+    lbl  <- split_labels[i]
+    df_g <- df_est %>% filter(!!sym(paste0(split, "_var")) == i)
+
+    n_obs[lbl] <- nrow(df_g)
+    n_ind[lbl] <- n_distinct(df_g$a0010)
+
+    m_g  <- feols(d_E_t ~ 0 + d_infl_tm1 | d_E_tm3 ~ 0 + E_tm9,
+                  data = df_g, weights = ~wb_wgt, cluster = ~a0010,
+                  warn = FALSE, notes = FALSE)
+    c1_g <- coef(m_g)["fit_d_E_tm3"]
+    c2_g <- coef(m_g)["d_infl_tm1"]
+    V_g  <- vcov(m_g)[c("fit_d_E_tm3", "d_infl_tm1"),
+                      c("fit_d_E_tm3", "d_infl_tm1")]
+
+    nm_g          <- c(paste0("fit_d_E_tm3_", lbl), paste0("d_infl_tm1_", lbl))
+    b_g           <- c(c1_g, c2_g); names(b_g) <- nm_g
+    beta          <- c(beta, b_g)
+    dimnames(V_g) <- list(nm_g, nm_g)
+    V_list[[lbl]] <- V_g
+  }
+
+  V <- matrix(0, 2*N, 2*N, dimnames = list(names(beta), names(beta)))
+  for (i in splits) { pos <- (2*i-1):(2*i); V[pos, pos] <- V_list[[split_labels[i]]] }
+
+
+  ##### Attention estimates #####
+
+  gamma    <- setNames(numeric(N), split_labels)
+  se_gamma <- setNames(numeric(N), split_labels)
+
+  for (i in splits) {
+    lbl <- split_labels[i]
+    c1  <- beta[paste0("fit_d_E_tm3_", lbl)]
+    c2  <- beta[paste0("d_infl_tm1_",  lbl)]
+    gamma[i] <- as.numeric(c2 / (c1 + c2))
+
+    grad <- rep(0, 2*N); names(grad) <- names(beta)
+    grad[paste0("fit_d_E_tm3_", lbl)] <- -c2 / (c1 + c2)^2
+    grad[paste0("d_infl_tm1_",  lbl)] <-  c1 / (c1 + c2)^2
+    se_gamma[i] <- as.numeric(sqrt(t(grad) %*% V %*% grad))
+  }
+
+  H_fun <- function(b) {
+    g <- sapply(splits, function(i) {
+      c2 <- b[paste0("d_infl_tm1_",  split_labels[i])]
+      c1 <- b[paste0("fit_d_E_tm3_", split_labels[i])]
+      as.numeric(c2 / (c1 + c2))
+    })
+    sapply(2:N, function(i) g[i] - g[1])
+  }
+  p_val <- wald_test(H_fun, beta, V)
+
+  list(gamma = gamma, se = se_gamma, p = p_val,
+       n = n_obs, individuals = n_ind)
+}

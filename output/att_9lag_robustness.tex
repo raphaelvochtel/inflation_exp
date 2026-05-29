@@ -1,0 +1,43 @@
+\begin{table}[!h]
+\centering
+\caption{\label{tab:att_9lag_robustness}Revealed Attention: $E_{t-6}$ vs.\ Bias-Corrected vs.\ $E_{t-9}$ Instrument}
+\centering
+\begin{adjustbox}{center}
+\begin{threeparttable}
+\begin{tabular}[t]{>{\raggedright\arraybackslash}p{3cm}cccccccc}
+\toprule
+\multicolumn{1}{c}{ } & \multicolumn{3}{c}{$E_{t-6}$ IV (baseline)} & \multicolumn{2}{c}{$E_{t-6}$ IV (bias-corr.)} & \multicolumn{3}{c}{$E_{t-9}$ IV} \\
+\cmidrule(l{3pt}r{3pt}){2-4} \cmidrule(l{3pt}r{3pt}){5-6} \cmidrule(l{3pt}r{3pt}){7-9}
+  & $\gamma$ & p: all equal & $n$ & $\gamma^*$ & p: all equal & $\gamma$ & p: all equal & $n$\\
+\midrule
+\addlinespace[0.4em]
+\multicolumn{9}{l}{\textbf{Population}}\\
+\hspace{1em}combined & \makecell{0.273*** \\ (0.014)} &  & 618,062 & \makecell{0.255*** \\ (0.013)} &  & \makecell{0.065*** \\ (0.007)} &  & 478,764\\
+\addlinespace[0.4em]
+\multicolumn{9}{l}{\textbf{Gender}}\\
+\hspace{1em}male & \makecell{0.268*** \\ (0.019)} & 0.288 & 324,323 & \makecell{0.248*** \\ (0.018)} & 0.258 & \makecell{0.059*** \\ (0.009)} & 0.103 & 251,863\\
+\hspace{1em}female & \makecell{0.298*** \\ (0.020)} &  & 293,739 & \makecell{0.278*** \\ (0.019)} &  & \makecell{0.084*** \\ (0.012)} &  & 226,901\\
+\addlinespace[0.4em]
+\multicolumn{9}{l}{\textbf{Age}}\\
+\hspace{1em}18-34 & \makecell{0.223*** \\ (0.035)} & 0.282 & 117,135 & \makecell{0.211*** \\ (0.033)} & 0.358 & \makecell{0.038*** \\ (0.012)} & 0.053 & 89,805\\
+\hspace{1em}35-49 & \makecell{0.287*** \\ (0.021)} &  & 278,568 & \makecell{0.266*** \\ (0.020)} &  & \makecell{0.078*** \\ (0.013)} &  & 216,613\\
+\hspace{1em}50+ & \makecell{0.273*** \\ (0.022)} &  & 222,359 & \makecell{0.251*** \\ (0.021)} &  & \makecell{0.068*** \\ (0.012)} &  & 172,346\\
+\addlinespace[0.4em]
+\multicolumn{9}{l}{\textbf{Income}}\\
+\hspace{1em}Q1 & \makecell{0.267*** \\ (0.035)} & 0.988 & 118,040 & \makecell{0.250*** \\ (0.033)} & 0.991 & \makecell{0.118*** \\ (0.035)} & 0.072 & 91,027\\
+\hspace{1em}Q2 & \makecell{0.258*** \\ (0.036)} &  & 120,940 & \makecell{0.240*** \\ (0.034)} &  & \makecell{0.046*** \\ (0.015)} &  & 93,337\\
+\hspace{1em}Q3 & \makecell{0.279*** \\ (0.033)} &  & 123,756 & \makecell{0.258*** \\ (0.032)} &  & \makecell{0.048*** \\ (0.015)} &  & 96,051\\
+\hspace{1em}Q4 & \makecell{0.260*** \\ (0.031)} &  & 127,082 & \makecell{0.240*** \\ (0.030)} &  & \makecell{0.051*** \\ (0.014)} &  & 98,667\\
+\hspace{1em}Q5 & \makecell{0.275*** \\ (0.027)} &  & 128,244 & \makecell{0.253*** \\ (0.026)} &  & \makecell{0.097*** \\ (0.019)} &  & 99,682\\
+\addlinespace[0.4em]
+\multicolumn{9}{l}{\textbf{Education}}\\
+\hspace{1em}secondary & \makecell{0.282*** \\ (0.022)} & 0.461 & 264,036 & \makecell{0.263*** \\ (0.021)} & 0.417 & \makecell{0.072*** \\ (0.013)} & 0.697 & 204,021\\
+\hspace{1em}higher & \makecell{0.260*** \\ (0.020)} &  & 354,026 & \makecell{0.240*** \\ (0.019)} &  & \makecell{0.066*** \\ (0.010)} &  & 274,743\\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}
+\item \textit{Note:} All estimates use the Anderson-Hsiao IV estimator on ECB CES data. \textit{Baseline}: $E_{t-6}$ instruments $\Delta_3 E_{t-3}$. \textit{Bias-corr.}: same instrument with correction for measurement error contamination in the first stage (see main table). \textit{$E_{t-9}$ IV}: $E_{t-9}$ instruments $\Delta_3 E_{t-3}$; $E_{t-9}$ does not enter $\Delta_3 E_{t-3} = E_{t-3} - E_{t-6}$, so the contamination bias is absent by construction. Each split estimated on a ceteris-paribus reweighted sample. Standard errors clustered at the individual level. * $p<0.10$, ** $p<0.05$, *** $p<0.01$.
+\end{tablenotes}
+\end{threeparttable}
+\end{adjustbox}
+\end{table}
