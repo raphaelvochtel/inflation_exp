@@ -1,58 +1,59 @@
 \section{Model}\label{sec:model}
 
 \subsection{Revealed Inflation Attention}\label{sec:model_revealed_attention}
-We as the statisticians assume ex-ante that agents perceive inflation to follow an AR(1)-process,
+I follow the modelling of rational inattentive agents with Bayesian updating outlined in \textcite{pfauti_inflation_2023}.
+
+Agents perceive inflation to follow an AR(1) process,
 \begin{equation}\label{eq:AR1_process}
     \pi_{i,t}=(1-\rho_\pi)\pi_{i,LR}+\rho_\pi \pi_{i,t-1}+\nu_t,
 \end{equation}
-where $\pi_{i,LR}$ is the assumed long-run mean inflation, $\pi_{i,t}$ the inflation rate in $i$'s country, $\rho_\pi$ the persistence of inflation and $\nu_t$ a mean-zero structural inflation shock. Agents can not observe inflation directly but receive noisy signals of the form
+where $\pi_{i,LR}$ is agent $i$'s perceived long-run mean, $\rho_\pi$ the persistence of inflation, and $\nu_t$ a mean-zero structural shock. In each period agents have to form a prior about next period's inflation, $\pi_{i,t+1|t}$, for which they have to form in the first place a posterior of current inflation, $\pi_{i,t|t}$ as they cannot observe $\pi_{i,t}$ directly.
+
+Instead, they must actively acquire costly information. Following \textcite{sims_implications_2003}, the cost of information acquisition is proportional to the mutual information $I(\pi_t;\,s_t)$ between true inflation and the signal received, meaning that agents pay per unit of entropy the signal reduces. Their per-period problem is therefore
+\begin{equation}\label{eq:ri_problem}
+    \max_{\sigma_\varepsilon^2}\;-\,r\,\mathbb{E}\left[(\pi_{i,t+1}-\pi_{i,t+1|t})^2\right] - \lambda\, I(\pi_{i,t};\,s_{i,t}),
+\end{equation}
+trading off forecast accuracy with stakes $r$ against the cost of information acquisition at price $\lambda$.
+
+With a Gaussian prior and quadratic loss, the optimal signal structure is Gaussian \parencite{matejka_rational_2015}:
 \begin{equation}\label{eq:signal_eq}
-    s_{i,t}=\pi_{i,t}+\varepsilon_{i,t},
+    s_{i,t}=\pi_{i,t}+\varepsilon_{i,t}, \qquad \varepsilon_{i,t}\overset{iid}\sim\mathcal{N}(0,\sigma_\varepsilon^2),
 \end{equation}
-where $\varepsilon_{i,t}\overset{iid.}\sim N(0,\sigma_\varepsilon^2)$ is independent of $\nu_t$. Optimal updating for this linear Gaussian state-space model is given by the steady state Kalman filter.
+where $\varepsilon_{i,t}$ is independent of $\nu_t$. To solve problem (\ref{eq:ri_problem}) the agent therefore chooses an optimal signal noise variance $\sigma_\varepsilon^2$ which in turn is equivalent to choosing the steady-state Kalman gain $\gamma\in[0,1]$. The full derivation is given in Appendix \ref{sec:derivation_gamma}. Optimal $\gamma$ is then given by
+\begin{equation}\label{eq:optimal_gamma}
+    \gamma^* = \max\left\{0,\;1-\frac{\tilde\lambda}{2\rho_\pi^2\sigma_\pi^2}\right\},
+\end{equation}
+where $\tilde\lambda\equiv\lambda/r$ is the relative information cost. Optimal attention is (i) decreasing in the relative cost of information $\tilde\lambda$, (ii) increasing in the steady state prior variance $\sigma_\pi^2$,\footnote{Note that $\sigma_\pi^2$ is no structural parameter but endogenous to $\gamma$ by $\sigma_\pi^2 = \frac{\sigma_\nu^2}{1-\rho_\pi^2(1-\gamma)}$. The correct comparative static is therefore with respect to the primitive $\sigma_\nu^2$: replacing $\sigma_\pi^2$ with its fixed-point expression and applying the implicit function theorem confirms that $\gamma^*$ is increasing in $\sigma_\nu^2$, so more volatile inflation shocks increase optimal attention.} and (iii) increasing in perceived persistence $\rho_\pi$.
 
-The agent is in period $t$ and forms expectations about $\pi_{i,t+1}$ where I use notation-wise $\pi_{i,t+1|t}:=\mathbb E_t\pi_{i,t+1}$. To do so, they first have to determine where they think current inflation $\pi_{i,t}$ is. Their posterior belief of current inflationis formed according to
+Given the optimally chosen $\gamma$, Bayesian updating for the linear Gaussian state-space model (\ref{eq:AR1_process}) with signal (\ref{eq:signal_eq}) is given by the steady-state Kalman filter. The agent forms a posterior belief about current inflation by
 \begin{equation}\label{eq:posterior_current_inflation}
-    \pi_{i,t|t}=\pi_{i,t|t-1} + \gamma (s_{i,t}-\pi_{i,t|t-1}),
+    \pi_{i,t|t}=(1-\gamma)\pi_{i,t|t-1} + \gamma s_{i,t},
 \end{equation}
-where $\gamma \in (0,1)$ denotes the steady-state Kalman gain which we can interpret in our case as a measure of revealed inflation attention. If $\gamma=1$ agents fully update their believe of where inflation is following surprises. If $\gamma=0$ agents are completely inattentive meaning they always stick to their prior beliefs. For the agent it can be rational to adjust his posterior belief not fully as any surprise could also be caused by mere noise. This translates to the conept of rational inattention meaning that $\gamma<1$ is actually optimal behavior for a rational agent. Among others, \textcite{pfauti_inflation_2025} derives optimal $\gamma$ in a more fledged behavioral model thereby showing that optimal $\gamma$ is decreasing in the relative cost of information acquisition and increasing in both inflation volatility and persistency.
+where $\gamma\in(0,1)$ is the optimally chosen Kalman gain.
 
-The agent then forms a prior belief about next period's $\pi_{i,t+1}$ using the AR(1)-process (\ref{eq:AR1_process}), the posterior belief about $\pi_{i,t}$ (\ref{eq:posterior_current_inflation}) and the signal-equation (\ref{eq:signal_eq}):
+The agent then forecasts next-period inflation using the AR(1) law of motion (\ref{eq:AR1_process}), the posterior (\ref{eq:posterior_current_inflation}), and the signal equation (\ref{eq:signal_eq}):
 \begin{align*}
-    \pi_{i,t+1|t} 
-    &= (1-\rho_\pi)\mathbb E_t\pi_{i,LR}+\rho_\pi\mathbb E_t \pi_{i,t}+\mathbb E_t\nu_t\\
+    \pi_{i,t+1|t}
+    &= (1-\rho_\pi)\mathbb{E}_t\pi_{i,LR}+\rho_\pi\mathbb{E}_t \pi_{i,t}+\mathbb{E}_t\nu_t\\
     &= (1-\rho_\pi)\pi_{i,LR}+\rho_\pi \pi_{i,t|t}\\
     &= (1-\rho_\pi)\pi_{i,LR}+\rho_\pi \big(\pi_{i,t|t-1} + \gamma (s_{i,t}-\pi_{i,t|t-1})\big)\\
     &= (1-\rho_\pi)\pi_{i,LR}+\rho_\pi \pi_{i,t|t-1} + \rho_\pi \gamma (\pi_{i,t}-\pi_{i,t|t-1}) + \rho_\pi\gamma\varepsilon_{i,t},
 \end{align*}
-which yields the updating equation used throughout the paper
+which yields the updating equation
 \begin{equation}\label{eq:kalman_updating}
-    \pi_{i,t+1|t} = (1-\rho_\pi)\pi_{i,LR}+\rho_\pi \pi_{i,t|t-1} + \rho_\pi \gamma (\pi_{i,t}-\pi_{i,t|t-1}) + u_{i,t}.
+    \pi_{i,t+1|t} = (1-\rho_\pi)\pi_{i,LR}+\rho_\pi \pi_{i,t|t-1} + \rho_\pi \gamma (\pi_{i,t}-\pi_{i,t|t-1}) + u_{i,t},
 \end{equation}
-This expression shows that expectations evolve as a combination of (i) mean reversion, (ii) persistence in prior beliefs, and (iii) a response to forecast errors scaled by the Kalman gain. The structural error $u_{i,t}$ is just a scaled version of the received signal noise $\varepsilon_{i,t}$. 
+where $u_{i,t}=\rho_\pi\gamma\varepsilon_{i,t}$ is the scaled signal noise. This expression shows that expectations evolve as a combination of (i) mean reversion toward $\pi_{i,LR}$, (ii) persistence of priors, and (iii) a response to new signals in the form of the current forecast error.
 
-Translating this theoretical framework to estimation gives the baseline model
+Equation (\ref{eq:kalman_updating}) can then be estimated by:
 \begin{equation}\label{eq:baseline_model}
     \pi_{i,t+1|t} = \alpha_i+\beta_1 \pi_{i,t|t-1}+\beta_2(\pi_{i,t}-\pi_{i,t|t-1})+u_{i,t},
 \end{equation}
-with model counterparts $\alpha_i=(1-\rho_\pi)\pi_{i,LR}$, $\beta_1=\rho_\pi$ and $\beta_2 = \rho_\pi\gamma$. Note that the interpretation of $\alpha_i$ is not restricted to differences in long term inflation expectations but can also capture any other kind of individual bias in expectations, for example due to biased signals $i$ receives. Attention can be estimated by $\hat\gamma=\hat\beta_2/\hat\beta_1$. In Section \ref{sec:estimation} there is a lengthy discussion of how estimation is actually implemented via \textcite{anderson_formulation_1982}. Because groups are mutually exclusive and exhaustive, group-differences in attention can be determined by estimating model (\ref{eq:baseline_model}) separately for each group.
+with model counterparts $\alpha_i=(1-\rho_\pi)\pi_{i,LR}$, $\beta_1=\rho_\pi$, and $\beta_2=\rho_\pi\gamma$. The intercept $\alpha_i$ absorbs not only heterogeneity in long-run inflation expectations but any persistent individual bias in expectations more broadly. The implicit interpretation is therefore also within-individual: did this respondent adjust their expectation more in periods where \emph{their own} forecast error was larger? A Pooled model on the other hand only answers whether individuals that have larger forecast errors also adjust more, which is not robust to individuals stating persistenly too high (or too low) expectations.
 
-Let me emphasize that the whole estimation approach for revealed attention is based on how a given individual updates their expectations in response to the inflation signal they received and therefore the forecast error they personally made - not whether people who tend to make large forecast errors also tend to revise more. As I will show in Sections \ref{sec:estimation} and \ref{sec:results}, estimating (\ref{eq:baseline_model}) with a common or group specific intercept leads to the estimate being dominated by variation in persistent individual biases. The individual fixed effects remove this confound by restricting identification to within-individual variation over time.
+Because demographic groups are mutually exclusive and exhaustive, one can estimate (\ref{eq:baseline_model}) separetely for each group thereby identifying group-specific $\gamma_g$ and $\rho_{g,\pi}$. Moreover, I use the group-specific answers to probabilistic bin questions to approximate each group's steady state prior variance $\sigma_{g,\pi}^2$. Given these three quantities one can invert the derived optimal attention formula (\ref{eq:optimal_gamma}) to also identify each group's relative information acquisition cost
+\begin{equation*}
+    \tilde\lambda_g = (1-\gamma_g)\cdot 2\rho_{g,\pi}^2\sigma_{g,\pi}^2.
+\end{equation*}
 
-\subsection{Self Reported Inflation Attention}\label{sec:model_self_reported_attention}
-Another more direct way to measure inflation attention is to simply ask people about how much attention they pay. The corresponding CES survey question had to be answered on a five point scale, from "almost no attention" to "a great deal of attention",\footnote{The actual survey wording is given in Appendix \ref{sec:survey_wording}.} such that one can estimate an ordered logit model. That is, one assumes that there is a continuous latent variable $A^*_{i}$ following
-\begin{equation}\label{eq:ordered_logit}
-    A^*_{i} = \beta_0 + G_i^T\beta + \zeta_i,
-\end{equation}
-where $G_i$ is a vector of group dummies (with the reference group of that split being omitted) and $\zeta_i$ is the random error term that follows a logistic distribution. There are four cut points $\tau_1<\tau_2<\tau_3<\tau_4$ that map the latent variable $A_i^*$ to the observed categories of self reported attention $A_i$ by
-\begin{equation}
-    A_i = \begin{cases}
-    1 & \text{if } A^*_{i} \leq \tau_1\\
-    2 & \text{if } \tau_1 < A^*_{i} \leq \tau_2\\
-    3 & \text{if } \tau_2 < A^*_{i} \leq \tau_3\\
-    4 & \text{if } \tau_3 < A^*_{i} \leq \tau_4\\
-    5 & \text{if } A^*_{i} > \tau_4
-    \end{cases}\nonumber
-\end{equation}
-
-The ordered logit model is estimated separately for each split. All groups of that split therefore share common thresholds $\tau_k$ but may differ in their distribution over the five intervals. While the size of $\beta^g$ has no directly interpretable meaning, its sign indicates whether group $g\in G$ is more or less likely to report higher attention than the omitted reference group.
+With that in hand one can decompose each group's optimal attention decision into contributions from (i) information cost, (ii) prior uncertainty and (iii) perceived inflation persistence.

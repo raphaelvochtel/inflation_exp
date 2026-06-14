@@ -115,3 +115,233 @@ This process is repeated $B=500$ many times to be able to approximate the distri
 
 
 %The released micro-data files also include wave-specific sample-weights to address demographic representativeness. To also insure equal weight across waves for the (filtered) sample that we will work with, weights are rescaled within country-wave (or gender-wave, age-wave, ...) s.t. each wave has the same weight and weights over all waves sum to 1.
+
+
+
+
+% \subsection{Misspecified Model}\label{sec:estimation_misspecified}
+
+% In this subsection I show how estimates of cross-sectional models are biased if true long run inflation expectations differ across individuals. Formally, this means that the model is estimated with a common intercept instead of individual fixed effects:
+% \begin{equation}
+%     \pi_{i,t+2|t}=\alpha+c_1 \pi_{i,t-1|t-3}+ c_2 \pi_{i,t-1} + \underbrace{(\alpha_i-\alpha) + u_{i,t}}_{\eta_{i,t}}.
+% \end{equation}
+
+% The full derivation of the following results is given in Appendix \ref{sec:missspec_derivations}. By Frisch-Waugh-Lovell, $\hat c_1^{pooled}$ is upward biased as follows
+% \begin{equation}
+%     \plim(\hat c_1^{pooled}) - c_1 = \frac{\sigma_\alpha^2 / \big(1-\rho (1-\gamma)\big)}{\Var(\pi_{i,t-1|t-3}^{\perp \pi_{i,t-1}})}:=B_1>0,
+% \end{equation}
+% where $\pi_{i,t-1|t-3}^{\perp \pi_{i,t-1}}$ is the residual of regressing $\pi_{i,t-1|t-3}$ on $\pi_{i,t-1}$ and signs follow from $0<\rho, \gamma <1$.
+
+% By similar steps, $\hat c_2^{pooled}$ is downward biased as follows
+% \begin{equation}
+%     \plim(\hat c_2^{pooled}) - c_2 = -\frac{a_1\sigma_\alpha^2 / \big(1-\rho (1-\gamma)\big)}{\Var(\pi_{i,t-1}^{\perp \pi_{i,t-1|t-3}})}:=-B_2<0,
+% \end{equation}
+% with the projection coefficient $a_1 := \Cov(\pi_{i,t-1}, \pi_{i,t-1|t-3})/\Var(\pi_{i,t-1|t-3})>0$. The sign of $a_1$ follows from the assumption that expected and realized quarterly inflation are at least weakly positive correlated.
+
+% In total, the two imply for pooled attention estimates $\hat \gamma^{pooled}$
+% \begin{equation}\label{eq:pooled_bias}
+%     \plim(\hat \gamma^{pooled}) - \gamma = -\frac{\gamma B_1 + (1-\gamma)B_2}{\rho + (B_1-B_2)}<0,
+% \end{equation}
+% where signs follow from $B_1,B_2>0$ and $B_1-B_2>0$ (for the proof see Appendix \ref{sec:missspec_derivations}).
+
+% Furthermore, in Appendix \ref{sec:missspec_derivations} I show that the bias in $\hat\gamma^{pooled}$ increases in the cross-sectional variance of persistent individual inflation biases $\sigma_\alpha^2$. This mathematically derived result is validated by the comparison of pooled and within estimates in Section \ref{sec:results_revealed_attention}. The size of the downward bias is significant with pooled attention estimates being only half of their within-individual counterparts.
+
+% Note that the \emph{common level} of bias among members of a group does not affect the estimate, but only the dispersion around it. If for example women have on average higher inflation expectations than men but their biases exhibit in absolute similar dispersion around the respective average bias, both estimates are biased to similar extents. However, in reality determining which part of the estimated difference is determined by bias-dispersion in which by structural attention differences is hard, thereby making the pooled estimates unreliable for cross-group comparisons.
+
+
+
+
+
+% \subsection{Measurement Error}
+% Because this analysis draws on micro survey data that is prone to rounding, lack of attention or understanding, in reality one is stuck with the model of observables that leads to biased estimates all on its own. Formally, observable expectations $\tilde \pi_{i,t+2|t}$ are related to true expectations $\pi_{i,t+2|t}^*$ via
+% \begin{equation}
+%     \tilde \pi_{i,t+2|t} = \pi_{i,t+2|t}^* + \xi_{i,t},
+% \end{equation}
+% where $\xi_{i,t}$ is $i$'s iid. measurement error. It captures that not only the information households \emph{receive} but also the survey answers they \emph{give} are prone to noise. $\xi_{i,t}$ is mean-zero with group-specific variance $\sigma_{\xi, g}^2$. Moreover, it is independent of true expectation $\pi_{i,t+2|t}^*$ and of the structural error term $u_{i,t}$. Note, that I assume $\pi_{i,t-1}$ to be measured without error as it is the official inflation rate published by statistical agencies.
+
+% If we now replace $\pi_{i,t+2|t}^*= \tilde\pi_{i,t+2|t}-\xi_{i,t}$ in the "true-expecations" FD model (\ref{eq:FD_structural}) we get
+% \begin{equation*}
+%     \Delta_3 \tilde \pi_{i,t+2|t}= c_1 \; \Delta_3 \tilde \pi_{i,t-1|t-3} + c_2 \; \Delta_3 \pi_{i,t-1} + \underbrace{\Delta_3 u_{i,t} + (\xi_{i,t}- \xi_{i,t-3}) - c_1\; (\xi_{i,t-3}- \xi_{t-6})}_{\eta_{i,t}}.
+% \end{equation*}
+% Since, $\Cov(\Delta_3 \tilde \pi_{i,t-1|t-3}, \eta_{i,t})=-(1+2c_1)\sigma_{\xi,g}^2 <0$, OLS on the FD equation would yield an attenuated $\hat c_1$ and therefore an inlfated $\hat\gamma=\hat c_2/(\hat c_1 + \hat c_2)$. But because the estimation is based on the AH-estimator, assessing the direction of the bias is not as straight forward.
+
+% Derivations are outlined in full detail in Appendix \ref{sec:ME_derivations}. In the just-identified case the AH-estimator's bias is given by
+% \begin{equation*}
+%     \plim(\hat c_1^{AH})-c_1 = \frac{\Cov(\tilde \pi_{i,t-4|t-6}, \eta_{i,t})}{\Cov(\tilde \pi_{i,t-4|t-6}, \Delta_3 \tilde \pi_{i,t-1|t-3})}.
+% \end{equation*}
+% Two things to unpack: 1. The previous attenuation problem is completely resolved by the AH-estimator (as $\Cov(\Delta_3 \tilde \pi_{i,t-1|t-3}, \eta_{i,t})$ doesn't show up anywhere). However, 2. there is another new problem instead originating from the instrument. Because $\xi_{i,t-6}$ is part of both $\tilde \pi_{i,t-4|t-6}$ and $\eta_{i,t}$, the exclusion restriction does not hold anymore ($\Cov(\tilde \pi_{i,t-4|t-6}, \eta_{i,t})=c_1\sigma_\xi^2>0$) thus giving us afterall biased estimates. Specifically, if one defines
+% \begin{align*}
+%     m_g:=& \Cov(\tilde \pi_{i,t-4|t-6}, \Delta_3\tilde \pi_{i,t-1|t-3})\\
+%     =&\Cov(\pi_{i,t-4|t-6}^*, \Delta_3\pi_{i,t-1|t-3}^*)-\sigma_{\xi,g}^2 <0,
+% \end{align*}
+% it follows that the probability limit of $\hat c_1^{AH}$ is
+% \begin{equation}\label{eq:ME_bias}
+%     \plim(\hat c_1^{AH})=c_1+ \frac{c_1 \sigma_\xi^2}{m_g}=c_1 \cdot \frac{m_g +\sigma_{\xi,g}^2}{m_g}<c_1.
+% \end{equation}
+
+% Taking stock: Measurement error leads to downward biased $\hat c_1^{AH}$ and therefore to upward biased attention estimates $\hat\gamma$. Importantly, the actual degree of bias is group-specific such that estimated cross-group differences do not only capture attention differences but also differences in $\sigma_{\xi,g}^2$ and $m_g$.
+
+% From equation (\ref{eq:ME_bias}) a bias corrected estimator $\hat c^*$ can be derived if (i) $\hat c_1^{AH}\approx \plim(\hat c_1^{AH})$ and (ii) if one can identify $\sigma_{\xi,g}^2$ by other means. Since $m_g$ is a covariance of observable regressors, it can be estimated without further assumptions. The bias corrected estimator for $c_1$ is then
+% \begin{equation}\label{eq:bias_corrected_estimator}
+%     \hat c_1^* = \hat c_1^{AH} \frac{\hat m_g}{\hat m_g + \hat \sigma_{\xi,g}^2}.
+% \end{equation}
+
+% Given that the estimation sample has more than 600,000 observations, assumption (i) is easily fulfilled. Identifying group-specific measurment error variances, $\sigma_{\xi,g}^2$, is the more challenging task. To quantify rounding behavior, I follow the approach of \textcite{binder_measuring_2017}. Because there is for each respondent a sufficiently large number of observations, one can compute individual shares of responses that he or she rounded to multiples of 0.5\%, 1\%, 2\%, 2.5\%, 5\%, 10\% and 20\%.\footnote{Zero-answers are excluded as they result automatically from respondents' answers to the previous general inflation/ deflation question (for more detail see the exact question wording in Appendix \ref{sec:core_module}).} If a respondent were to always round to the nearest multiple of $k$, his measurement error would be uniformly distributed on the interval $[-k/2, k/2]$ with variance $\sigma_{\xi,i}^2=k^2/12$.\footnote{Note that the measurement error variance only depends on $k$ but is independent of the level of inflation expectations. It makes for the variance no diffrence whether the uniform distribution is for example on $[2.5,7.5]$ or $[22.5,27.5]$. This implies that the inclusion of individual fixed effects does not affect the computation of measurement error variances.} One can then estimate that individual's measurement error variance by
+% \begin{equation}
+%     \hat\sigma_{\xi,i}^2 = \sum_{k} \tilde p_{k,i} \cdot \frac{k^2}{12},
+% \end{equation}
+% where $\tilde p_{k,i}$ denotes the corrected propensity to round to the nearest multiple of $k$ which accounts for doubles. A more detailed description of the computation is given in Appendix \ref{sec:cor_rounding_prop}. Using the within-bin-weights derived in \ref{sec:within_bin_weights}, the individual variances are then aggregated to his or her group's average variance. Group-specific raw and corrected rounding propensities as well as $\hat\sigma_{\xi,g}^2$ and $\hat m_g$ are displayed in Table \ref{tab:descriptive_stats_for_estimation}.
+
+% Women round more to multiples of 5, 10 or 20 than men. The same is true for lower vs. higher income households. Differences along the age or education dimension are less pronounced. $\hat m_g$ is XXXX.
+
+
+% problem: because people are part of the survey during different times, some might be during the high inflation period. they probably state high infl-exp throught out -> alpha_i mistakes them for persistent exp-biases which adds to sigma_alpha over the whole sample
+
+
+
+
+
+% \subsection{Self Reported Inflation Attention}\label{sec:model_self_reported_attention}
+% Another more direct way to measure inflation attention is to simply ask people about how much attention they pay. The corresponding CES survey question had to be answered on a five point scale, from ``almost no attention'' to ``a great deal of attention'',\footnote{The actual survey wording is given in Appendix \ref{sec:survey_wording}.} such that one can estimate an ordered logit model. That is, one assumes that there is a continuous latent variable $A^*_{i}$ following
+% \begin{equation}\label{eq:ordered_logit}
+%     A^*_{i} = \beta_0 + G_i^T\beta + \zeta_i,
+% \end{equation}
+% where $G_i$ is a vector of group dummies (with the reference group of that split being omitted) and $\zeta_i$ is the random error term that follows a logistic distribution. There are four cut points $\tau_1<\tau_2<\tau_3<\tau_4$ that map the latent variable $A_i^*$ to the observed categories of self reported attention $A_i$ by
+% \begin{equation}
+%     A_i = \begin{cases}
+%     1 & \text{if } A^*_{i} \leq \tau_1\\
+%     2 & \text{if } \tau_1 < A^*_{i} \leq \tau_2\\
+%     3 & \text{if } \tau_2 < A^*_{i} \leq \tau_3\\
+%     4 & \text{if } \tau_3 < A^*_{i} \leq \tau_4\\
+%     5 & \text{if } A^*_{i} > \tau_4
+%     \end{cases}\nonumber
+% \end{equation}
+
+% The ordered logit model is estimated separately for each split. All groups of that split therefore share common thresholds $\tau_k$ but may differ in their distribution over the five intervals. While the size of $\beta$ has no directly interpretable meaning, its sign indicates whether group $g\in G$ is more or less likely to report higher attention than the omitted reference group.
+
+
+
+
+% Besides the monthly survey, the CES also includes several topical modules that are collected at a yearly frequency. In the module on "Central Banking" in August of 2023, 2024 and 2025 respondents were asked about how much attention they pay to inflation on a scale from 1 ("almost no attention") to 5 ("a great deal of attention"). The exact wording of the question is given in Appendix \ref{sec:yearly_topical_module}. I use the answers to this question to estimate for each split the ordered logit model of self-reported inflation attention outlined in equation (\ref{eq:ordered_logit}). 
+
+% Generally, the same filtered sample as for the revealed attention estimates is used to insure comparability. However, one can of course only include respondents who have answered the self reported attention question at least once. For respondents who have answered the question multiple times I use their first available answer to insure that observations are independent. 
+
+% Figure \ref{fig:decomp_wave_group_top} in Appendix \ref{sec:useable_obs} displays the sample composition by wave. While the relative sample-shares are stable here as well, there is for all groups more weight on the August 2023 wave than on those in 2024 and 2025 (due to the restriction to the first observation). In Section \ref{sec:discussion} I will present for robustness also results based on taking the last observations for those with multiple answers. A first visual impression of each group's distribution over the five answers is given in Figure \ref{fig:self_reported_by_split}.
+
+
+% \subsection{Self Reported Inflation Attention}\label{sec:results_self_reported_attention}
+% So far I showed how \emph{revealed} attention, measured by repeated inflation expectation updating, differs (or doesn't differ) across groups. The natural follow-up question is then whether revealed and self-assessed attention coincide. Because self-assessed attention is by its very nature subjective, comparing it across groups has however no tangible implications. 
+
+% Table \ref{tab:self_reported_attention} summarizes the estimation results for the logit-model. Remember that respondents have to answer from a scale from 1 ("almost no attention") to 5 ("a great deal of attention") on how attentive they currently are to price changes.\footnote{See again Appendix \ref{sec:yearly_topical_module} for the full survey wording.} $\beta$ measures the marginal effect of being a member of group $g_i$ (relative to the omitted group) on the latent self-reported attention variable $A_i^*$. $\Delta P(Y=y)$ is the difference in mass on a given interval of $A_i^*$'s distribution relative to the omitted group. The estimation is conducted with the same respondents as the revealed attention exercise and uses the same within-bin weights. The raw-unweighted and weighted distributions for each group are visualized in Figure \ref{fig:self_reported_by_split} and \ref{fig:self_reported_by_split_wgt} in Appendix \ref{sec:useable_obs}.
+
+% \afterpage{
+%     \clearpage
+%     \input{../output/self_reported_attention.tex}
+%     \clearpage
+% }
+
+% Starting again at the top with the gender-split. Though women are to some extent more attentive to inflation than men, they report significantly lower attention when asked about it. Specifically, their $A_i^*$-distribution has less mass on the top two intervals but more on the bottom three. Self reported attention across different age-groups is only to some part in line with revealed attention as respondents above 50 see themselves as the most attentive even though their reveald attention was lower compared to those middle-aged. Across income quintiles there is no signficant trend in self-assesed attention. Lastly, higher educated respondents state higher attention and have up to 5\% more mass on the upper two intervals even though they are somewhat less attentive than those with secondary education.
+
+
+
+% \clearpage
+% \begin{figure}[ht]
+% \centering
+% \begin{subfigure}[t]{0.48\linewidth}
+%     \includegraphics[width=\linewidth]{../output/obs_per_topical_wave_gender.png}
+%     \caption{Gender}
+% \end{subfigure}
+% \hfill
+% \begin{subfigure}[t]{0.48\linewidth}
+%     \includegraphics[width=\linewidth]{../output/obs_per_topical_wave_age.png}
+%     \caption{Age}
+% \end{subfigure}
+
+% \medskip
+
+% \begin{subfigure}[t]{0.48\linewidth}
+%     \includegraphics[width=\linewidth]{../output/obs_per_topical_wave_quint.png}
+%     \caption{Income quintile}
+% \end{subfigure}
+% \hfill
+% \begin{subfigure}[t]{0.48\linewidth}
+%     \includegraphics[width=\linewidth]{../output/obs_per_topical_wave_educ.png}
+%     \caption{Education}
+% \end{subfigure}
+% \caption{Topical Sample Composition by wave and group. Each panel shows for the respective split how many observations are available in total for a given survey wave and how the observations are distributed across that split's groups. The yearly topical survey on "Central Banking" was only conducted in August of 2023, 2024 and 2025.}
+% \label{fig:decomp_wave_group_top}
+% \end{figure}
+
+
+% \clearpage
+% \begin{landscape}
+% \begin{figure}[ht]
+% \centering
+% \begin{subfigure}[t]{0.48\linewidth}
+%     \includegraphics[width=\linewidth]{../output/self_rep_att_dist_gender.png}
+%     \caption{Gender}
+% \end{subfigure}
+% \hfill
+% \begin{subfigure}[t]{0.48\linewidth}
+%     \includegraphics[width=\linewidth]{../output/self_rep_att_dist_educ.png}
+%     \caption{Education}
+% \end{subfigure}
+
+% \medskip
+
+% \begin{subfigure}[t]{0.48\linewidth}
+%     \includegraphics[width=\linewidth]{../output/self_rep_att_dist_quint.png}
+%     \caption{Income quintile}
+% \end{subfigure}
+% \hfill
+% \begin{subfigure}[t]{0.48\linewidth}
+%     \includegraphics[width=\linewidth]{../output/self_rep_att_dist_age.png}
+%     \caption{Age}
+% \end{subfigure}
+% \caption{Self Reported Attention by group (Unweighted). The question is: "How much attention do you currently pay to changes in prices in general in the country you currently live in?" (for the full question see Appendix \ref{sec:yearly_topical_module}). Respondents can answer from 1 ("almost no attention") to 5 ("a great deal of attention").}
+% \label{fig:self_reported_by_split}
+% \end{figure}
+% \end{landscape}
+
+
+% \clearpage
+% \begin{landscape}
+% \begin{figure}[ht]
+% \centering
+% \begin{subfigure}[t]{0.48\linewidth}
+%     \includegraphics[width=\linewidth]{../output/self_rep_att_dist_gender.png}
+%     \caption{Gender}
+% \end{subfigure}
+% \hfill
+% \begin{subfigure}[t]{0.48\linewidth}
+%     \includegraphics[width=\linewidth]{../output/self_rep_att_dist_educ.png}
+%     \caption{Education}
+% \end{subfigure}
+
+% \medskip
+
+% \begin{subfigure}[t]{0.48\linewidth}
+%     \includegraphics[width=\linewidth]{../output/self_rep_att_dist_quint.png}
+%     \caption{Income quintile}
+% \end{subfigure}
+% \hfill
+% \begin{subfigure}[t]{0.48\linewidth}
+%     \includegraphics[width=\linewidth]{../output/self_rep_att_dist_age.png}
+%     \caption{Age}
+% \end{subfigure}
+% \caption{Self Reported Attention by group (Weighted). The question is: "How much attention do you currently pay to changes in prices in general in the country you currently live in?" (for the full question see Appendix \ref{sec:yearly_topical_module}). Respondents can answer from 1 ("almost no attention") to 5 ("a great deal of attention").}
+% \label{fig:self_reported_by_split_wgt}
+% \end{figure}
+% \end{landscape}
+
+
+
+
+
+% \clearpage
+% \begin{figure}[ht]
+% \centering
+% \includegraphics[width=0.79\linewidth]{../output/att_by_compl_obs_group.png}
+% \caption{Revealed attention for different individual panel lengths. The motivation is to test whether revealed attention differs across individual panel lengths to check for Nickel-Bias. This naive test is of course not definitive but seems to validate the estimator choice.}
+% \label{fig:att_by_compl_obs_group}
+% \end{figure}

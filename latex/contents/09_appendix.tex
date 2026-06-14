@@ -116,131 +116,73 @@ You can provide a number up to one decimal place.
 \end{landscape}
 
 
-\clearpage
-\begin{figure}[ht]
-\centering
-\begin{subfigure}[t]{0.48\linewidth}
-    \includegraphics[width=\linewidth]{../output/obs_per_topical_wave_gender.png}
-    \caption{Gender}
-\end{subfigure}
-\hfill
-\begin{subfigure}[t]{0.48\linewidth}
-    \includegraphics[width=\linewidth]{../output/obs_per_topical_wave_age.png}
-    \caption{Age}
-\end{subfigure}
-
-\medskip
-
-\begin{subfigure}[t]{0.48\linewidth}
-    \includegraphics[width=\linewidth]{../output/obs_per_topical_wave_quint.png}
-    \caption{Income quintile}
-\end{subfigure}
-\hfill
-\begin{subfigure}[t]{0.48\linewidth}
-    \includegraphics[width=\linewidth]{../output/obs_per_topical_wave_educ.png}
-    \caption{Education}
-\end{subfigure}
-\caption{Topical Sample Composition by wave and group. Each panel shows for the respective split how many observations are available in total for a given survey wave and how the observations are distributed across that split's groups. The yearly topical survey on "Central Banking" was only conducted in August of 2023, 2024 and 2025.}
-\label{fig:decomp_wave_group_top}
-\end{figure}
-
-
-\clearpage
-\begin{landscape}
-\begin{figure}[ht]
-\centering
-\begin{subfigure}[t]{0.48\linewidth}
-    \includegraphics[width=\linewidth]{../output/self_rep_att_dist_gender.png}
-    \caption{Gender}
-\end{subfigure}
-\hfill
-\begin{subfigure}[t]{0.48\linewidth}
-    \includegraphics[width=\linewidth]{../output/self_rep_att_dist_educ.png}
-    \caption{Education}
-\end{subfigure}
-
-\medskip
-
-\begin{subfigure}[t]{0.48\linewidth}
-    \includegraphics[width=\linewidth]{../output/self_rep_att_dist_quint.png}
-    \caption{Income quintile}
-\end{subfigure}
-\hfill
-\begin{subfigure}[t]{0.48\linewidth}
-    \includegraphics[width=\linewidth]{../output/self_rep_att_dist_age.png}
-    \caption{Age}
-\end{subfigure}
-\caption{Self Reported Attention by group (Unweighted). The question is: "How much attention do you currently pay to changes in prices in general in the country you currently live in?" (for the full question see Appendix \ref{sec:yearly_topical_module}). Respondents can answer from 1 ("almost no attention") to 5 ("a great deal of attention").}
-\label{fig:self_reported_by_split}
-\end{figure}
-\end{landscape}
-
-
-\clearpage
-\begin{landscape}
-\begin{figure}[ht]
-\centering
-\begin{subfigure}[t]{0.48\linewidth}
-    \includegraphics[width=\linewidth]{../output/self_rep_att_dist_gender.png}
-    \caption{Gender}
-\end{subfigure}
-\hfill
-\begin{subfigure}[t]{0.48\linewidth}
-    \includegraphics[width=\linewidth]{../output/self_rep_att_dist_educ.png}
-    \caption{Education}
-\end{subfigure}
-
-\medskip
-
-\begin{subfigure}[t]{0.48\linewidth}
-    \includegraphics[width=\linewidth]{../output/self_rep_att_dist_quint.png}
-    \caption{Income quintile}
-\end{subfigure}
-\hfill
-\begin{subfigure}[t]{0.48\linewidth}
-    \includegraphics[width=\linewidth]{../output/self_rep_att_dist_age.png}
-    \caption{Age}
-\end{subfigure}
-\caption{Self Reported Attention by group (Weighted). The question is: "How much attention do you currently pay to changes in prices in general in the country you currently live in?" (for the full question see Appendix \ref{sec:yearly_topical_module}). Respondents can answer from 1 ("almost no attention") to 5 ("a great deal of attention").}
-\label{fig:self_reported_by_split_wgt}
-\end{figure}
-\end{landscape}
-
-
-
-% \clearpage
-% \begin{figure}[ht]
-% \centering
-% \includegraphics[width=0.79\linewidth]{../output/att_by_compl_obs_group.png}
-% \caption{Revealed attention for different individual panel lengths. The motivation is to test whether revealed attention differs across individual panel lengths to check for Nickel-Bias. This naive test is of course not definitive but seems to validate the estimator choice.}
-% \label{fig:att_by_compl_obs_group}
-% \end{figure}
-
-
 
 
 \clearpage
 \section{Estimation Derivations}\label{sec:estimation_proofs}
 
+\subsection{Derivation of Optimal Attention $\gamma$}\label{sec:derivation_gamma}
 
-\subsection{Derivations for Bias due to Misspecification}\label{sec:missspec_derivations}
 
-\subsection{Derivation for Bias with 5-year-ahead inflation expectations as anchor}\label{sec:5y_bias_derivation}
+\subsection{Derivations for Bias due to Measurement Error}\label{sec:ME_bias_derivation}
+
+Observable expectations relate to true expectations via $\tilde{\pi}_{i,t+2|t} = \pi^*_{i,t+2|t} + \xi_{i,t}$, where $\xi_{i,t}$ is i.i.d.\ across time with mean zero and variance $\sigma_\xi^2$, and is independent of $\pi^*$ and $u$. Substituting $\pi^*_{i,t+2|t} = \tilde{\pi}_{i,t+2|t} - \xi_{i,t}$ into the true first-differenced model (\ref{eq:FD_structural}) gives the observables equation
+\begin{equation*}
+    \Delta_3 \tilde{\pi}_{i,t+2|t} = c_1\,\Delta_3\tilde{\pi}_{i,t-1|t-3} + c_2\,\Delta_3\pi_{t-1} + \eta_{i,t},
+\end{equation*}
+where the composite error is
+\begin{equation*}
+    \eta_{i,t} := \Delta_3 u_{i,t} + (\xi_{i,t} - \xi_{i,t-3}) - c_1(\xi_{i,t-3} - \xi_{i,t-6}).
+\end{equation*}
+
+In the just-identified case with instrument $\tilde{\pi}_{i,t-4|t-6}$, the IV estimator satisfies
+\begin{equation*}
+    \plim\left(\hat{c}_1\right) = c_1 + \frac{\Cov\left(\tilde{\pi}_{i,t-4|t-6},\,\eta_{i,t}\right)}{\Cov\left(\tilde{\pi}_{i,t-4|t-6},\,\Delta_3\tilde{\pi}_{i,t-1|t-3}\right)}.
+\end{equation*}
+
+\noindent\textit{Numerator.} Since $\tilde{\pi}_{i,t-4|t-6} = \pi^*_{i,t-4|t-6} + \xi_{i,t-6}$, expanding gives
+\begin{align*}
+    \Cov\left(\tilde{\pi}_{i,t-4|t-6},\,\eta_{i,t}\right)
+    &=\Cov\left(\pi^*_{i,t-4|t-6},\,\Delta_3 u_{i,t} + (\xi_{i,t}-\xi_{i,t-3}) - c_1(\xi_{i,t-3}-\xi_{i,t-6})\right)\\
+    &\quad + \Cov\left(\xi_{i,t-6},\,\Delta_3 u_{i,t}\right) \\
+    &\quad + \Cov\left(\xi_{i,t-6},\,\xi_{i,t}-\xi_{i,t-3}\right) \\
+    &\quad + \Cov\left(\xi_{i,t-6},\,-c_1(\xi_{i,t-3}-\xi_{i,t-6})\right).
+\end{align*}
+The first line vanishes by independence of $\pi^*$ from $\xi$ and $u$. The three remaining terms: $\Cov(\xi_{i,t-6}, \Delta_3 u_{i,t}) = 0$ (by independence), $\Cov(\xi_{i,t-6}, \xi_{i,t}-\xi_{i,t-3}) = 0$ (by i.i.d. measurement errors), and
+\begin{equation*}
+    \Cov\left(\xi_{i,t-6},\,-c_1(\xi_{i,t-3}-\xi_{i,t-6})\right) = c_1\,\Var(\xi_{i,t-6}) = c_1\sigma_\xi^2.
+\end{equation*}
+So, $\Cov\left(\tilde{\pi}_{i,t-4|t-6},\,\eta_{i,t}\right)=c_1\sigma_\xi^2$.
+
+\noindent\textit{Denominator.} Define $m_g := \Cov(\tilde{\pi}_{i,t-4|t-6},\,\Delta_3\tilde{\pi}_{i,t-1|t-3})$. Since $\Delta_3\tilde{\pi}_{i,t-1|t-3} = (\pi^*_{i,t-1|t-3} + \xi_{i,t-3}) - (\pi^*_{i,t-4|t-6} + \xi_{i,t-6})$ we get:
+\begin{align*}
+    m_g &= \Cov\left(\pi^*_{i,t-4|t-6} + \xi_{i,t-6},\;(\pi^*_{i,t-1|t-3} - \pi^*_{i,t-4|t-6}) + (\xi_{i,t-3} - \xi_{i,t-6})\right) \\
+        &= \Cov\left(\pi^*_{i,t-4|t-6},\,\Delta_3\pi^*_{i,t-1|t-3}\right) + \Cov\left(\xi_{i,t-6},\,-\xi_{i,t-6}\right) \\
+        &= \Cov\left(\pi^*_{i,t-4|t-6},\,\Delta_3\pi^*_{i,t-1|t-3}\right) - \sigma_\xi^2 \\
+        &= \Cov\left(\pi^*_{i,t-4|t-6},\,\pi^*_{i,t-1|t-3}\right) - \sigma_\pi^2 - \sigma_\xi^2 <0.
+\end{align*}
+So the denominator is the persistence of true inflation expectations minus true expectation variance and measurement error variance. Since $m_g$ is a covariance of observables, its negative sign can be verified directly from the data.
+
+\noindent\textit{Result.} Combining numerator and denominator,
+\begin{equation*}
+    \plim\left(\hat{c}_1^{IV}\right) = c_1 + \frac{c_1\sigma_{\xi,g}^2}{m_g} = c_1\cdot\frac{m_g + \sigma_{\xi,g}^2}{m_g} < c_1.
+\end{equation*}
+Since $m_g < 0$ and $c_1\sigma_{\xi,g}^2 > 0$, the bias $c_1\sigma_{\xi,g}^2/m_g < 0$: the AH-IV estimator with $\tilde{\pi}_{i,t-4|t-6}$ as level instrument for the first-differenced regressor yields a \emph{downward}-biased $\hat{c}_1$ and therefore an \emph{upward}-biased attention estimate $\hat{\gamma} = \hat c_2/(\hat c_1 + \hat c_2)$.
+
+
+% \subsection{Derivation for Bias with 5-year-ahead inflation expectations as anchor}\label{sec:5y_bias_derivation}
 
 
 % \clearpage
 % \section{Dropped Bins}\label{sec:dropped_bins}
 % \input{../output/dropped_bins.tex}
 
-\clearpage
-\section{Robustness Checks}\label{sec:robustness_checks}
-\input{../output/revealed_attention_tenure.tex}
+% \clearpage
+% \section{Robustness Checks}\label{sec:robustness_checks}
+% \input{../output/revealed_attention_tenure.tex}
 
-\clearpage
-\input{../output/fe_comparison_cfe.tex}
-
-\clearpage
-\input{../output/intercept_5y_robustness.tex}
+% \clearpage
+% \input{../output/intercept_5y_robustness.tex}
 
 
 

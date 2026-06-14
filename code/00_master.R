@@ -1,78 +1,28 @@
-rm(list=ls()[!(ls() %in% c("core"))])
+rm(list = ls()[!(ls() %in% c("core"))])
 
 setwd("/Users/raphaelvochtel/Documents/inflation_exp")
-my_dir                 <- getwd()
+my_dir <- getwd()
 
 
-if ("ggplot2" %in% rownames(installed.packages()) == FALSE) {
-  install.packages("ggplot2")
+#### Packages ####
+
+packages <- c(
+  "ggplot2",    # plots
+  "dplyr",      # data manipulation (also re-exports tibble, sym)
+  "lubridate",  # date arithmetic (ym, interval, months)
+  "fixest",     # feols — AH-IV estimation
+  "seasonal",   # seas() — X-13ARIMA-SEATS for CPI seasonal adjustment
+  "kableExtra", # LaTeX table construction
+  "numDeriv",   # jacobian() — delta method in Wald tests
+  "showtext"    # LM Roman font for plots
+)
+
+for (pkg in packages) {
+  if (!requireNamespace(pkg, quietly = TRUE)) install.packages(pkg)
+  library(pkg, character.only = TRUE)
 }
-library(ggplot2)
+rm(packages, pkg)
 
-if ("msm" %in% rownames(installed.packages()) == FALSE) {
-  install.packages("msm")
-}
-library(msm)
-
-if ("fixest" %in% rownames(installed.packages()) == FALSE) {
-  install.packages("fixest")
-}
-library(fixest)
-
-if ("readxl" %in% rownames(installed.packages()) == FALSE) {
-  install.packages("readxl")
-}
-library(readxl)
-
-if ("lmtest" %in% rownames(installed.packages()) == FALSE) {
-  install.packages("lmtest")
-}
-library(lmtest)
-
-if ("sandwich" %in% rownames(installed.packages()) == FALSE) {
-  install.packages("sandwich")
-}
-library(sandwich)
-
-if ("openxlsx" %in% rownames(installed.packages()) == FALSE) {
-  install.packages("openxlsx")
-}
-library(openxlsx)
-
-if ("modelsummary" %in% rownames(installed.packages()) == FALSE) {
-  install.packages("modelsummary")
-}
-library(modelsummary)
-
-if ("pandoc" %in% rownames(installed.packages()) == FALSE) {
-  install.packages("pandoc")
-}
-library(pandoc)
-
-if ("tidyverse" %in% rownames(installed.packages()) == FALSE) {
-  install.packages("tidyverse")
-}
-library(tidyverse)
-
-if ("seasonal" %in% rownames(installed.packages()) == FALSE) {
-  install.packages("seasonal")
-}
-library(seasonal)
-
-if ("kableExtra" %in% rownames(installed.packages()) == FALSE) {
-  install.packages("kableExtra")
-}
-library(kableExtra)
-
-if ("numDeriv" %in% rownames(installed.packages()) == FALSE) {
-  install.packages("numDeriv")
-}
-library(numDeriv)
-
-if ("showtext" %in% rownames(installed.packages()) == FALSE) {
-  install.packages("showtext", repos = "https://cloud.r-project.org")
-}
-library(showtext)
 font_add(
   "LM Roman",
   regular    = "/usr/local/texlive/2026basic/texmf-dist/fonts/opentype/public/lm/lmroman10-regular.otf",
@@ -84,23 +34,22 @@ showtext_auto()
 showtext_opts(dpi = 300)
 
 
-#### Load helper functions ####
+#### Helper functions ####
+
 source("code/hf_Conduct_Analysis.R")
 source("code/hf_Make_Tex_Table.R")
 
 
-#### paths #####
+#### Paths ####
+
 input_data_path  <- paste0(my_dir, "/input_data/ECB CES")
 base_output_path <- paste0(my_dir, "/output")
 
 
-#### Winsorizing thresholds ####
+#### Global parameters ####
 
-winsor_lower <- -40   # lower bound for annual exp_infl_1y_pf
-winsor_upper <-  60   # upper bound for annual exp_infl_1y_pf
-
-swing_threshold <- 20 # max swing between waves within individual
-
-min_obs_fe <- 15      # min complete observations per individual
+lob <- -40   # annual lower bound for exp_infl_1y_pf
+upb <-  60   # annual upper bound for exp_infl_1y_pf
+swt <-  20   # swing threshold: max |Δ₃E| within individual
 
 set.seed(42)
