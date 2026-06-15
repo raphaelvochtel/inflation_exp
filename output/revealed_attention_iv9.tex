@@ -1,44 +1,39 @@
-\begin{table}[!h]
-\centering
-\caption{\label{tab:revealed_attention_iv9}Revealed Attention, Perceived Persistence, and Information Costs --- AH-IV ($E_{t-9}$ instrument)}
-\centering
-\fontsize{8}{10}\selectfont
-\begin{adjustbox}{width=\linewidth,center}
-\begin{threeparttable}
-\begin{tabular}[t]{>{\raggedright\arraybackslash}p{2.2cm}cccccccccc}
+\setlength{\tabcolsep}{3pt}
+\fontsize{7}{9}\selectfont
+\begin{longtable}[l]{>{\raggedright\arraybackslash}p{2.5cm}ccccccccccccccccc}
+\caption{\label{tab:revealed_attention_iv9}Revealed Attention, Perceived Persistence, Prior Variance and Information Cost --- AH-IV (measurement error robust)} \\
 \toprule
-\multicolumn{1}{c}{ } & \multicolumn{8}{c}{AH-IV ($E_{t-9}$ instrument)} & \multicolumn{2}{c}{ } \\
-\cmidrule(l{3pt}r{3pt}){2-9}
-  & $\hat{\gamma}$ & p-val & $\hat{\rho}_\pi$ & p-val & $\hat{\sigma}_\pi^2$ & p-val & $\hat{\tilde{\lambda}}$ & p-val & $n$ & ind.\\
+ & \multicolumn{1}{c}{\textbf{Population}} & \multicolumn{3}{c}{\textbf{Gender}} & \multicolumn{4}{c}{\textbf{Age}} & \multicolumn{6}{c}{\textbf{Income}} & \multicolumn{3}{c}{\textbf{Education}} \\
+\cmidrule(lr){2-2}\cmidrule(lr){3-5}\cmidrule(lr){6-9}\cmidrule(lr){10-15}\cmidrule(lr){16-18}
+ & combined & male & female & p-val & 18-34 & 35-49 & 50+ & p-val & Q1 & Q2 & Q3 & Q4 & Q5 & p-val & secondary & higher & p-val \\
 \midrule
-\addlinespace[0.4em]
-\multicolumn{11}{l}{\textbf{Population}}\\
-\hspace{1em}combined & \makecell{0.065*** \\ (0.007)} &  & \makecell{0.613*** \\ (0.042)} &  & \makecell{2.207*** \\ (0.019)} &  & \makecell{1.549*** \\ (0.222)} &  & 478,764 & 44,013\\
-\addlinespace[0.4em]
-\multicolumn{11}{l}{\textbf{Gender}}\\
-\hspace{1em}male & \makecell{0.059*** \\ (0.009)} & 0.103 & \makecell{0.652*** \\ (0.067)} & 0.298 & \makecell{1.984*** \\ (0.026)} & $<$0.001 & \makecell{1.587*** \\ (0.336)} & 0.498 & 251,863 & 22,977\\
-\hspace{1em}female & \makecell{0.084*** \\ (0.012)} &  & \makecell{0.561*** \\ (0.057)} &  & \makecell{2.247*** \\ (0.029)} &  & \makecell{1.294*** \\ (0.273)} &  & 226,901 & 21,036\\
-\addlinespace[0.4em]
-\multicolumn{11}{l}{\textbf{Age}}\\
-\hspace{1em}18-34 & \makecell{0.038*** \\ (0.012)} & 0.053 & \makecell{0.820*** \\ (0.134)} & 0.123 & \makecell{2.852*** \\ (0.054)} & $<$0.001 & \makecell{3.689*** \\ (1.227)} & 0.142 & 89,805 & 8,594\\
-\hspace{1em}35-49 & \makecell{0.078*** \\ (0.013)} &  & \makecell{0.534*** \\ (0.059)} &  & \makecell{2.342*** \\ (0.030)} &  & \makecell{1.232*** \\ (0.283)} &  & 216,613 & 19,556\\
-\hspace{1em}50+ & \makecell{0.068*** \\ (0.012)} &  & \makecell{0.635*** \\ (0.073)} &  & \makecell{1.631*** \\ (0.027)} &  & \makecell{1.227*** \\ (0.293)} &  & 172,346 & 15,863\\
-\addlinespace[0.4em]
-\multicolumn{11}{l}{\textbf{Income}}\\
-\hspace{1em}Q1 & \makecell{0.118*** \\ (0.035)} & 0.072 & \makecell{0.364*** \\ (0.085)} & 0.024 & \makecell{2.694*** \\ (0.060)} & $<$0.001 & \makecell{0.629** \\ (0.314)} & 0.071 & 91,027 & 8,482\\
-\hspace{1em}Q2 & \makecell{0.046*** \\ (0.015)} &  & \makecell{0.740*** \\ (0.108)} &  & \makecell{2.266*** \\ (0.049)} &  & \makecell{2.367*** \\ (0.709)} &  & 93,337 & 8,653\\
-\hspace{1em}Q3 & \makecell{0.048*** \\ (0.015)} &  & \makecell{0.649*** \\ (0.095)} &  & \makecell{2.046*** \\ (0.042)} &  & \makecell{1.640*** \\ (0.496)} &  & 96,051 & 8,755\\
-\hspace{1em}Q4 & \makecell{0.051*** \\ (0.014)} &  & \makecell{0.743*** \\ (0.122)} &  & \makecell{1.809*** \\ (0.037)} &  & \makecell{1.897*** \\ (0.640)} &  & 98,667 & 9,025\\
-\hspace{1em}Q5 & \makecell{0.097*** \\ (0.019)} &  & \makecell{0.529*** \\ (0.086)} &  & \makecell{1.776*** \\ (0.037)} &  & \makecell{0.896*** \\ (0.307)} &  & 99,682 & 9,098\\
-\addlinespace[0.4em]
-\multicolumn{11}{l}{\textbf{Education}}\\
-\hspace{1em}secondary & \makecell{0.072*** \\ (0.013)} & 0.697 & \makecell{0.603*** \\ (0.065)} & 0.858 & \makecell{2.285*** \\ (0.035)} & $<$0.001 & \makecell{1.545*** \\ (0.348)} & 0.526 & 204,021 & 18,934\\
-\hspace{1em}higher & \makecell{0.066*** \\ (0.010)} &  & \makecell{0.587*** \\ (0.062)} &  & \makecell{1.960*** \\ (0.023)} &  & \makecell{1.263*** \\ (0.275)} &  & 274,743 & 25,079\\
+\endfirsthead
+\multicolumn{18}{l}{\small Table~\thetable{} \textit{(continued)}} \\[0.3em]
+\toprule
+ & \multicolumn{1}{c}{\textbf{Population}} & \multicolumn{3}{c}{\textbf{Gender}} & \multicolumn{4}{c}{\textbf{Age}} & \multicolumn{6}{c}{\textbf{Income}} & \multicolumn{3}{c}{\textbf{Education}} \\
+\cmidrule(lr){2-2}\cmidrule(lr){3-5}\cmidrule(lr){6-9}\cmidrule(lr){10-15}\cmidrule(lr){16-18}
+ & combined & male & female & p-val & 18-34 & 35-49 & 50+ & p-val & Q1 & Q2 & Q3 & Q4 & Q5 & p-val & secondary & higher & p-val \\
+\midrule
+\endhead
+\endfoot
 \bottomrule
-\end{tabular}
-\begin{tablenotes}
-\item \textit{Note:} All estimates use the AH-IV estimator with $E_{t-9}$ instrument (ME-free (Nickell-consistent)). Individual fixed effects removed by first-differencing. $\hat{\gamma} = \hat{c}_2/(\hat{c}_1+\hat{c}_2)$ is the Kalman attention parameter. $\hat{\rho}_\pi = \hat{c}_1+\hat{c}_2$ is perceived inflation persistence. $\hat{\sigma}_\pi^2$ is the CP-weighted group-average predictive variance of inflation estimated from respondents' probabilistic bin distributions (C1150/C1152, converted to qoq scale). $\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1+\hat{c}_2)\hat{\sigma}_\pi^2$ is the implied structural information cost (Pfäuti 2023, Lemma 1). \textit{p-val}: Wald test of equality across groups within each split ($H_0$: all groups equal; $\chi^2$, cluster-robust VCV). For $\hat{\sigma}_\pi^2$: F-test from weighted linear model. For $\hat{\tilde{\lambda}}$: Wald test treating $\hat{\sigma}_\pi^2$ as a plug-in constant. CP-reweighted sample. Standard errors clustered at the individual level (delta method for derived quantities). * $p<0.10$, ** $p<0.05$, *** $p<0.01$.
-\end{tablenotes}
-\end{threeparttable}
-\end{adjustbox}
-\end{table}
+\multicolumn{18}{p{0.97\linewidth}}{\footnotesize \textit{Note:} All estimates use the AH-IV estimator with $E_{t-9}$ instrument (ME-free (Nickell-consistent)). Individual fixed effects removed by first-differencing. $\hat{c}_1$ and $\hat{c}_2$ are the structural coefficients. $\hat{\gamma} = \hat{c}_2/(\hat{c}_1+\hat{c}_2)$ is the Kalman attention parameter. $\hat{\rho}_\pi = \hat{c}_1+\hat{c}_2$ is perceived inflation persistence. $\hat{\sigma}_\pi^2$ is the CP-weighted group-average predictive variance of inflation estimated from respondents' probabilistic bin distributions (C1150/C1152, qoq scale). $\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1+\hat{c}_2)\hat{\sigma}_\pi^2$ is the implied structural information cost (Pf\"auti 2023, Lemma 1). \textit{p-val}: Wald test of equality across groups within each split ($H_0$: all groups equal; $\chi^2$, cluster-robust VCV). For $\hat{\sigma}_\pi^2$: F-test from weighted linear model. For $\hat{\tilde{\lambda}}$: Wald test treating $\hat{\sigma}_\pi^2$ as plug-in. CP-reweighted sample. Standard errors in parentheses, clustered at individual level (delta method for derived quantities).} \\
+\endlastfoot
+$\hat{c}_1$ & \makecell{0.573 \\ (0.042)} & \makecell{0.614 \\ (0.067)} & \makecell{0.514 \\ (0.057)} & 0.254 & \makecell{0.789 \\ (0.134)} & \makecell{0.492 \\ (0.059)} & \makecell{0.592 \\ (0.073)} & 0.108 & \makecell{0.321 \\ (0.085)} & \makecell{0.706 \\ (0.109)} & \makecell{0.618 \\ (0.097)} & \makecell{0.705 \\ (0.122)} & \makecell{0.478 \\ (0.086)} & 0.018 & \makecell{0.560 \\ (0.065)} & \makecell{0.549 \\ (0.062)} & 0.901 \\
+\addlinespace[0.4em]
+$\hat{c}_2$ & \makecell{0.040 \\ (0.003)} & \makecell{0.038 \\ (0.005)} & \makecell{0.047 \\ (0.005)} & 0.213 & \makecell{0.031 \\ (0.009)} & \makecell{0.042 \\ (0.005)} & \makecell{0.043 \\ (0.006)} & 0.491 & \makecell{0.043 \\ (0.009)} & \makecell{0.034 \\ (0.010)} & \makecell{0.031 \\ (0.008)} & \makecell{0.038 \\ (0.008)} & \makecell{0.051 \\ (0.007)} & 0.358 & \makecell{0.043 \\ (0.006)} & \makecell{0.039 \\ (0.005)} & 0.529 \\
+\addlinespace[0.4em]
+First-stage $F$ & 1809.5 & 869.7 & 875.6 &  & 330.2 & 872.1 & 568.8 &  & 447.1 & 343.1 & 314.3 & 290.9 & 541.1 &  & 922.3 & 1001.4 &  \\
+\addlinespace[0.4em]
+$n$ & 478,764 & 251,863 & 226,901 &  & 89,805 & 216,613 & 172,346 &  & 91,027 & 93,337 & 96,051 & 98,667 & 99,682 &  & 204,021 & 274,743 &  \\
+\addlinespace[0.4em]
+Individuals & 44,013 & 22,977 & 21,036 &  & 8,594 & 19,556 & 15,863 &  & 8,482 & 8,653 & 8,755 & 9,025 & 9,098 &  & 18,934 & 25,079 &  \\
+\midrule
+$\hat{\gamma} = \hat{c}_2/(\hat{c}_1{+}\hat{c}_2)$ & \makecell{0.065 \\ (0.007)} & \makecell{0.059 \\ (0.009)} & \makecell{0.084 \\ (0.012)} & 0.103 & \makecell{0.038 \\ (0.012)} & \makecell{0.078 \\ (0.013)} & \makecell{0.068 \\ (0.012)} & 0.053 & \makecell{0.118 \\ (0.035)} & \makecell{0.046 \\ (0.015)} & \makecell{0.048 \\ (0.015)} & \makecell{0.051 \\ (0.014)} & \makecell{0.097 \\ (0.019)} & 0.072 & \makecell{0.072 \\ (0.013)} & \makecell{0.066 \\ (0.010)} & 0.697 \\
+\addlinespace[0.4em]
+$\hat{\rho}_\pi = \hat{c}_1{+}\hat{c}_2$ & \makecell{0.613 \\ (0.042)} & \makecell{0.652 \\ (0.067)} & \makecell{0.561 \\ (0.057)} & 0.298 & \makecell{0.820 \\ (0.134)} & \makecell{0.534 \\ (0.059)} & \makecell{0.635 \\ (0.073)} & 0.123 & \makecell{0.364 \\ (0.085)} & \makecell{0.740 \\ (0.108)} & \makecell{0.649 \\ (0.095)} & \makecell{0.743 \\ (0.122)} & \makecell{0.529 \\ (0.086)} & 0.024 & \makecell{0.603 \\ (0.065)} & \makecell{0.587 \\ (0.062)} & 0.858 \\
+\midrule
+$\hat{\sigma}_\pi^2$ & \makecell{0.532 \\ (0.002)} & \makecell{0.487 \\ (0.002)} & \makecell{0.565 \\ (0.002)} & $<$0.001 & \makecell{0.714 \\ (0.004)} & \makecell{0.578 \\ (0.002)} & \makecell{0.406 \\ (0.002)} & $<$0.001 & \makecell{0.673 \\ (0.004)} & \makecell{0.565 \\ (0.004)} & \makecell{0.517 \\ (0.003)} & \makecell{0.453 \\ (0.003)} & \makecell{0.436 \\ (0.003)} & $<$0.001 & \makecell{0.571 \\ (0.003)} & \makecell{0.487 \\ (0.002)} & $<$0.001 \\
+\midrule
+$\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1{+}\hat{c}_2)\hat{\sigma}_\pi^2$ & \makecell{0.373 \\ (0.053)} & \makecell{0.390 \\ (0.083)} & \makecell{0.326 \\ (0.069)} & 0.549 & \makecell{0.924 \\ (0.307)} & \makecell{0.304 \\ (0.070)} & \makecell{0.305 \\ (0.073)} & 0.138 & \makecell{0.157 \\ (0.078)} & \makecell{0.591 \\ (0.177)} & \makecell{0.414 \\ (0.125)} & \makecell{0.476 \\ (0.160)} & \makecell{0.220 \\ (0.075)} & 0.067 & \makecell{0.386 \\ (0.087)} & \makecell{0.314 \\ (0.068)} & 0.513 \\
+\end{longtable}

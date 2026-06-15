@@ -1,9 +1,6 @@
 \section{Results}\label{sec:results}
 
-% Results for the individual fixed effect model estimated by the \textcite{anderson_formulation_1982} estimator are presented in Table \ref{}. The first column displays results for the specification with level-lag $\pi_{i,t-4|t-6}$ that is not measurement-error robust  
-
-
-% Baseline and bias-corrected $\hat\gamma$s are reported in Table \ref{tab:revealed_attention}. Besides the estimates themselves, the table also includes for each split the p-values of a (combined) test on equality. Formally, the null is $\gamma^{g_1}=\gamma^{g_2}=...= \gamma^{g_G}$. All reported SEs and p-values are robust to heteroeskedasticity and serial-correlation within individuals. Reported uncertainty in $\hat c_1^*$ accounts for the uncertainty in each of its components ($\hat c_1^{AH}, \hat m_g, \hat \sigma_{\xi,g}^2$). Remember that estimates can be interpreted as ceteris paribus, meaning that one compares respondents that only differ with respect to that split.
+Table \ref{tab:revealed_attention_iv9} reports estimation results for all four demographic splits. For each group it displays the structural coefficients $\hat{c}_1$ and $\hat{c}_2$ from the IFE-IV estimator (see Section \ref{sec:estimator_choice}), the derived attention parameter $\hat{\gamma}_g = \hat{c}_2/(\hat{c}_1+\hat{c}_2)$ and perceived persistence $\hat{\rho}_{\pi,g} = \hat{c}_1+\hat{c}_2$, the prior variance $\hat{\sigma}_{\pi,g}^2$ estimated from respondents' probabilistic bin distributions, and the implied structural information cost $\hat{\tilde{\lambda}}_g$ recovered by inverting the optimality condition. The weights from Section \ref{sec:within_bin_weights} ensure that groups within a split share the same joint distribution of all other characteristics, so differences across groups carry a ceteris paribus interpretation. Standard errors are clustered at the individual level (delta method for derived quantities), and equality across groups within each split is tested by a Wald $\chi^2$ test.
 
 \afterpage{
     \clearpage
@@ -13,32 +10,68 @@
     \clearpage
 }
 
+First, let us only focus on the estimates for revealed attention as Figure \ref{fig:decomp_attention_differences} down below will give a more intuitive and visual approach to the decomposition of it into the three subcomponents $(\hat\rho_{g,\pi},\hat\sigma_{g,\pi}^2, \hat{\tilde \lambda_g})$. Revealed attention for the combined population is low with 0.065 considering that the sample 2020-2026 covers the post-pandemic inflation surge. Moreover, while there are some differences between groups, overall attention is relatively homogenous across groups differing by approximately 2bp from the population baseline. Note that none of the nulls of equal attention across groups of a split can be rejected at conventional levels and that (even though not everwhere explicitly reported) most pair-wise comparisons are also not statistically significant. 
+
+Before going through the results in more detail it might be helpful to gain some intuition for what kind of attention differences are even \emph{qualitatively} relevant. To illustrate this think of two identical agents, but one has $\gamma_1=0.055$ the other $\gamma_2=0.075$. Furthermore, assume both initially expected 2\% inflation and now receive repeatedly signals of 3\% inflation. It takes the first agent 82 periods to get his posterior belief to 2.9\%, the second 60 periods.\footnote{The formula for this back-of-the-envelope calculation is: After $n$ periods of repeatedly receiving signal $\pi^*$, the posterior belief is $b_n = (1-\gamma) b_0 + \gamma\pi^*$, where $b_0$ is the "starting belief". Requiring $b_n > \pi^* - \delta$ yields $n > \frac{\log\left(\delta\,/\,(\pi^* - b_0)\right)}{\log(1-\gamma)}$. Here $\pi^*=3\%$, $b_0=2\%$, $\delta=0.1\%$.} So, while these relatively small differences are almost negligible upon impact, they can accumulate over time to at least noticeable differences.
+
+Within the gender split, women are noticeably more attentive than men ($\hat\gamma_f = 0.084$ vs. $\hat\gamma_m = 0.059$). Relative differences are even more pronounced between young and middle-aged respondents with the latter exhibiting more than twice as high revealed inflation attention ($\hat\gamma_{18-34}= 0.038$ vs. $\hat\gamma_{35-49} = 0.078$). Older respondents above 50 years of age lie with $\hat\gamma_{50+}=0.068$ somewhere in-between.
+
+The estimates for the five income quintiles are most surprising as they reveal a U-shape. Lowest and highest income households are significantly more attentive than those in Q2 to Q4 ($\hat\gamma_{Q1}= 0.118$ and $\hat\gamma_{Q5} = 0.097$ vs. $\hat\gamma_{Q3}=0.048$). Lastly, secondary-educated households exhibit marginally higher attention than those with higher education ($\hat\gamma_{secondary}= 0.072$ vs. $\hat\gamma_{higher} = 0.066$).
+
+Now, I want to the more interesting part where I decompose the described attention differences according to the optimal attention formula derived in Section \ref{sec:model}. To do so one first restates the optimal $\gamma^*$ formula as follows
+\begin{equation*}
+    \ln(1 - \gamma_g) = \ln\tilde\lambda_g - \ln 2 - 2\ln\rho_{\pi,g} - \ln\sigma_{\pi,g}^2,
+\end{equation*}
+which holds exactly. Next, one substracts from each group the corresponding population baseline to get
+\begin{align*}
+    \ln(1-\gamma_g) - \ln(1-\gamma_\text{pop}) &= [\ln\tilde\lambda_g - \ln\tilde\lambda_\text{pop}] - 2[\ln\rho_{\pi,g} - \ln\rho_{\pi,\text{pop}}] - [\ln\sigma_{\pi,g}^2 - \ln\sigma_{\pi,\text{pop}}^2]\\
+    \gamma_g-\gamma_{pop}\approx \ln\frac{1-\gamma_\text{pop}}{1-\gamma_g} &= \ln\frac{\sigma_{\pi,g}^2}{\sigma_{\pi,\text{pop}}^2} + 2\ln\frac{\rho_{\pi,g}}{\rho_{\pi,\text{pop}}} + \left(-\ln\frac{\tilde\lambda_g}{\tilde\lambda_\text{pop}}\right),
+\end{align*}
+where the approximation relies on $\gamma_g$ and $\gamma_{pop}$ being both close enough to $0$, which is given for all groups. 
+
+This means that a group's \emph{absolute} attention gap to the population average depends additively on its \emph{\%-deviation} from the average in prior variance, perceived inflation persistence and information cost.
+
+Figure \ref{fig:decomp_attention_differences} illustrates exactly that. Bars directed to the right signal either above average prior uncertainty (blue), above average perceived persistence (green) or \emph{below average} information cost (red) which all contribute to above average attention. The length of the bars indicates by how much \% the specific value is above or below the population counterpart. The sum, $\gamma_g-\gamma_{pop}$ measured in absolute basis points, is indicated by white diamonds.
+
 \afterpage{
     \clearpage
     \begin{landscape}
-        \input{../output/revealed_attention_iv6.tex}
+    \begin{figure}[ht]
+    \centering
+    \begin{subfigure}[t]{0.48\linewidth}
+        \includegraphics[width=\linewidth]{../output/decomp_gender.png}
+        \caption{Gender}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.48\linewidth}
+        \includegraphics[width=\linewidth]{../output/decomp_educ.png}
+        \caption{Education}
+    \end{subfigure}
+
+    \medskip
+
+    \begin{subfigure}[t]{0.48\linewidth}
+        \includegraphics[width=\linewidth]{../output/decomp_quint.png}
+        \caption{Income quintile}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.48\linewidth}
+        \includegraphics[width=\linewidth]{../output/decomp_age.png}
+        \caption{Age}
+    \end{subfigure}
+    \caption{Decomposition of Attention Differences relative to Population. Bars directed to the right signal above average \blue{prior uncertainty}, above average \green{perceived persistence} or \emph{below average} \red{information  cost} which all contribute to above average attention. The length of the bars indicates by how much \% the specific value is above or below the population counterpart. The sum, $\gamma_g-\gamma_{pop}$ measured in absolute basis points, is indicated by white diamonds.}
+    \label{fig:decomp_attention_differences}
+    \end{figure}
     \end{landscape}
     \clearpage
 }
 
-% The bias corrected population inflation attention estimate is 0.255. Generally, one sees across all demographic groups that the bias-correction shifts the estimate by around 2bp down. Due to size and homogeneity across groups one has to admit that the measurement error bias correction is only of 2nd order of relevance. SEs are relatively high in both specifications, which can (at least partly) be attributed to the larger asymptotic variance of the AH estimator (compared to \citeauthor{arellano_tests_1991} or \citeauthor{blundell_initial_1998}). 
+I start again with gender. The two diamonds indicate the slightly negative attention gap for males and the positive gap for females. However, behind these fairly small gaps there are significant differences in underlying drivers. All three factors point in different directions: men perceive inflation as more persistent, women as less persistent; men have disproportionately low uncertainty in priors whereas women show higher uncertainty; lastly, men face higher and women significantly lower information costs. The results capture to some extent sterotypical gender roles where men are more confident in their forecasts (cite xxx) and women take care of everyday tasks like grocery shopping that exposes them to reliable, low cost signals (cite xxx).
 
-% But even ignoring statistical (in)significance for a moment, economic significance of 2-3bp differences might be even more questionable. To illustrate this think of two identical agents, but one has $\gamma_1=0.25$ the other $\gamma_2=0.28$. Furthermore, assume both initially expected 2\% inflation and now receive repeatedly signals of 3\% inflation. The former will adjust his posterior belief of current inflation to 2.25\%, the latter to 2.28\%. It takes the first agent 8 periods to get his posterior belief to 2.9\%, the second 7 periods.\footnote{The formula for this back-of-the-envelope calculation is: After $n$ periods of repeatedly receiving signal $\pi^*$, the posterior belief is $b_n = \pi^* - (1{-}\gamma)^n(\pi^* - b_0)$. Requiring $b_n > \pi^* - \delta$ yields $n > \frac{\log\left(\delta\,/\,(\pi^* - b_0)\right)}{\log(1-\gamma)}$. Here $\pi^*=3\%$, $b_0=2\%$, $\delta=0.1\%$.} So, while these relatively small differences have an almost negligible effect upon impact, they can accumulate over time to at least noticeable differences.
+Moving on to the education split, one sees that both secondary and higher education respondents perceive inflation as less persitent than the population average does. Those with secondary education show more uncertainty in priors and slightly higher information costs than the average whereas the image reverses for respondents with higher education. They face 16\% lower information costs than the average without which they would exhibit c.p. significantly lower inflation attention. Once more, this decomposition is roughly in line with more educated individuals having higher financial literacy making it easier to process inflation news (cite xxx).
 
-% Let us go through the results chronologically, starting with the gender split. Females exhibit on average 3bp higher attention than their otherwise identical male counterparts. In \%-terms this means that women are 12\% more attentive than men. A comporable gap is between younger and middle-aged respondents with the latter exhibiting 13\% (or 3bp) higher attention. Considering that younger respondents exhibit significantly higher attrition it is likely that their true population inflation attention is even lower and therefore the gap wider. Interestingly, inflation attention seems to decrease again above 50 years of age. For incomes there is no clear trend with estimates scattered unsystematically around a common average. Q3 respondents exhibit the highest inflation attention with 0.287; Q4 the lowest with 0.239. Lastly and maybe to one's surprise, respondents with secondary education are 3bp more attentive than those with higher education, corresponding to almost a 15\% gap.
+Above, I already mentioned that inflation attention is U-shaped across income quintiles. Because uncertainty in priors in linearly decreasing with income (so for Q1 above average but for Q5 below average), the U-shape is driven by differences in perceived inflation persistence and information costs. While both low and high income households perceive inflation as less persistent, median income households indicate somewhat higher values. Quantitatively, Q1 households perceive qoq-inflation as 60\% less persistent than the population does ($\rho_{Q1,\pi}=0.364$ vs. $\rho_{pop,\pi}=0.613$) which would make them c.p. significantly less attentive. The only reason they are not are their equally astonishing 58\% below average information costs which is not even topped by Q5 households who face 41\% below average information costs. 
 
-% As I put somewhat of an emphasize on relying on within-individual variation and the consequences of misspecification in Section \ref{sec:estimation}, I want to show the relevance of the model specification next. Table \ref{tab:fe_comparison} presents attention estimates across the familiar four splits for three different specifications: (i) a pooled cross-sectional model, (ii) a model with group-specific intercepts and (iii) the within-individual model.\footnote{Technically model (i) is estiamted via a regression of the form
-% \begin{equation*}
-%     \pi_{i,t+2|t} = \alpha + \sum_{g=1}^G\beta_{1,g} \pi_{i,t-1|t-3}+\beta_{2,g}(\pi_{i,t-1}-\pi_{i,t-1|t-3})+u_{i,t}
-% \end{equation*}
-% Model (ii) is estimated by the baseline model (\ref{eq:baseline_model_actual_estimation}) with the only difference that the intercept is shared by all members of the group. Model (iii) is estimated by the baseline model (\ref{eq:baseline_model_actual_estimation}).
-% } All models are estimated on the same sample that was already used for Table \ref{tab:revealed_attention}. The third column reports the non bias-corrected attention estimate from Table \ref{tab:revealed_attention} to insure comparability as pooled and group-FE estimates are also not corrected for measurement error.
+Taking stock, both, prior uncertainty decreasing in income and significantly lower perceived inflation persistence for Q1 individuals, is expected. Namely, because low income households spend higher shares of their incomes on food and energy, their actually experienced inflation volatility is in fact higher making the process less persistent (cite xxx). However, it is completely unexpected that the very same Q1 respondents face the lowest information costs among all. One possible explanation could be that they have to monitor prices closely anyway to be able to strike bargains wherever possible, even though they have less available leisure and lower financial literacy in the first place.
 
-
-% The first thing one should directly see is the relatively big gap between columns (i)/ (ii) and (iii). Whereas the non-corrected within-individual estimates are located around 0.25, the other two specifications are around 0.15. Making the same back-of-the-envelope calculation as above, a 10bp difference in $\gamma$ would lead to 14 vs. 8 periods to get from 2\% to 2.9\% posterior inflation expectations.\footnote{Specifically, the assumed setup is that two agents exhibit either $\gamma=0.15$ or $\gamma=0.25$. Both expected initially 2\% inflation and then receive repeatedly signals of 3\% inflation.} So choosing the "wrong model" to recover inflation attention $\gamma$ might result in considerable policy misjudgements. 
-
-% Also note that controling for group-FE does not reduce the gap. Coming back to the derived misspecification-bias in Section \ref{sec:estimation_misspecified}, this implies that dispersion of individual biases around the average \emph{population} bias is of comparable order as the dispersion of individual biases around one's \emph{group} average bias. The conclusion is that persistent \emph{individual} biases rather than group specific biases in inflation expectations are relevant for attention estimation.
-
-% SEs are an order of magnitude smaller because cross sectional models leave much more variance "to use" and due to the higher asymptotic variance of the AH-estimator. In effect, this triggers the false rejection of "equal-attention"-nulls in all four splits at the 1\% level. Moreover, if attention estimates are squashed to lower levels, relative group differences are inflated. Namely, relative difference in the cross sectional model are 43\% for gender, 38\% for age, 39\% for income quintiles and 33\% for education. Content-wise, the cross sectional model even suggests that lowest income households are more attentive than those in higher quintiles. One possible reason for this pseudo-result could be that inflation biases are more homogenous among respondents with lower education than among those with higher education leading to a weaker downward bias.
-
-% In summary: choosing cross-sectional (or group-FE) models to estimate attention leads to (i) significantly lower $\gamma$-estimates, (ii) pseudo-significant attention differences and (iii) unreliable comparisons due to heterogenous dispersion of individual biases around average biases. When estimating inflation attention with within-individual variation $\gamma$-estimates are higher and cross-group differences become more subtle.
+Last, I come to the analysis of attention drivers for the three tested age groups. Uncertainty in priors in once again decreasing in age with younger respondents stating the highest and the oldest respondents the lowest uncertainty. Perceived inflation persistence is also highest among the youngest and relatively close to average for those older. So, if information costs where homogenous younger individuals would exhibit significantly higher inflation attention. But in reality they face almost 150\% higher costs than the average and more than 200\% higher information costs than those above 50 years. This combination meets, once more, previous expectations of young individuals having a. less prior years of life for reference thereby overweighting the recent past (cite malmedier) and b. facing higher opportunity costs for information acquisition due to richer social lifes, studying, starting off careers or even families.

@@ -101,3 +101,29 @@ This separates the two channels: a group can have low $\gamma^g$ because (i) it 
 - **Wave coverage:** C1150/C1152 are monthly, so coverage is good. Make sure the individual variance is computed at the same wave as the AH observation used in the main estimation (or averaged over waves for that respondent, consistent with how $\gamma^g$ is identified).
 - **Bin harmonisation and tail assignment:** C1150 (waves 1–30) has a ±8% outer boundary; C1152 (waves 31+) extends to ±12%. A respondent who places mass on the ≥12% bin of C1152 mechanically generates a much larger variance estimate than one who places mass on the ≥8% bin of C1150 in an earlier wave. This introduces a level discontinuity at the instrument switchover (wave 31, July 2022 — the high-inflation period). For cross-group comparisons the bias is innocuous only if groups are proportionally represented across waves; this assumption may fail since later waves include more countries and may have different demographic composition. Report robustness by restricting to C1152 waves only (post-wave-31 sample).
 - **Alternative prior proxy — past inflation variance:** The steady-state argument relies on the agent's forward-looking predictive distribution equalling $\sigma_\pi^2$ in equilibrium. An alternative (and arguably cleaner) proxy for $\sigma_\pi^{2,g}$ is the **rolling variance of past realised HICP**, computed country-by-country and averaged with CP-weights within each group. This avoids the tail-assignment problem and the bin-harmonisation discontinuity. It is also conceptually closer to the Kalman prior: the prior $\sigma_\pi^2$ represents uncertainty about $\pi_t$ *before* the period-$t$ signal, which a rational agent would calibrate from the historical distribution of $\pi_t$. The bin question, by contrast, captures the *posterior predictive* distribution for next-period inflation — equivalent to $\sigma_\pi^2$ only in the steady-state limit. Using past inflation variance as a sensitivity check (and presenting the bin-based estimate as the baseline) would strengthen identification claims.
+
+---
+
+## Actual implementation (as of 2026-06-15)
+
+### Timing-matched approach
+
+Each AH first-difference observation $(i, t)$ — i.e.\ $\Delta_3 E_{i,t} = E_{i,t} - E_{i,t-3}$ — is paired with the bin variance of individual $i$ at wave $t-3$ specifically. This is the prior wave for that updating episode, so it is the correct timing for $\sigma_\pi^{2,i,t-3}$ in the model.
+
+The earlier approach averaged bin variances over all of an individual's AH waves and used a single $\hat\sigma_{\pi,i}^2$ per person. This is exact in steady state but introduces noise when $\sigma_\pi^2$ is time-varying — which it clearly is across the low-inflation 2020–21 and high-inflation 2022–23 periods in the CES sample.
+
+### Code structure
+
+`sigma_pi_sq_wave` is built immediately after the data loading section of `EA_analysis.R`, before the AH sample is constructed. It contains one row per `(a0010, a0030)` covering all core waves — no AH-sample filtering.
+
+A lookback join in the `df_fd` construction block (at `a0030_join = a0030 + 3`) attaches `sigma_pi_sq_tm3` to each FD observation row. The column flows through to `df_ah` automatically. Group-level $\hat\sigma_\pi^{2,g}$ is then computed as a CP-weighted mean over AH observation pairs $(i, t)$ (not over individuals), consistent with how $\hat\gamma^g$ and $\hat\rho_\pi^g$ are estimated.
+
+### Midpoints and variance scaling
+
+**Bin ordering:** C1150 bin 1 = $\geq 8\%$; C1152 bin 1 = $\geq 12\%$. Midpoints are specified in descending order (highest inflation first):
+$$\text{mp\_c1150} = \texttt{bring\_to\_qoq}(10, 6, 3, 1, -1, -3, -6, -10)$$
+$$\text{mp\_c1152} = \texttt{bring\_to\_qoq}(14, 10, 6, 3, 1, -1, -3, -6, -10, -14)$$
+
+Note: for variance specifically, the ordering direction does not matter (negating all midpoints leaves $\text{Var}(X)$ unchanged), but descending order is conceptually correct.
+
+**Scaling:** `bring_to_qoq(x) = ((1 + x/100)^{1/4} - 1) \times 100` is applied to the annual midpoints before computing the variance. The variance is therefore computed directly in qoq\textsuperscript{2} units. The earlier approach divided the annual variance by 4, which is wrong: variance of a transformed variable scales by the square of the (approximate) scale factor, so dividing annual midpoints by $\approx 4$ implies dividing the variance by $\approx 16$, not 4. Computing variance from qoq midpoints is exact under the nonlinear `bring_to_qoq` transformation.

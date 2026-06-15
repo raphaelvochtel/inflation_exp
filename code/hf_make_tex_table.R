@@ -2,135 +2,279 @@
 make_revealed_attention_tex_table <- function(
   results,
   instrument  = "iv9",
+  weighted    = TRUE,
   caption     = NULL,
   label       = NULL,
   file        = NULL,
   digits_coef = 3
 ) {
-  # Produces one table per instrument ("iv6" or "iv9").
-  # Columns: gamma, rho, sigma_pi^2, lambda_tilde, n, individuals.
-  # Each quantity gets a p-val column (Wald equality test, shown in first row of each split).
+  # Produces a longtable (multi-page capable) with natural column widths.
+  # Wrap the \input{} in \begin{landscape}...\end{landscape} in the main .tex.
+  # Row blocks: (1) c1,c2,F,n,ind  (2) gamma,rho  (3) sigma  (4) lambda.
 
   if (is.null(label))   label   <- paste0("revealed_attention_", instrument)
-  inst_tex   <- if (instrument == "iv9") "$E_{t-9}$" else "$E_{t-6}$"
-  inst_note  <- if (instrument == "iv9") "ME-free (Nickell-consistent)" else "ME-biased"
-
-  make_coef <- function(beta, se) {
-    if (is.na(beta) || is.na(se)) return("")
-    tval  <- abs(beta / se)
-    stars <- ifelse(tval > 2.58, "***",
-               ifelse(tval > 1.96, "**",
-                 ifelse(tval > 1.64, "*", "")))
-    paste0("\\makecell{",
-           sprintf(paste0("%.", digits_coef, "f"), beta), stars,
-           " \\\\ (", sprintf(paste0("%.", digits_coef, "f"), se), ")}")
-  }
-
-  fmt_p   <- function(x) ifelse(is.na(x), "", ifelse(x < 0.001, "$<$0.001", sprintf("%.3f", x)))
-  fmt_int <- function(x) ifelse(is.na(x), "", formatC(x, format = "f", big.mark = ",", digits = 0))
-
-  # Column selectors based on instrument
-  g_col  <- paste0("gamma_",    instrument)
-  sg_col <- paste0("se_",       instrument)
-  pg_col <- paste0("p_gamma_",  instrument)
-  r_col  <- paste0("rho_",      instrument)
-  sr_col <- paste0("se_rho_",   instrument)
-  pr_col <- paste0("p_rho_",    instrument)
-  l_col  <- paste0("lambda_",   instrument)
-  sl_col <- paste0("se_lambda_",instrument)
-  pl_col <- paste0("p_lambda_", instrument)
-
-  tab <- data.frame(
-    gamma    = mapply(make_coef, results[[g_col]],  results[[sg_col]]),
-    p_gamma  = ifelse(results$is_first, fmt_p(results[[pg_col]]),       ""),
-    rho      = mapply(make_coef, results[[r_col]],  results[[sr_col]]),
-    p_rho    = ifelse(results$is_first, fmt_p(results[[pr_col]]),       ""),
-    sigma    = mapply(make_coef, results$sigma_pi_sq, results$se_sigma_pi_sq),
-    p_sigma  = ifelse(results$is_first, fmt_p(results$p_sigma_pi_sq),   ""),
-    lambda   = mapply(make_coef, results[[l_col]],  results[[sl_col]]),
-    p_lambda = ifelse(results$is_first, fmt_p(results[[pl_col]]),       ""),
-    n        = fmt_int(results$n),
-    ind      = fmt_int(results$individuals),
-    stringsAsFactors = FALSE
-  )
-  rownames(tab) <- results$label
+  inst_tex  <- if (instrument == "iv9") "$E_{t-9}$" else "$E_{t-6}$"
+  inst_note <- if (instrument == "iv9") "ME-free (Nickell-consistent)" else "ME-biased"
 
   if (is.null(caption)) {
+    me_note <- if (instrument == "iv9") "measurement error robust" else "not measurement error robust"
     caption <- paste0(
-      "Revealed Attention, Perceived Persistence, and Information Costs --- AH-IV (",
-      inst_tex, " instrument)"
+      "Revealed Attention, Perceived Persistence, Prior Variance and Information Cost",
+      " --- AH-IV (", me_note, ")"
     )
   }
 
-  header_vec        <- c(1L, 8L, 2L)
-  names(header_vec) <- c(" ", paste0("AH-IV (", inst_tex, " instrument)"), " ")
+  # ── formatting helpers ──────────────────────────────────────────────────────
+  make_coef <- function(beta, se) {
+    if (!length(beta) || !length(se) || is.na(beta) || is.na(se)) return("")
+    paste0("\\makecell{",
+           sprintf(paste0("%.", digits_coef, "f"), beta),
+           " \\\\ (",
+           sprintf(paste0("%.", digits_coef, "f"), se), ")}")
+  }
+  fmt_p <- function(x) {
+    if (!length(x) || is.na(x)) return("")
+    if (x < 0.001) "$<$0.001" else sprintf("%.3f", x)
+  }
+  fmt_int <- function(x) {
+    if (!length(x) || is.na(x)) return("")
+    formatC(as.integer(x), format = "d", big.mark = ",")
+  }
+  fmt_f <- function(x) {
+    if (!length(x) || is.na(x)) return("")
+    sprintf("%.1f", x)
+  }
 
-  k <- kableExtra::kbl(
-    tab,
-    format    = "latex",
-    label     = label,
-    booktabs  = TRUE,
-    escape    = FALSE,
-    caption   = caption,
-    linesep   = c("", "", "", "", ""),
-    col.names = c(
-      "$\\hat{\\gamma}$",         "p-val",
-      "$\\hat{\\rho}_\\pi$",      "p-val",
-      "$\\hat{\\sigma}_\\pi^2$",  "p-val",
-      "$\\hat{\\tilde{\\lambda}}$","p-val",
-      "$n$", "ind."
-    ),
-    align = rep("c", 10)
-  ) |>
-    kableExtra::add_header_above(header_vec, escape = FALSE) |>
-    kableExtra::kable_styling(latex_options = "hold_position", font_size = 8) |>
-    kableExtra::column_spec(1, width = "2.2cm") |>
-    kableExtra::footnote(
-      general = paste0(
-        "\\\\textit{Note:} All estimates use the AH-IV estimator with ", inst_tex, " instrument (",
-        inst_note, "). Individual fixed effects removed by first-differencing.",
-        " $\\\\hat{\\\\gamma} = \\\\hat{c}_2/(\\\\hat{c}_1+\\\\hat{c}_2)$ is the Kalman attention parameter.",
-        " $\\\\hat{\\\\rho}_\\\\pi = \\\\hat{c}_1+\\\\hat{c}_2$ is perceived inflation persistence.",
-        " $\\\\hat{\\\\sigma}_\\\\pi^2$ is the CP-weighted group-average predictive variance of inflation",
-        " estimated from respondents' probabilistic bin distributions (C1150/C1152, converted to qoq scale).",
-        " $\\\\hat{\\\\tilde{\\\\lambda}} = 2\\\\hat{c}_1(\\\\hat{c}_1+\\\\hat{c}_2)\\\\hat{\\\\sigma}_\\\\pi^2$",
-        " is the implied structural information cost (Pfäuti 2023, Lemma 1).",
-        " \\\\textit{p-val}: Wald test of equality across groups within each split",
-        " ($H_0$: all groups equal; $\\\\chi^2$, cluster-robust VCV).",
-        " For $\\\\hat{\\\\sigma}_\\\\pi^2$: F-test from weighted linear model.",
-        " For $\\\\hat{\\\\tilde{\\\\lambda}}$: Wald test treating $\\\\hat{\\\\sigma}_\\\\pi^2$ as a plug-in constant.",
-        " CP-reweighted sample. Standard errors clustered at the individual level (delta method for derived quantities).",
-        " * $p<0.10$, ** $p<0.05$, *** $p<0.01$."
-      ),
-      general_title  = "",
-      escape         = FALSE,
-      threeparttable = TRUE
+  # ── instrument-specific column selectors ────────────────────────────────────
+  c1_col  <- paste0("c1_",        instrument)
+  sc1_col <- paste0("se_c1_",     instrument)
+  pc1_col <- paste0("p_c1_",      instrument)
+  c2_col  <- paste0("c2_",        instrument)
+  sc2_col <- paste0("se_c2_",     instrument)
+  pc2_col <- paste0("p_c2_",      instrument)
+  f_col   <- paste0("f_stat_",    instrument)
+  g_col   <- paste0("gamma_",     instrument)
+  sg_col  <- paste0("se_",        instrument)
+  pg_col  <- paste0("p_gamma_",   instrument)
+  r_col   <- paste0("rho_",       instrument)
+  sr_col  <- paste0("se_rho_",    instrument)
+  pr_col  <- paste0("p_rho_",     instrument)
+  l_col   <- paste0("lambda_",    instrument)
+  sl_col  <- paste0("se_lambda_", instrument)
+  pl_col  <- paste0("p_lambda_",  instrument)
+
+  # ── split definitions ────────────────────────────────────────────────────────
+  splits_info <- list(
+    list(name = "gender", title = "Gender",    groups = c("male", "female")),
+    list(name = "age",    title = "Age",        groups = c("18-34", "35-49", "50+")),
+    list(name = "quint",  title = "Income",     groups = c("Q1", "Q2", "Q3", "Q4", "Q5")),
+    list(name = "educ",   title = "Education",  groups = c("secondary", "higher"))
+  )
+
+  spans     <- sapply(splits_info, function(s) length(s$groups) + 1L)
+  col_start <- c(3L, 3L + cumsum(head(spans, -1L)))
+  col_end   <- col_start + spans - 1L
+  total_cols <- 1L + 1L + sum(spans)   # 18
+
+  # ── row lookup ───────────────────────────────────────────────────────────────
+  get_r <- function(lbl, split_name) {
+    results[results$label == lbl & results$split == split_name, , drop = FALSE]
+  }
+
+  build_cells <- function(fn_pop, fn_grp, fn_pval) {
+    cells <- fn_pop(get_r("combined", "population"))
+    for (s in splits_info) {
+      for (g in s$groups) cells <- c(cells, fn_grp(get_r(g, s$name)))
+      cells <- c(cells, fn_pval(get_r(s$groups[1L], s$name)))
+    }
+    cells
+  }
+
+  make_row <- function(row_label, cells) {
+    paste0(row_label, " & ", paste(cells, collapse = " & "), " \\\\")
+  }
+
+  # ── data rows ────────────────────────────────────────────────────────────────
+  c1_row <- make_row(
+    "$\\hat{c}_1$",
+    build_cells(
+      fn_pop  = function(r) make_coef(r[[c1_col]], r[[sc1_col]]),
+      fn_grp  = function(r) make_coef(r[[c1_col]], r[[sc1_col]]),
+      fn_pval = function(r) fmt_p(r[[pc1_col]])
     )
+  )
+  c2_row <- make_row(
+    "$\\hat{c}_2$",
+    build_cells(
+      fn_pop  = function(r) make_coef(r[[c2_col]], r[[sc2_col]]),
+      fn_grp  = function(r) make_coef(r[[c2_col]], r[[sc2_col]]),
+      fn_pval = function(r) fmt_p(r[[pc2_col]])
+    )
+  )
+  fstat_row <- make_row(
+    "First-stage $F$",
+    build_cells(
+      fn_pop  = function(r) fmt_f(r[[f_col]]),
+      fn_grp  = function(r) fmt_f(r[[f_col]]),
+      fn_pval = function(r) ""
+    )
+  )
+  n_row <- make_row(
+    "$n$",
+    build_cells(
+      fn_pop  = function(r) fmt_int(r$n),
+      fn_grp  = function(r) fmt_int(r$n),
+      fn_pval = function(r) ""
+    )
+  )
+  ind_row <- make_row(
+    "Individuals",
+    build_cells(
+      fn_pop  = function(r) fmt_int(r$individuals),
+      fn_grp  = function(r) fmt_int(r$individuals),
+      fn_pval = function(r) ""
+    )
+  )
+  gamma_row <- make_row(
+    "$\\hat{\\gamma} = \\hat{c}_2/(\\hat{c}_1{+}\\hat{c}_2)$",
+    build_cells(
+      fn_pop  = function(r) make_coef(r[[g_col]], r[[sg_col]]),
+      fn_grp  = function(r) make_coef(r[[g_col]], r[[sg_col]]),
+      fn_pval = function(r) fmt_p(r[[pg_col]])
+    )
+  )
+  rho_row <- make_row(
+    "$\\hat{\\rho}_\\pi = \\hat{c}_1{+}\\hat{c}_2$",
+    build_cells(
+      fn_pop  = function(r) make_coef(r[[r_col]], r[[sr_col]]),
+      fn_grp  = function(r) make_coef(r[[r_col]], r[[sr_col]]),
+      fn_pval = function(r) fmt_p(r[[pr_col]])
+    )
+  )
+  sigma_row <- make_row(
+    "$\\hat{\\sigma}_\\pi^2$",
+    build_cells(
+      fn_pop  = function(r) make_coef(r$sigma_pi_sq, r$se_sigma_pi_sq),
+      fn_grp  = function(r) make_coef(r$sigma_pi_sq, r$se_sigma_pi_sq),
+      fn_pval = function(r) fmt_p(r$p_sigma_pi_sq)
+    )
+  )
+  lambda_row <- make_row(
+    "$\\hat{\\tilde{\\lambda}} = 2\\hat{c}_1(\\hat{c}_1{+}\\hat{c}_2)\\hat{\\sigma}_\\pi^2$",
+    build_cells(
+      fn_pop  = function(r) make_coef(r[[l_col]], r[[sl_col]]),
+      fn_grp  = function(r) make_coef(r[[l_col]], r[[sl_col]]),
+      fn_pval = function(r) fmt_p(r[[pl_col]])
+    )
+  )
 
-  # Group rows by split
-  splits_all       <- unique(results$split)
-  split_labels_map <- c(gender = "Gender", age = "Age", quint = "Income", educ = "Education")
+  # ── column headers (shared between first-head and continuation head) ─────────
+  hdr1 <- paste0(
+    " & \\multicolumn{1}{c}{\\textbf{Population}}",
+    paste(sapply(seq_along(splits_info), function(k)
+      paste0(" & \\multicolumn{", spans[k], "}{c}{\\textbf{", splits_info[[k]]$title, "}}")
+    ), collapse = ""),
+    " \\\\"
+  )
+  cmidrules <- paste0(
+    "\\cmidrule(lr){2-2}",
+    paste(sapply(seq_along(splits_info), function(k)
+      paste0("\\cmidrule(lr){", col_start[k], "-", col_end[k], "}")
+    ), collapse = "")
+  )
+  grp_hdrs <- unlist(lapply(splits_info, function(s) c(s$groups, "p-val")))
+  hdr2 <- paste0(" & combined & ", paste(grp_hdrs, collapse = " & "), " \\\\")
 
-  pop_rows <- which(results$split == "population")
-  if (length(pop_rows) > 0) {
-    k <- k |> kableExtra::pack_rows("Population", min(pop_rows), max(pop_rows),
-                                    bold = TRUE, latex_gap_space = "0.4em")
-  }
+  # ── column spec ──────────────────────────────────────────────────────────────
+  col_spec <- paste0(
+    ">{\\raggedright\\arraybackslash}p{2.5cm}",
+    paste(rep("c", total_cols - 1L), collapse = "")
+  )
 
-  dem_splits <- splits_all[splits_all != "population"]
-  for (s in dem_splits) {
-    rows <- which(results$split == s)
-    lbl  <- if (s %in% names(split_labels_map)) split_labels_map[[s]] else s
-    k <- k |> kableExtra::pack_rows(lbl, min(rows), max(rows),
-                                    bold = TRUE, latex_gap_space = "0.4em")
-  }
+  # ── footnote text ─────────────────────────────────────────────────────────────
+  note_text <- paste0(
+    "\\textit{Note:} All estimates use the AH-IV estimator with ", inst_tex, " instrument (",
+    inst_note, "). Individual fixed effects removed by first-differencing.",
+    " $\\hat{c}_1$ and $\\hat{c}_2$ are the structural coefficients.",
+    " $\\hat{\\gamma} = \\hat{c}_2/(\\hat{c}_1+\\hat{c}_2)$ is the Kalman attention parameter.",
+    " $\\hat{\\rho}_\\pi = \\hat{c}_1+\\hat{c}_2$ is perceived inflation persistence.",
+    if (weighted)
+      " $\\hat{\\sigma}_\\pi^2$ is the CP-weighted group-average predictive variance of inflation"
+    else
+      " $\\hat{\\sigma}_\\pi^2$ is the unweighted group-average predictive variance of inflation",
+    " estimated from respondents' probabilistic bin distributions (C1150/C1152, qoq scale).",
+    " $\\hat{\\tilde{\\lambda}} = 2\\hat{c}_1(\\hat{c}_1+\\hat{c}_2)\\hat{\\sigma}_\\pi^2$",
+    " is the implied structural information cost (Pf\\\"auti 2023, Lemma 1).",
+    " \\textit{p-val}: Wald test of equality across groups within each split",
+    " ($H_0$: all groups equal; $\\chi^2$, cluster-robust VCV).",
+    if (weighted)
+      " For $\\hat{\\sigma}_\\pi^2$: F-test from weighted linear model."
+    else
+      " For $\\hat{\\sigma}_\\pi^2$: F-test from OLS.",
+    " For $\\hat{\\tilde{\\lambda}}$: Wald test treating $\\hat{\\sigma}_\\pi^2$ as plug-in.",
+    if (weighted)
+      " CP-reweighted sample. Standard errors in parentheses, clustered at individual level (delta method for derived quantities)."
+    else
+      " Unweighted sample. Standard errors in parentheses, clustered at individual level (delta method for derived quantities)."
+  )
 
-  # Wrap in adjustbox
-  k <- gsub("(\\\\begin\\{threeparttable\\})",
-            "\\\\begin{adjustbox}{width=\\\\linewidth,center}\n\\1", k)
-  k <- gsub("(\\\\end\\{threeparttable\\})",
-            "\\1\n\\\\end{adjustbox}", k)
+  nc <- total_cols  # shorthand for \multicolumn spans
 
-  if (!is.null(file)) cat(k, file = file)
-  invisible(k)
+  # ── assemble longtable ───────────────────────────────────────────────────────
+  lines <- c(
+    paste0("\\setlength{\\tabcolsep}{3pt}"),
+    paste0("\\fontsize{7}{9}\\selectfont"),
+    paste0("\\begin{longtable}[l]{", col_spec, "}"),
+
+    # --- first-page header ---
+    paste0("\\caption{\\label{tab:", label, "}", caption, "} \\\\"),
+    "\\toprule",
+    hdr1,
+    cmidrules,
+    hdr2,
+    "\\midrule",
+    "\\endfirsthead",
+
+    # --- continuation header ---
+    paste0("\\multicolumn{", nc, "}{l}{\\small Table~\\thetable{} \\textit{(continued)}} \\\\[0.3em]"),
+    "\\toprule",
+    hdr1,
+    cmidrules,
+    hdr2,
+    "\\midrule",
+    "\\endhead",
+
+    # --- non-last-page footer (empty: table just continues) ---
+    "\\endfoot",
+
+    # --- last-page footer (bottomrule + note) ---
+    "\\bottomrule",
+    paste0("\\multicolumn{", nc, "}{p{0.97\\linewidth}}{\\footnotesize ", note_text, "} \\\\"),
+    "\\endlastfoot",
+
+    # --- data rows ---
+    c1_row,
+    "\\addlinespace[0.4em]",
+    c2_row,
+    "\\addlinespace[0.4em]",
+    fstat_row,
+    "\\addlinespace[0.4em]",
+    n_row,
+    "\\addlinespace[0.4em]",
+    ind_row,
+    "\\midrule",
+    gamma_row,
+    "\\addlinespace[0.4em]",
+    rho_row,
+    "\\midrule",
+    sigma_row,
+    "\\midrule",
+    lambda_row,
+
+    "\\end{longtable}"
+  )
+
+  out <- paste(lines, collapse = "\n")
+  if (!is.null(file)) cat(out, file = file)
+  invisible(out)
 }

@@ -53,6 +53,34 @@ cpi_data <- read.csv(file.path(input_data_path, "prc_hicp_minr_page_linear_2_0.c
   arrange(a0020, a0030)
 
 
+#### Sigma_pi^2 from probabilistic bin questions ####
+# C1150_1-8 (waves 1-30, bin 1 = ≥8%); C1152_1-10 (waves 31+, bin 1 = ≥12%).
+# Midpoints in descending order; bring_to_qoq converts annual → qoq before computing variance.
+
+bin_var_from_probs <- function(probs, midpoints) {
+  if (all(is.na(probs))) return(NA_real_)
+  total <- sum(probs, na.rm = TRUE)
+  if (total < 50) return(NA_real_)
+  p  <- ifelse(is.na(probs), 0, probs / total)
+  mu <- sum(p * midpoints)
+  sum(p * (midpoints - mu)^2)
+}
+
+mp_c1150 <- bring_to_qoq(c(10, 6, 3, 1, -1, -3, -6, -10))
+mp_c1152 <- bring_to_qoq(c(14, 10, 6, 3, 1, -1, -3, -6, -10, -14))
+
+sigma_pi_sq_wave <- bind_rows(
+  core %>% filter(a0030 <= 30) %>%
+    transmute(a0010, a0030,
+              sigma_pi_sq_qoq = apply(select(., paste0("c1150_", 1:8)), 1,
+                                      bin_var_from_probs, midpoints = mp_c1150)),
+  core %>% filter(a0030 >= 31) %>%
+    transmute(a0010, a0030,
+              sigma_pi_sq_qoq = apply(select(., paste0("c1152_", 1:10)), 1,
+                                      bin_var_from_probs, midpoints = mp_c1152))
+)
+
+
 #### Build main panel ####
 
 df_udf <- core %>%
@@ -117,6 +145,7 @@ ah_lookup <- df_comb %>%
   filter(!is.na(E_t), !is.na(gender_var), !is.na(age_var), !is.na(educ_var)) %>%
   select(a0010, a0030, E_t, infl_tm1, tenure)
 
+
 # FD equation: Δ₃E_{i,t} = c₁·Δ₃E_{i,t-3} + c₂·Δ₃π_{t-1} + Δ₃u_{i,t}
 # Exact-wave joins (no dplyr::lag) so gap individuals are not discarded
 df_fd <- ah_lookup %>%
@@ -130,6 +159,10 @@ df_fd <- ah_lookup %>%
   ) %>%
   left_join(
     ah_lookup %>% transmute(a0010, a0030_join = a0030 + 9L, E_tm9 = E_t),
+    by = c("a0010", "a0030" = "a0030_join")
+  ) %>%
+  left_join(
+    sigma_pi_sq_wave %>% transmute(a0010, a0030_join = a0030 + 3L, sigma_pi_sq_tm3 = sigma_pi_sq_qoq),
     by = c("a0010", "a0030" = "a0030_join")
   ) %>%
   mutate(
@@ -185,85 +218,10 @@ df_ah <- df_fd %>%
 
 cat("AH estimation sample:", nrow(df_ah), "obs,", n_distinct(df_ah$a0010), "individuals\n")
 
+rm(sigma_pi_sq_wave)
 
-#### Sigma_pi^2 from probabilistic bin questions ####
-# C1150_1-8 (waves 1-30):  8 bins, midpoints in annual yoy %
-# C1152_1-10 (waves 31+): 10 bins, midpoints in annual yoy %
-# Variance converted to qoq scale by dividing by 4 (AR(1) approximation).
-# Individual sigma_pi_sq: averaged over the individual's AH sample waves.
-
-c1150_cols <- paste0("c1150_", 1:8)
-c1152_cols <- paste0("c1152_", 1:10)
-
-midpoints_c1150 <- c(-10, -6, -3, -1, 1, 3, 6, 10)   # tails assigned ±10%
-midpoints_c1152 <- c(-14, -10, -6, -3, -1, 1, 3, 6, 10, 14)  # tails assigned ±14%
-
-bin_var_from_probs <- function(probs, midpoints) {
-  if (all(is.na(probs))) return(NA_real_)
-  total <- sum(probs, na.rm = TRUE)
-  if (total < 50) return(NA_real_)   # < 50 points assigned → unreliable
-  p  <- ifelse(is.na(probs), 0, probs / total)
-  mu <- sum(p * midpoints)
-  sum(p * (midpoints - mu)^2)
-}
-
-ah_wave_ids <- df_ah %>% distinct(a0010, a0030)
-
-# Pull bin columns from core for the AH waves only
-available_c1150 <- intersect(c1150_cols, names(core))
-available_c1152 <- intersect(c1152_cols, names(core))
-
-bin_core <- core %>%
-  select(a0010, a0030, any_of(c(available_c1150, available_c1152))) %>%
-  inner_join(ah_wave_ids, by = c("a0010", "a0030"))
-
-# Compute annual variance per obs, split by instrument version
-if (length(available_c1150) == 8) {
-  bins_c1150 <- bin_core %>%
-    filter(a0030 <= 30) %>%
-    mutate(bin_var_annual = apply(
-      select(., all_of(available_c1150)), 1,
-      bin_var_from_probs, midpoints = midpoints_c1150
-    )) %>%
-    select(a0010, a0030, bin_var_annual)
-} else {
-  bins_c1150 <- bin_core %>% filter(a0030 <= 30) %>%
-    select(a0010, a0030) %>% mutate(bin_var_annual = NA_real_)
-  warning("c1150 columns not found in core data; sigma_pi_sq will be NA for waves 1-30.")
-}
-
-if (length(available_c1152) == 10) {
-  bins_c1152 <- bin_core %>%
-    filter(a0030 >= 31) %>%
-    mutate(bin_var_annual = apply(
-      select(., all_of(available_c1152)), 1,
-      bin_var_from_probs, midpoints = midpoints_c1152
-    )) %>%
-    select(a0010, a0030, bin_var_annual)
-} else {
-  bins_c1152 <- bin_core %>% filter(a0030 >= 31) %>%
-    select(a0010, a0030) %>% mutate(bin_var_annual = NA_real_)
-  warning("c1152 columns not found in core data; sigma_pi_sq will be NA for waves 31+.")
-}
-
-bin_obs <- bind_rows(bins_c1150, bins_c1152) %>%
-  mutate(sigma_pi_sq_qoq = bin_var_annual / 4)
-
-# Average per individual over their AH sample waves
-sigma_pi_sq_ind <- bin_obs %>%
-  group_by(a0010) %>%
-  summarise(
-    sigma_pi_sq_i = mean(sigma_pi_sq_qoq, na.rm = TRUE),
-    n_bin_obs     = sum(!is.na(sigma_pi_sq_qoq)),
-    .groups       = "drop"
-  ) %>%
-  mutate(sigma_pi_sq_i = ifelse(n_bin_obs == 0, NA_real_, sigma_pi_sq_i))
-
-rm(bin_core, bins_c1150, bins_c1152, bin_obs, ah_wave_ids)
-
-cat("Bin variance: sigma_pi_sq_i available for",
-    sum(!is.na(sigma_pi_sq_ind$sigma_pi_sq_i)), "of",
-    nrow(sigma_pi_sq_ind), "AH individuals\n")
+cat("Bin variance (sigma_pi_sq_tm3): available for",
+    sum(!is.na(df_ah$sigma_pi_sq_tm3)), "of", nrow(df_ah), "AH observations\n")
 
 
 #### Diagnostic plots ####
@@ -307,17 +265,23 @@ df <- df_ah   # working copy for the analysis loop
 #### Results dataframe ####
 
 results <- data.frame(
-  label         = character(), split    = character(), is_first = logical(),
-  gamma_iv6     = numeric(),   se_iv6   = numeric(),
-  rho_iv6       = numeric(),   se_rho_iv6 = numeric(),
-  p_gamma_iv6   = numeric(),   p_rho_iv6  = numeric(),
-  gamma_iv9     = numeric(),   se_iv9   = numeric(),
-  rho_iv9       = numeric(),   se_rho_iv9 = numeric(),
-  p_gamma_iv9   = numeric(),   p_rho_iv9  = numeric(),
-  sigma_pi_sq   = numeric(),   se_sigma_pi_sq = numeric(), p_sigma_pi_sq = numeric(),
-  lambda_iv6    = numeric(),   se_lambda_iv6  = numeric(), p_lambda_iv6  = numeric(),
-  lambda_iv9    = numeric(),   se_lambda_iv9  = numeric(), p_lambda_iv9  = numeric(),
-  n             = numeric(),   individuals    = numeric(),
+  label          = character(), split         = character(), is_first      = logical(),
+  gamma_iv6      = numeric(),   se_iv6        = numeric(),
+  rho_iv6        = numeric(),   se_rho_iv6    = numeric(),
+  p_gamma_iv6    = numeric(),   p_rho_iv6     = numeric(),
+  c1_iv6         = numeric(),   se_c1_iv6     = numeric(),   p_c1_iv6 = numeric(),
+  c2_iv6         = numeric(),   se_c2_iv6     = numeric(),   p_c2_iv6 = numeric(),
+  f_stat_iv6     = numeric(),
+  gamma_iv9      = numeric(),   se_iv9        = numeric(),
+  rho_iv9        = numeric(),   se_rho_iv9    = numeric(),
+  p_gamma_iv9    = numeric(),   p_rho_iv9     = numeric(),
+  c1_iv9         = numeric(),   se_c1_iv9     = numeric(),   p_c1_iv9 = numeric(),
+  c2_iv9         = numeric(),   se_c2_iv9     = numeric(),   p_c2_iv9 = numeric(),
+  f_stat_iv9     = numeric(),
+  sigma_pi_sq    = numeric(),   se_sigma_pi_sq = numeric(), p_sigma_pi_sq = numeric(),
+  lambda_iv6     = numeric(),   se_lambda_iv6  = numeric(), p_lambda_iv6  = numeric(),
+  lambda_iv9     = numeric(),   se_lambda_iv9  = numeric(), p_lambda_iv9  = numeric(),
+  n              = numeric(),   individuals    = numeric(),
   stringsAsFactors = FALSE
 )
 
@@ -340,17 +304,22 @@ results <- data.frame(
       se      = as.numeric(sqrt(t(grad_g) %*% V %*% grad_g)),
       rho     = c1 + c2,
       se_rho  = sqrt(sum(V)),
-      c1 = c1, c2 = c2, V = V
+      c1      = c1,            c2     = c2,     V      = V,
+      se_c1   = sqrt(V[1L, 1L]),
+      se_c2   = sqrt(V[2L, 2L]),
+      f_stat  = tryCatch({
+        val <- fitstat(m, "ivf")[[1L]][["stat"]]
+        if (is.null(val) || !length(val)) NA_real_ else as.numeric(val)
+      }, error = function(e) NA_real_)
     )
   }
 
   pop_iv6 <- run_pop_spec("E_tm6")
   pop_iv9 <- run_pop_spec("E_tm9")
 
-  # Population sigma_pi_sq: unweighted mean across all AH individuals
-  sigma_pop <- mean(sigma_pi_sq_ind$sigma_pi_sq_i, na.rm = TRUE)
-  se_sigma_pop <- sd(sigma_pi_sq_ind$sigma_pi_sq_i, na.rm = TRUE) /
-                  sqrt(sum(!is.na(sigma_pi_sq_ind$sigma_pi_sq_i)))
+  sigma_pop    <- mean(df_pop$sigma_pi_sq_tm3, na.rm = TRUE)
+  se_sigma_pop <- sd(df_pop$sigma_pi_sq_tm3, na.rm = TRUE) /
+                  sqrt(sum(!is.na(df_pop$sigma_pi_sq_tm3)))
 
   # Lambda and SE for each instrument (treating sigma as plug-in constant)
   compute_lambda <- function(spec, sigma) {
@@ -371,9 +340,15 @@ results <- data.frame(
     gamma_iv6      = pop_iv6$gamma,      se_iv6         = pop_iv6$se,
     rho_iv6        = pop_iv6$rho,        se_rho_iv6     = pop_iv6$se_rho,
     p_gamma_iv6    = NA_real_,           p_rho_iv6      = NA_real_,
+    c1_iv6         = pop_iv6$c1,         se_c1_iv6      = pop_iv6$se_c1,   p_c1_iv6 = NA_real_,
+    c2_iv6         = pop_iv6$c2,         se_c2_iv6      = pop_iv6$se_c2,   p_c2_iv6 = NA_real_,
+    f_stat_iv6     = pop_iv6$f_stat,
     gamma_iv9      = pop_iv9$gamma,      se_iv9         = pop_iv9$se,
     rho_iv9        = pop_iv9$rho,        se_rho_iv9     = pop_iv9$se_rho,
     p_gamma_iv9    = NA_real_,           p_rho_iv9      = NA_real_,
+    c1_iv9         = pop_iv9$c1,         se_c1_iv9      = pop_iv9$se_c1,   p_c1_iv9 = NA_real_,
+    c2_iv9         = pop_iv9$c2,         se_c2_iv9      = pop_iv9$se_c2,   p_c2_iv9 = NA_real_,
+    f_stat_iv9     = pop_iv9$f_stat,
     sigma_pi_sq    = sigma_pop,          se_sigma_pi_sq = se_sigma_pop,
     p_sigma_pi_sq  = NA_real_,
     lambda_iv6     = lam_pop_iv6$lambda, se_lambda_iv6  = lam_pop_iv6$se,
@@ -432,13 +407,10 @@ for (split in splits) {
   #### AH-IV estimates ####
   res <- conduct_rev_att(split, split_labels, data = df_for_split)
 
-  #### Group-level sigma_pi_sq (CP-weighted mean within group) ####
+  #### Group-level sigma_pi_sq (CP-weighted mean over AH observations within group) ####
   df_sigma <- df_for_split %>%
-    filter(!is.na(wb_wgt)) %>%
-    distinct(a0010, .keep_all = TRUE) %>%
-    select(a0010, !!sym(split_var), wb_wgt) %>%
-    left_join(sigma_pi_sq_ind %>% select(a0010, sigma_pi_sq_i), by = "a0010") %>%
-    filter(!is.na(sigma_pi_sq_i))
+    filter(!is.na(wb_wgt), !is.na(sigma_pi_sq_tm3)) %>%
+    select(a0010, a0030, !!sym(split_var), wb_wgt, sigma_pi_sq_tm3)
 
   sigma_g    <- setNames(numeric(N_grp), split_labels)
   se_sigma_g <- setNames(numeric(N_grp), split_labels)
@@ -448,11 +420,10 @@ for (split in splits) {
     df_g   <- df_sigma %>% filter(!!sym(split_var) == i)
     if (nrow(df_g) == 0) { sigma_g[i] <- NA_real_; se_sigma_g[i] <- NA_real_; next }
     w      <- df_g$wb_wgt
-    x      <- df_g$sigma_pi_sq_i
+    x      <- df_g$sigma_pi_sq_tm3
     w_sum  <- sum(w)
     mu_g   <- sum(w * x) / w_sum
     sigma_g[i]    <- mu_g
-    # HC-type SE for weighted mean
     se_sigma_g[i] <- sqrt(sum(w^2 * (x - mu_g)^2)) / w_sum
   }
 
@@ -461,7 +432,7 @@ for (split in splits) {
     mutate(grp = factor(!!sym(split_var), levels = seq_along(split_labels),
                         labels = split_labels))
   if (n_distinct(df_sigma_test$grp) >= 2 && nrow(df_sigma_test) > N_grp) {
-    m_sigma_test <- lm(sigma_pi_sq_i ~ grp, data = df_sigma_test, weights = wb_wgt)
+    m_sigma_test <- lm(sigma_pi_sq_tm3 ~ grp, data = df_sigma_test, weights = wb_wgt)
     p_sigma      <- anova(m_sigma_test)[1, "Pr(>F)"]
   } else {
     p_sigma <- NA_real_
@@ -522,10 +493,20 @@ for (split in splits) {
       rho_iv6        = res$rho_iv6[[lbl]],       se_rho_iv6     = res$se_rho_iv6[[lbl]],
       p_gamma_iv6    = if (i == 1) res$p_gamma_iv6  else NA_real_,
       p_rho_iv6      = if (i == 1) res$p_rho_iv6    else NA_real_,
+      c1_iv6         = res$c1_iv6[[lbl]],        se_c1_iv6      = res$se_c1_iv6[[lbl]],
+      p_c1_iv6       = if (i == 1) res$p_c1_iv6     else NA_real_,
+      c2_iv6         = res$c2_iv6[[lbl]],        se_c2_iv6      = res$se_c2_iv6[[lbl]],
+      p_c2_iv6       = if (i == 1) res$p_c2_iv6     else NA_real_,
+      f_stat_iv6     = res$f_stat_iv6[[lbl]],
       gamma_iv9      = res$gamma_iv9[[lbl]],     se_iv9         = res$se_iv9[[lbl]],
       rho_iv9        = res$rho_iv9[[lbl]],       se_rho_iv9     = res$se_rho_iv9[[lbl]],
       p_gamma_iv9    = if (i == 1) res$p_gamma_iv9  else NA_real_,
       p_rho_iv9      = if (i == 1) res$p_rho_iv9    else NA_real_,
+      c1_iv9         = res$c1_iv9[[lbl]],        se_c1_iv9      = res$se_c1_iv9[[lbl]],
+      p_c1_iv9       = if (i == 1) res$p_c1_iv9     else NA_real_,
+      c2_iv9         = res$c2_iv9[[lbl]],        se_c2_iv9      = res$se_c2_iv9[[lbl]],
+      p_c2_iv9       = if (i == 1) res$p_c2_iv9     else NA_real_,
+      f_stat_iv9     = res$f_stat_iv9[[lbl]],
       sigma_pi_sq    = sigma_g[[lbl]],           se_sigma_pi_sq = se_sigma_g[[lbl]],
       p_sigma_pi_sq  = if (i == 1) p_sigma          else NA_real_,
       lambda_iv6     = lambda_iv6[[lbl]],        se_lambda_iv6  = se_lam_iv6[[lbl]],
@@ -558,3 +539,126 @@ make_revealed_attention_tex_table(
 )
 
 cat("Tables written to output/\n")
+
+plot_attention_decomposition(results, splits, base_output_path)
+cat("Decomposition plots written to output/\n")
+
+
+#### Unweighted results (iv9 only) ####
+# Same sample as df_ah, no observation weights.
+
+results_uw <- results[results$split == "population", , drop = FALSE]
+
+for (split in splits) {
+  split_var    <- paste0(split, "_var")
+  split_labels <- unname(all_var_labels[[split_var]])
+  N_grp        <- length(split_labels)
+
+  #### AH-IV estimates (unweighted) ####
+  res_uw <- conduct_rev_att(
+    split, split_labels,
+    data        = df %>% filter(!is.na(!!sym(split_var))),
+    use_weights = FALSE
+  )
+
+  #### Group-level sigma_pi_sq (unweighted mean over AH observations) ####
+  df_sigma_uw <- df %>%
+    filter(!is.na(!!sym(split_var)), !is.na(sigma_pi_sq_tm3))
+
+  sigma_g_uw    <- setNames(numeric(N_grp), split_labels)
+  se_sigma_g_uw <- setNames(numeric(N_grp), split_labels)
+
+  for (i in seq_along(split_labels)) {
+    x <- df_sigma_uw$sigma_pi_sq_tm3[df_sigma_uw[[split_var]] == i]
+    n_g <- length(x)
+    if (n_g == 0) { sigma_g_uw[i] <- NA_real_; se_sigma_g_uw[i] <- NA_real_; next }
+    sigma_g_uw[i]    <- mean(x)
+    se_sigma_g_uw[i] <- sd(x) / sqrt(n_g)
+  }
+
+  df_sigma_test_uw <- df_sigma_uw %>%
+    mutate(grp = factor(!!sym(split_var), levels = seq_along(split_labels),
+                        labels = split_labels))
+  if (n_distinct(df_sigma_test_uw$grp) >= 2 && nrow(df_sigma_test_uw) > N_grp) {
+    p_sigma_uw <- anova(lm(sigma_pi_sq_tm3 ~ grp, data = df_sigma_test_uw))[1, "Pr(>F)"]
+  } else {
+    p_sigma_uw <- NA_real_
+  }
+
+  #### Lambda_tilde (unweighted sigma as plug-in) ####
+  lambda_iv9_uw <- setNames(numeric(N_grp), split_labels)
+  se_lam_iv9_uw <- setNames(numeric(N_grp), split_labels)
+
+  for (i in seq_along(split_labels)) {
+    lbl   <- split_labels[i]
+    sig_g <- sigma_g_uw[i]
+    nm_c1 <- paste0("c1_iv9_", lbl)
+    nm_c2 <- paste0("c2_iv9_", lbl)
+    c1    <- res_uw$beta_iv9[nm_c1]; c2 <- res_uw$beta_iv9[nm_c2]
+    V_g   <- res_uw$V_iv9[c(nm_c1, nm_c2), c(nm_c1, nm_c2)]
+    lam   <- 2 * c1 * (c1 + c2) * sig_g
+    grad  <- c(2 * (2 * c1 + c2) * sig_g, 2 * c1 * sig_g)
+    lambda_iv9_uw[i] <- as.numeric(lam)
+    se_lam_iv9_uw[i] <- sqrt(as.numeric(t(grad) %*% V_g %*% grad))
+  }
+
+  make_H_lambda_uw <- function(b) {
+    lam <- sapply(split_labels, function(lbl) {
+      c1 <- b[paste0("c1_iv9_", lbl)]
+      c2 <- b[paste0("c2_iv9_", lbl)]
+      2 * c1 * (c1 + c2) * sigma_g_uw[lbl]
+    })
+    sapply(2:N_grp, function(i) lam[i] - lam[1])
+  }
+  p_lambda_iv9_uw <- if (any(is.na(sigma_g_uw))) NA_real_ else
+    wald_test(make_H_lambda_uw, res_uw$beta_iv9, res_uw$V_iv9)
+
+  #### Accumulate ####
+  for (i in seq_along(split_labels)) {
+    lbl <- split_labels[i]
+    results_uw <- rbind(results_uw, data.frame(
+      label          = lbl,
+      split          = split,
+      is_first       = (i == 1),
+      gamma_iv6      = NA_real_,                         se_iv6         = NA_real_,
+      rho_iv6        = NA_real_,                         se_rho_iv6     = NA_real_,
+      p_gamma_iv6    = NA_real_,                         p_rho_iv6      = NA_real_,
+      c1_iv6         = NA_real_,                         se_c1_iv6      = NA_real_,
+      p_c1_iv6       = NA_real_,
+      c2_iv6         = NA_real_,                         se_c2_iv6      = NA_real_,
+      p_c2_iv6       = NA_real_,
+      f_stat_iv6     = NA_real_,
+      gamma_iv9      = res_uw$gamma_iv9[[lbl]],          se_iv9         = res_uw$se_iv9[[lbl]],
+      rho_iv9        = res_uw$rho_iv9[[lbl]],            se_rho_iv9     = res_uw$se_rho_iv9[[lbl]],
+      p_gamma_iv9    = if (i == 1) res_uw$p_gamma_iv9   else NA_real_,
+      p_rho_iv9      = if (i == 1) res_uw$p_rho_iv9     else NA_real_,
+      c1_iv9         = res_uw$c1_iv9[[lbl]],             se_c1_iv9      = res_uw$se_c1_iv9[[lbl]],
+      p_c1_iv9       = if (i == 1) res_uw$p_c1_iv9      else NA_real_,
+      c2_iv9         = res_uw$c2_iv9[[lbl]],             se_c2_iv9      = res_uw$se_c2_iv9[[lbl]],
+      p_c2_iv9       = if (i == 1) res_uw$p_c2_iv9      else NA_real_,
+      f_stat_iv9     = res_uw$f_stat_iv9[[lbl]],
+      sigma_pi_sq    = sigma_g_uw[[lbl]],                se_sigma_pi_sq = se_sigma_g_uw[[lbl]],
+      p_sigma_pi_sq  = if (i == 1) p_sigma_uw            else NA_real_,
+      lambda_iv6     = NA_real_,                         se_lambda_iv6  = NA_real_,
+      p_lambda_iv6   = NA_real_,
+      lambda_iv9     = lambda_iv9_uw[[lbl]],             se_lambda_iv9  = se_lam_iv9_uw[[lbl]],
+      p_lambda_iv9   = if (i == 1) p_lambda_iv9_uw       else NA_real_,
+      n              = res_uw$n[[lbl]],
+      individuals    = res_uw$individuals[[lbl]],
+      stringsAsFactors = FALSE
+    ))
+  }
+
+  rm(res_uw, df_sigma_uw, df_sigma_test_uw,
+     sigma_g_uw, se_sigma_g_uw, lambda_iv9_uw, se_lam_iv9_uw)
+}
+
+make_revealed_attention_tex_table(
+  results_uw,
+  instrument = "iv9",
+  weighted   = FALSE,
+  label      = "revealed_attention_iv9_uw",
+  file       = file.path(base_output_path, "revealed_attention_iv9_uw.tex")
+)
+
+cat("Unweighted iv9 table written to output/\n")
