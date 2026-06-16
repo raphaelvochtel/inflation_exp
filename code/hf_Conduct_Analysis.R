@@ -200,30 +200,7 @@ plot_attention_decomposition <- function(results, splits_list, output_path) {
         fill = "white", color = "black", stroke = 1.0
       ) +
       geom_vline(xintercept = 0, linewidth = 0.45, color = "grey20") +
-      scale_x_continuous(
-        breaks = local({
-          x_max <- max(abs(c(plot_df$value, net_df$net)), na.rm = TRUE)
-          candidates <- if (x_max < 0.2) {
-            c(0.85, 0.90, 0.95, 1.0, 1.05, 1.10, 1.15, 1.20)
-          } else if (x_max < 0.5) {
-            c(0.70, 0.75, 0.80, 0.90, 1.0, 1.10, 1.20, 1.30, 1.40, 1.50)
-          } else {
-            c(0.40, 0.50, 0.60, 0.75, 1.0, 1.25, 1.50, 2.00, 2.50)
-          }
-          log(candidates)
-        }),
-        labels = local({
-          x_max <- max(abs(c(plot_df$value, net_df$net)), na.rm = TRUE)
-          if (x_max < 0.2) {
-            c("0.85", "0.90", "0.95", "1.0", "1.05", "1.10", "1.15", "1.20")
-          } else if (x_max < 0.5) {
-            c("0.70", "0.75", "0.80", "0.90", "1.0", "1.10", "1.20", "1.30", "1.40", "1.50")
-          } else {
-            c("0.40", "0.50", "0.60", "0.75", "1.0", "1.25", "1.50", "2.00", "2.50")
-          }
-        }),
-        expand = expansion(mult = 0.08)
-      ) +
+      scale_x_continuous(expand = expansion(mult = 0.08)) +
       scale_fill_manual(
         values = chan_colors,
         labels = chan_labels,
@@ -233,7 +210,8 @@ plot_attention_decomposition <- function(results, splits_list, output_path) {
       theme_minimal(base_family = "LM Roman") +
       theme(
         legend.position    = "none",
-        axis.text          = element_text(size = 12),
+        axis.text.x        = element_text(size = 12),
+        axis.text.y        = element_text(size = 13, face = "bold"),
         panel.grid.major.y = element_blank()
       )
 

@@ -6,10 +6,7 @@
 
 \section{CES Survey Question Wording}\label{sec:survey_wording}
 
-\subsection{Monthly Core Survey}\label{sec:core_module}
-\noindent The next few questions are about future changes in prices in general in the country you currently live in. 
-Looking ahead to 12 months from now, what do you think will happen to prices in general? 
-We are interested in even very small changes.
+\noindent The next few questions are about future changes in prices in general in the country you currently live in. Looking ahead to 12 months from now, what do you think will happen to prices in general? We are interested in even very small changes.
 
 \noindent$\rightarrow$ prices will
 \begin{itemize}\topsep0pt\partopsep0pt\parskip0pt\itemsep0pt
@@ -20,25 +17,24 @@ We are interested in even very small changes.
     \item be exactly the same
 \end{itemize}
 
-\noindent How much higher (lower) do you think prices in general will be 12 months from now in the country you currently live in? 
-Please give your best guess of the change in percentage terms. 
-You can provide a number up to one decimal place.
+\noindent How much higher (lower) do you think prices in general will be 12 months from now in the country you currently live in? Please give your best guess of the change in percentage terms. You can provide a number up to one decimal place.
 
 \noindent$\rightarrow$ \underline{\hspace{0.7cm}}.\underline{\hspace{0.3cm}}\% 
 \textit{(If the answer to the first question was ``be exactly the same'', the second answer is automatically filled with 0\%. The valid range goes from -100\% to 100\%. Participants have no possibility to skip the question or to answer "don't know".)}
 
-\subsection{Yearly Topical Module}\label{sec:yearly_topical_module}
-\noindent Some people are interested in inflation while others are less interested in this topic. That is some people might pay attention, think, talk and search for information about changes in prices in general regularly while others don’t. Thinking about yourself, how much attention do you currently pay to changes in prices in general in the country you currently live in?
+Now we would like you to think about how much prices in general in the country you currently live in are likely to change in 12 months from now. We realise that this question may take a little more effort.  Below you see 8 \textit{from July 2022 onwards 12} possible ways in which prices could change. Please distribute 100 points among them, to indicate how likely you think it is that each price change will happen. The sum of the points you allocate should total to 100. You can allocate points by typing a percentage in each box. (Note that your answers should sum to 100 – if your sum exceeds 100, you should first decrease the points again in one option before you can add points in another).
 
-\noindent$\rightarrow$ I pay
+\noindent$\rightarrow$ prices will
 \begin{itemize}\topsep0pt\partopsep0pt\parskip0pt\itemsep0pt
-    \item almost no attention
-    \item a little attention
-    \item some attention
-    \item much attention
-    \item a great deal of attention
+    \item increase by 8\% or more
+    \item increase by 4\% or more, but less than 8\%
+    \item increase by 2\% or more, but less than 4\%
+    \item increase by 0\% or more, but less than 2\%
+    \item decrease by 0\% or more, but less than 2\%
+    \item decrease by 2\% or more, but less than 4\%
+    \item decrease by 4\% or more, but less than 8\%
+    \item decrease by 8\% or more
 \end{itemize}
-
 
 
 
@@ -110,7 +106,7 @@ You can provide a number up to one decimal place.
     \includegraphics[width=\linewidth]{../output/obs_per_wave_educ.png}
     \caption{Education}
 \end{subfigure}
-\caption{Sample Composition by wave and group. Each panel shows for the respective split how many observations are available in total for a given survey wave and how the observations are distributed across that split's groups. The visible "obsevations drop" in 2022 is a result of restricting the sample to the first 24 obsevations for respondents with more observations as this limit was introduced later on.}
+\caption{Sample Composition by wave and group. Each panel shows for the respective split how many observations are available in total for a given survey wave and how the observations are distributed across that split's groups. The visible "obsevation drop" in 2022 is a result of restricting the sample to the first 24 obsevations for respondents with more observations as this limit was introduced later on.}
 \label{fig:decomp_wave_group}
 \end{figure}
 \end{landscape}
@@ -121,8 +117,9 @@ You can provide a number up to one decimal place.
 \clearpage
 \section{Estimation Derivations}\label{sec:estimation_proofs}
 
-\subsection{Derivation of Optimal Attention $\gamma$}\label{sec:derivation_gamma}
+\subsection{Derivation of Optimal Attention}\label{sec:derivation_gamma}
 
+(XXX to be filled)
 
 \subsection{Derivations for Bias due to Measurement Error}\label{sec:ME_bias_derivation}
 
@@ -170,21 +167,15 @@ So the denominator is the persistence of true inflation expectations minus true 
 Since $m_g < 0$ and $c_1\sigma_{\xi,g}^2 > 0$, the bias $c_1\sigma_{\xi,g}^2/m_g < 0$: the AH-IV estimator with $\tilde{\pi}_{i,t-4|t-6}$ as level instrument for the first-differenced regressor yields a \emph{downward}-biased $\hat{c}_1$ and therefore an \emph{upward}-biased attention estimate $\hat{\gamma} = \hat c_2/(\hat c_1 + \hat c_2)$.
 
 
-% \subsection{Derivation for Bias with 5-year-ahead inflation expectations as anchor}\label{sec:5y_bias_derivation}
-
 
 % \clearpage
 % \section{Dropped Bins}\label{sec:dropped_bins}
 % \input{../output/dropped_bins.tex}
 
-% \clearpage
-% \section{Robustness Checks}\label{sec:robustness_checks}
-% \input{../output/revealed_attention_tenure.tex}
-
-% \clearpage
-% \input{../output/intercept_5y_robustness.tex}
-
-
-
-% potential further robustness checks:
-% - US sample
+\clearpage
+\section{Robustness Checks}\label{sec:robustness_checks}
+\begin{landscape}
+    \input{../output/revealed_attention_iv6.tex}
+    \input{../output/revealed_attention_iv9_uw.tex}
+    \clearpage
+\end{landscape}

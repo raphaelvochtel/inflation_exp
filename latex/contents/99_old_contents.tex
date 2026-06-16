@@ -345,3 +345,50 @@ This process is repeated $B=500$ many times to be able to approximate the distri
 % \caption{Revealed attention for different individual panel lengths. The motivation is to test whether revealed attention differs across individual panel lengths to check for Nickel-Bias. This naive test is of course not definitive but seems to validate the estimator choice.}
 % \label{fig:att_by_compl_obs_group}
 % \end{figure}
+
+
+% \noindent How much higher (lower) do you think prices in general will be 12 months from now in the country you currently live in? 
+% Please give your best guess of the change in percentage terms. 
+% You can provide a number up to one decimal place.
+
+% \noindent$\rightarrow$ \underline{\hspace{0.7cm}}.\underline{\hspace{0.3cm}}\% 
+% \textit{(If the answer to the first question was ``be exactly the same'', the second answer is automatically filled with 0\%. The valid range goes from -100\% to 100\%. Participants have no possibility to skip the question or to answer "don't know".)}
+
+% \subsection{Yearly Topical Module}\label{sec:yearly_topical_module}
+% \noindent Some people are interested in inflation while others are less interested in this topic. That is some people might pay attention, think, talk and search for information about changes in prices in general regularly while others don’t. Thinking about yourself, how much attention do you currently pay to changes in prices in general in the country you currently live in?
+
+% \noindent$\rightarrow$ I pay
+% \begin{itemize}\topsep0pt\partopsep0pt\parskip0pt\itemsep0pt
+%     \item almost no attention
+%     \item a little attention
+%     \item some attention
+%     \item much attention
+%     \item a great deal of attention
+% \end{itemize}
+
+
+
+% lambda is cost divided by stakes so we don't know whether it captures differences in stakes or true acquisition costs
+
+% \textbf{Results}\quad Because there are to my knowledge no other estimates of household attention based on within-individual variation, comparisons to previous literature are somewhat limited. The cross-sectional estimate of 0.16 is in line with \citeauthor{pfauti_inflation_2023}'s estimates of 0.04 (2013-2019) and 0.08/ 0.32 below and above 3.91\% inflation when considering sample-period differences \parencite{pfauti_inflation_2023,pfauti_inflation_2025}. Namely, it is likely that inflation attention in the Euro Area was higher during the post-pandemic inflation surge than during the low-inflation period of the 2010s.
+
+% Comparing the results to \textcite{buelens_self-reported_2025} is complicated due to very different methodologies. Content wise my results contradict for the most part theirs as they claim men, high income and higher education individuals to be more attentive. This difference can be reconciled when considering that their approach is based on a single \emph{qualitative} answer on past inflation. So they are not able to capture expectation updating and even more importantly they are not able to distinguish between persistent biases in inflation perceptions and actual attention. Therefore, they mistake higher persistent inflation perceptions of women, lower income and education households for inattention to inflation.
+
+
+
+% \textbf{Robustness Checks}\quad \textcite{gautier_measuring_2025} find for the CES tenure-effects in inflation expectations, meaning that respondents tend to state lower inflation expectations, relative to their own first answer, the longer they have been in the survey. Because these tenure-effects are non-linear I model them with $\log(\tau_i,t)$ such that in the first-difference equation \ref{eq:FD_structural} one has the additional regressor $\log(\tau_{i,t}/\tau_{i,t-3})$. Results are presented in Appendix \ref{sec:robustness_checks}. Estimates are approximately 1bp higher thereby leaving results unchanged.
+
+% The pooled and group-FE specifications in the model comparison in Section \ref{sec:results_revealed_attention} were estimated with either a common intercept or group-specific intercepts but no country fixed effects. The argument for including them is that persistent country-level differences in long-term inflation expectations add to the already present individual bias variation and therefore bias down the pooled and group-FE estimates even more. The argument for leaving them away is that all Euro Area countries share the common 2\% inflation target of the ECB and should therefore exhibit homogenous long-term inflation expectations. In Appendix \ref{sec:robustness_checks} I present the fixed effects comparison once more with controls for country fixed effects in the pooled and group-FE specifications. Estimates for both specifications are approximately 1bp higher but the gap to the within-individual estimates remains mostly unchanged. This is in line with country-FE eliminating part of the dispersion of persistent individual biases around average biases, thereby reducing the downward bias (due to misspecification) in $\hat\gamma$.
+
+% If one brings to mind again the initially derived Kalman updating equation, intercepts can be interpreted as (scaled) individual long term inflation expectations. A natural approach to estimation is therefore to use actual individual long term inflation expectations instead of individual-FE. The argument against this approach is that long term inflation expectations might comove with short term inflation ecpectations, thereby contradicting the Kalman updating framework that requires a long-term time-invariant steady state. In Appendix \ref{sec:robustness_checks} I present results for a speficitation in which I use the 5-year-ahead inflation expectation as "intercepts". With this specification revealed attention estimates are lower than with indivdiual-FE, now in the 0.15-0.25 range. The shift is relatively heterogenous between groups with some estimates being 10bp and others only 5bp lower thereby changing also some qualitative differences. Intuitively, this heterogenous shift can be explained by (i) how well 5-year-ahead inflation expectations represent revealed persistent individual biases and (ii) how much those 5-year-ahead inflation expectations vary and comove within-individual with the 1-year-ahead expectations from which one approximates the quarter-ahead expectation. On channel (i): for groups where long-term expectations capture most of persistent individual biases, downward bias in $\gamma$ will be weaker (by the same misspecification argument). On channel (ii): for groups whose 5-year expectations are more stable within-individual, meaning that they comove less with short-run expectations, the 5-year expectation more cleanly proxies the time-invariant anchor $\alpha_i$, absorbing more of the individual heterogeneity that would otherwise bias $\hat c_1$ upward and $\hat\gamma$ downward.
+
+
+% \textbf{Limitations}\quad There are also some more general problems with inflation attention studies based on survey data. Because respondents know (at least from the second wave onward) that they will be asked about inflation, it is likely that they are more attentive on the matter than "untreated" households. Moreover, while the focus on within-individual variation is one of the main contributions of this paper it also aggrevates that problem since individuals that keep answering the ECB's monthly survey exhibit probably higher inflation attention than those in the overall population. For the goal of cross-group comparisons this is only a problem if the "survey-induced" attention nudge is heterogenous across groups.
+
+% Another limitation is the short timespan of the CES so far. While the post-pandemic inflation surge yields useful within-individual variation in expectations, it also dominates the macroeconomic inflation environment. Comparisons to periods of lower inflation are therefore more challenging.
+
+% Last, one can argue about the survey wording and whether it is acceptable to approximate the quarter-ahead expected inflation by the scaled one year-ahead expectation. Estimating a yearly model reduces the number of available observations drastically and leads to way higher Kalman gains as the inflation rate over a whole year is a more reliable signal of true inflation than the noisy quarter-on-quarter inflation rates. Since it is relatively common practice \parencite{pfauti_inflation_2023,pfauti_inflation_2025} and many agents are, in addition to being inattentive, also myopic it is a reasonable approximation.
+
+
+
+% \textbf{Policy Implications} \quad Correctly estimated household inflation attention differences between groups are relatively small and economically only of limited relevance. The more important take-away is about model selection: pooled estimates lead to estimated Kalman-gains $\gamma$ that are only half of their within-individual counterparts. Using a back-of-the-envelope calculation this translates to an updating period of double the length compared to the within estimate.

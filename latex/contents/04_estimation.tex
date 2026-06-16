@@ -40,6 +40,9 @@ So, when $\tilde \pi_{i,t-4|t-6}$ is used as instrument for $\Delta_q \tilde \pi
 \begin{equation}\label{eq:ME_bias}
     \plim(\hat c_1)=c_1+ \frac{c_1 \sigma_{\xi,g}^2}{m_g}=c_1 \cdot \frac{m_g +\sigma_{\xi,g}^2}{m_g}<c_1,
 \end{equation}
-where $m_g:=\Cov(\tilde{\pi}_{i,t-4|t-6},\,\Delta_q\tilde{\pi}_{i,t-1|t-3})<0$. Since $\gamma=c_2/(c_1+c_2)$ this implies that the donward bias in $c_1$ translates into upwards bias in $\gamma$. The full derivation is given in Appendix \ref{sec:ME_bias_derivation}. Importantly, the actual degree of bias is group-specific such that estimated cross-group differences do not only capture attention differences but also differences in $\sigma_{\xi,g}^2$ and $m_g$. As I will show in Section \ref{sec:results}, upward bias in $\gamma$ due to measurement error is both quantitatively and qualitatively substantial.
+where $m_g:=\Cov(\tilde{\pi}_{i,t-4|t-6},\,\Delta_q\tilde{\pi}_{i,t-1|t-3})<0$. Since $\gamma=c_2/(c_1+c_2)$ this implies that the donward bias in $c_1$ translates into upwards bias in $\gamma$. The full derivation is given in Appendix \ref{sec:ME_bias_derivation}. Importantly, the actual degree of bias is group-specific such that estimated cross-group differences do not only capture attention differences but also differences in $\sigma_{\xi,g}^2$ and $m_g$. As I will show in Section \ref{sec:discussion}, measurement error can lead to a x5 increase of $\hat\gamma$ relative to the robust estimator, making it absolutely necessary to adress it.
 
 The solution is to choose the higher order level-lag $\tilde \pi_{i,t-7|t-9}$ which is (under iid. measurement errors) completely uncorrelated with the error term $\eta_{i,t}$. While it is of course possible to use lags of higher orders this would restrict the available sample even further and could potentially introduce weak instruments.
+
+
+\subsection{Estimation of prior variance}\label{sec:estimation_prior_variance}

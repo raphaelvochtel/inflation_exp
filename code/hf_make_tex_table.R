@@ -13,8 +13,8 @@ make_revealed_attention_tex_table <- function(
   # Row blocks: (1) c1,c2,F,n,ind  (2) gamma,rho  (3) sigma  (4) lambda.
 
   if (is.null(label))   label   <- paste0("revealed_attention_", instrument)
-  inst_tex  <- if (instrument == "iv9") "$E_{t-9}$" else "$E_{t-6}$"
-  inst_note <- if (instrument == "iv9") "ME-free (Nickell-consistent)" else "ME-biased"
+  inst_tex  <- if (instrument == "iv9") "$\\pi_{i,t-7|t-9}$" else "$\\pi_{i,t-4|t-6}$"
+  inst_note <- if (instrument == "iv9") "measurement error and Nickell-Bias robust" else "ME-biased"
 
   if (is.null(caption)) {
     me_note <- if (instrument == "iv9") "measurement error robust" else "not measurement error robust"
@@ -194,17 +194,21 @@ make_revealed_attention_tex_table <- function(
   # ── footnote text ─────────────────────────────────────────────────────────────
   note_text <- paste0(
     "\\textit{Note:} All estimates use the AH-IV estimator with ", inst_tex, " instrument (",
-    inst_note, "). Individual fixed effects removed by first-differencing.",
+    inst_note, ").",
+    if (weighted) " CP-reweighted sample." else " Unweighted sample.",
+    " Individual fixed effects removed by first-differencing.",
+    " The model is quarterly, estimated with monthly observations.",
     " $\\hat{c}_1$ and $\\hat{c}_2$ are the structural coefficients.",
+    " First-stage $F$ is the $F$ statistic of regressing $\\Delta_q \\pi_{i,t-1|t-3}$ on ", inst_tex, ".",
     " $\\hat{\\gamma} = \\hat{c}_2/(\\hat{c}_1+\\hat{c}_2)$ is the Kalman attention parameter.",
     " $\\hat{\\rho}_\\pi = \\hat{c}_1+\\hat{c}_2$ is perceived inflation persistence.",
     if (weighted)
-      " $\\hat{\\sigma}_\\pi^2$ is the CP-weighted group-average predictive variance of inflation"
+      " $\\hat{\\sigma}_\\pi^2$ is the CP-weighted group-average uncertainty in the inflation prior"
     else
-      " $\\hat{\\sigma}_\\pi^2$ is the unweighted group-average predictive variance of inflation",
-    " estimated from respondents' probabilistic bin distributions (C1150/C1152, qoq scale).",
+      " $\\hat{\\sigma}_\\pi^2$ is the unweighted group-average uncertainty in the inflation prior",
+    " estimated from respondents' probabilistic bin distributions.",
     " $\\hat{\\tilde{\\lambda}} = 2\\hat{c}_1(\\hat{c}_1+\\hat{c}_2)\\hat{\\sigma}_\\pi^2$",
-    " is the implied structural information cost (Pf\\\"auti 2023, Lemma 1).",
+    " is the implied structural information cost.",
     " \\textit{p-val}: Wald test of equality across groups within each split",
     " ($H_0$: all groups equal; $\\chi^2$, cluster-robust VCV).",
     if (weighted)
@@ -212,10 +216,8 @@ make_revealed_attention_tex_table <- function(
     else
       " For $\\hat{\\sigma}_\\pi^2$: F-test from OLS.",
     " For $\\hat{\\tilde{\\lambda}}$: Wald test treating $\\hat{\\sigma}_\\pi^2$ as plug-in.",
-    if (weighted)
-      " CP-reweighted sample. Standard errors in parentheses, clustered at individual level (delta method for derived quantities)."
-    else
-      " Unweighted sample. Standard errors in parentheses, clustered at individual level (delta method for derived quantities)."
+    " Standard errors in parentheses, clustered at individual level (delta method for derived quantities).",
+    " Significance stars are left away as all estimates are statistically significantly different from zero at all conventional levels."
   )
 
   nc <- total_cols  # shorthand for \multicolumn spans
