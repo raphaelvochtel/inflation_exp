@@ -53,9 +53,12 @@ cpi_data <- read.csv(file.path(input_data_path, "prc_hicp_minr_page_linear_2_0.c
   arrange(a0020, a0030)
 
 
+
+
+
+
 #### Sigma_pi^2 from probabilistic bin questions ####
 # C1150_1-8 (waves 1-30, bin 1 = ≥8%); C1152_1-10 (waves 31+, bin 1 = ≥12%).
-# Midpoints in descending order; bring_to_qoq converts annual → qoq before computing variance.
 
 bin_var_from_probs <- function(probs, midpoints) {
   if (all(is.na(probs))) return(NA_real_)
@@ -66,18 +69,40 @@ bin_var_from_probs <- function(probs, midpoints) {
   sum(p * (midpoints - mu)^2)
 }
 
-mp_c1150 <- bring_to_qoq(c(10, 6, 3, 1, -1, -3, -6, -10))
-mp_c1152 <- bring_to_qoq(c(14, 10, 6, 3, 1, -1, -3, -6, -10, -14))
+bin_mean_from_probs <- function(probs, midpoints) {
+  if (all(is.na(probs))) return(NA_real_)
+  total <- sum(probs, na.rm = TRUE)
+  if (total < 50) return(NA_real_)
+  p <- ifelse(is.na(probs), 0, probs / total)
+  sum(p * midpoints)
+}
+
+mp_c1150_ann <- c(10, 6, 3, 1, -1, -3, -6, -10)
+mp_c1152_ann <- c(14, 10, 6, 3, 1, -1, -3, -6, -10, -14)
+mp_c1150_qoq <- bring_to_qoq(mp_c1150_ann)
+mp_c1152_qoq <- bring_to_qoq(mp_c1152_ann)
 
 sigma_pi_sq_wave <- bind_rows(
   core %>% filter(a0030 <= 30) %>%
     transmute(a0010, a0030,
               sigma_pi_sq_qoq = apply(select(., paste0("c1150_", 1:8)), 1,
-                                      bin_var_from_probs, midpoints = mp_c1150)),
+                                      bin_var_from_probs, midpoints = mp_c1150_qoq),
+              mu_pi_qoq       = apply(select(., paste0("c1150_", 1:8)), 1,
+                                      bin_mean_from_probs, midpoints = mp_c1150_qoq),
+              mu_pi_ann       = apply(select(., paste0("c1150_", 1:8)), 1,
+                                      bin_mean_from_probs, midpoints = mp_c1150_ann),
+              sd_pi_ann       = sqrt(apply(select(., paste0("c1150_", 1:8)), 1,
+                                           bin_var_from_probs, midpoints = mp_c1150_ann))),
   core %>% filter(a0030 >= 31) %>%
     transmute(a0010, a0030,
               sigma_pi_sq_qoq = apply(select(., paste0("c1152_", 1:10)), 1,
-                                      bin_var_from_probs, midpoints = mp_c1152))
+                                      bin_var_from_probs, midpoints = mp_c1152_qoq),
+              mu_pi_qoq       = apply(select(., paste0("c1152_", 1:10)), 1,
+                                      bin_mean_from_probs, midpoints = mp_c1152_qoq),
+              mu_pi_ann       = apply(select(., paste0("c1152_", 1:10)), 1,
+                                      bin_mean_from_probs, midpoints = mp_c1152_ann),
+              sd_pi_ann       = sqrt(apply(select(., paste0("c1152_", 1:10)), 1,
+                                           bin_var_from_probs, midpoints = mp_c1152_ann)))
 )
 
 
@@ -123,21 +148,12 @@ rm(df_udf, rec_backg)
 
 
 #### AH first-difference dataset ####
-
-# Outlier filter losses
-{
-  winsor_dropped <- df_comb %>%
-    filter(!is.na(exp_infl_1y_pf),
-           exp_infl_1y_pf < lob | exp_infl_1y_pf > upb)
-  cat("Outlier filter: dropped", nrow(winsor_dropped), "obs from",
-      n_distinct(winsor_dropped$a0010), "individuals\n")
-  rm(winsor_dropped)
-}
+# FD equation: Δ₃E_{i,t} = c₁·Δ₃E_{i,t-3} + c₂·Δ₃π_{t-1} + Δ₃u_{i,t}
 
 ah_lookup <- df_comb %>%
   mutate(
     exp_infl_1y_pf = ifelse(
-      exp_infl_1y_pf < lob | exp_infl_1y_pf > upb,
+      exp_infl_1y_pf < lob | exp_infl_1y_pf > upb, # outlier filter
       NA_real_, exp_infl_1y_pf
     ),
     E_t = bring_to_qoq(exp_infl_1y_pf)
@@ -146,7 +162,6 @@ ah_lookup <- df_comb %>%
   select(a0010, a0030, E_t, infl_tm1, tenure)
 
 
-# FD equation: Δ₃E_{i,t} = c₁·Δ₃E_{i,t-3} + c₂·Δ₃π_{t-1} + Δ₃u_{i,t}
 # Exact-wave joins (no dplyr::lag) so gap individuals are not discarded
 df_fd <- ah_lookup %>%
   left_join(
@@ -162,7 +177,11 @@ df_fd <- ah_lookup %>%
     by = c("a0010", "a0030" = "a0030_join")
   ) %>%
   left_join(
-    sigma_pi_sq_wave %>% transmute(a0010, a0030_join = a0030 + 3L, sigma_pi_sq_tm3 = sigma_pi_sq_qoq),
+    sigma_pi_sq_wave %>% transmute(a0010, a0030_join = a0030 + 3L,
+                                   sigma_pi_sq_tm3 = sigma_pi_sq_qoq,
+                                   mu_pi_tm3       = mu_pi_qoq,
+                                   mu_pi_ann_tm3   = mu_pi_ann,
+                                   sd_pi_ann_tm3   = sd_pi_ann),
     by = c("a0010", "a0030" = "a0030_join")
   ) %>%
   mutate(
@@ -173,32 +192,16 @@ df_fd <- ah_lookup %>%
   )
 
 # Swing filter
-{
-  swing_dropped <- df_fd %>%
-    group_by(a0010) %>%
-    filter(any(swing > swt, na.rm = TRUE)) %>%
-    ungroup()
-  cat("Swing filter: dropped", n_distinct(swing_dropped$a0010), "individuals (",
-      nrow(swing_dropped), "obs)\n")
-  rm(swing_dropped)
-}
-
 df_fd <- df_fd %>%
   group_by(a0010) %>%
   filter(!any(swing > swt, na.rm = TRUE)) %>%
   ungroup() %>%
-  filter(!is.na(d_E_t), !is.na(d_E_tm3), !is.na(d_infl_tm1), !is.na(E_tm6))
+  filter(!is.na(d_E_t), !is.na(d_E_tm3), !is.na(d_infl_tm1), !is.na(E_tm9))
 
 cat("AH full sample:", nrow(df_fd), "obs,", n_distinct(df_fd$a0010), "individuals\n")
 
 
 #### AH estimation sample ####
-
-n_ah_per_ind <- df_fd %>% count(a0010, name = "n_ah")
-
-ah_ids <- n_ah_per_ind %>%
-  filter(n_ah >= 3L) %>%
-  pull(a0010)
 
 # Demographic variables (one row per individual, from first observation)
 ind_demog <- df_comb %>%
@@ -209,14 +212,28 @@ ind_demog <- df_comb %>%
   select(a0010, a0020, gender_var, age_var, quint_var, educ_var)
 
 df_ah <- df_fd %>%
-  filter(a0010 %in% ah_ids) %>%
   left_join(ind_demog, by = "a0010") %>%
   group_by(a0010) %>%
   arrange(a0030) %>%
   slice_head(n = 18) %>%   # cap at first 18 AH obs (~first 24 raw waves)
   ungroup()
 
+ah_ids <- unique(df_ah$a0010)
+
 cat("AH estimation sample:", nrow(df_ah), "obs,", n_distinct(df_ah$a0010), "individuals\n")
+
+# Raw survey responses for AH-sample individuals, not restricted to FD observations.
+# Only pull what is needed from df_comb; group vars come from ind_demog (modal assignment).
+df_desc <- df_comb %>%
+  select(a0010, a0030, exp_infl_1y_pf) %>%
+  filter(a0010 %in% ah_ids,
+         !is.na(exp_infl_1y_pf),
+         exp_infl_1y_pf >= lob, exp_infl_1y_pf <= upb) %>%
+  left_join(sigma_pi_sq_wave %>% select(a0010, a0030, mu_pi_ann, sd_pi_ann),
+            by = c("a0010", "a0030")) %>%
+  filter(!is.na(mu_pi_ann)) %>%
+  left_join(ind_demog %>% select(a0010, gender_var, age_var, quint_var, educ_var),
+            by = "a0010")
 
 rm(sigma_pi_sq_wave)
 
@@ -262,6 +279,82 @@ all_var_labels <- list(
 df <- df_ah   # working copy for the analysis loop
 
 
+#### Descriptive statistics ####
+{
+  splits_info_desc <- list(
+    list(var = "gender_var", title = "Gender",    labels = unname(all_var_labels$gender_var)),
+    list(var = "age_var",    title = "Age",        labels = unname(all_var_labels$age_var)),
+    list(var = "quint_var",  title = "Income",     labels = unname(all_var_labels$quint_var)),
+    list(var = "educ_var",   title = "Education",  labels = unname(all_var_labels$educ_var))
+  )
+
+  comp_exp_stats <- function(d) {
+    within_sd_exp <- d %>%
+      group_by(a0010) %>%
+      summarise(isd = sd(exp_infl_1y_pf, na.rm = TRUE), .groups = "drop") %>%
+      pull(isd) %>%
+      mean(na.rm = TRUE)
+    data.frame(
+      n_obs         = nrow(d),
+      n_ind         = n_distinct(d$a0010),
+      mean_e        = mean(d$exp_infl_1y_pf, na.rm = TRUE),
+      sd_e          = sd(d$exp_infl_1y_pf, na.rm = TRUE),
+      q25_e         = as.numeric(quantile(d$exp_infl_1y_pf, 0.25, na.rm = TRUE)),
+      q50_e         = as.numeric(quantile(d$exp_infl_1y_pf, 0.50, na.rm = TRUE)),
+      q75_e         = as.numeric(quantile(d$exp_infl_1y_pf, 0.75, na.rm = TRUE)),
+      within_sd_exp = within_sd_exp
+    )
+  }
+
+  comp_bin_stats <- function(d) {
+    within_sd_bin <- d %>%
+      group_by(a0010) %>%
+      summarise(isd = sd(sd_pi_ann, na.rm = TRUE), .groups = "drop") %>%
+      pull(isd) %>%
+      mean(na.rm = TRUE)
+    data.frame(
+      mean_mu_ann   = mean(d$mu_pi_ann, na.rm = TRUE),
+      mean_sd_ann   = mean(d$sd_pi_ann, na.rm = TRUE),
+      within_sd_bin = within_sd_bin
+    )
+  }
+
+  make_desc_row <- function(comp_fn, label_text, split_text, d) {
+    cbind(data.frame(group_label = label_text, split = split_text,
+                     stringsAsFactors = FALSE),
+          comp_fn(d))
+  }
+
+  desc_exp_rows <- list(make_desc_row(comp_exp_stats, "Population", "population", df_desc))
+  desc_bin_rows <- list(make_desc_row(comp_bin_stats, "Population", "population", df_desc))
+
+  for (s in splits_info_desc) {
+    for (i in seq_along(s$labels)) {
+      d_g <- df_desc %>% filter(!!sym(s$var) == i)
+      desc_exp_rows <- c(desc_exp_rows,
+                         list(make_desc_row(comp_exp_stats, s$labels[i], s$title, d_g)))
+      desc_bin_rows <- c(desc_bin_rows,
+                         list(make_desc_row(comp_bin_stats, s$labels[i], s$title, d_g)))
+    }
+  }
+
+  desc_combined <- left_join(
+    bind_rows(desc_exp_rows),
+    bind_rows(desc_bin_rows),
+    by = c("group_label", "split")
+  )
+
+  make_desc_stats_tex_table(
+    desc_combined,
+    file = file.path(base_output_path, "desc_stats.tex")
+  )
+  cat("Descriptive stats table written to output/\n")
+
+  rm(desc_exp_rows, desc_bin_rows, desc_combined, splits_info_desc,
+     make_desc_row, comp_exp_stats, comp_bin_stats, df_desc)
+}
+
+
 #### Results dataframe ####
 
 results <- data.frame(
@@ -288,7 +381,7 @@ results <- data.frame(
 
 #### Population-level estimate (no split, no CP weights) ####
 {
-  df_pop <- df %>% filter(!is.na(E_tm9), !is.na(E_tm6))
+  df_pop <- df
 
   run_pop_spec <- function(instrument) {
     m   <- feols(
@@ -662,3 +755,76 @@ make_revealed_attention_tex_table(
 )
 
 cat("Unweighted iv9 table written to output/\n")
+
+
+
+
+
+
+
+
+# 
+# #### AR(1) of prior variance on its own lag (no intercept, quick-and-dirty) ####
+# {
+#   df_sigma_ar <- df_ah %>%
+#     select(a0010, a0030, sigma_pi_sq_tm3) %>%
+#     filter(!is.na(sigma_pi_sq_tm3)) %>%
+#     left_join(
+#       df_ah %>%
+#         transmute(a0010, a0030_join = a0030 + 3L, sigma_pi_sq_lag = sigma_pi_sq_tm3) %>%
+#         filter(!is.na(sigma_pi_sq_lag)),
+#       by = c("a0010", "a0030" = "a0030_join")
+#     ) %>%
+#     filter(!is.na(sigma_pi_sq_lag))
+# 
+#   m_sigma_ar <- lm(sigma_pi_sq_tm3 ~ sigma_pi_sq_lag - 1, data = df_sigma_ar)
+#   cat(sprintf(
+#     "\nAR(1) sigma_pi_sq ~ lag (no intercept): beta = %.4f (SE = %.4f), R2 = %.4f, n = %d\n",
+#     coef(m_sigma_ar), sqrt(vcov(m_sigma_ar)), summary(m_sigma_ar)$r.squared, nrow(df_sigma_ar)
+#   ))
+#   rm(df_sigma_ar, m_sigma_ar)
+# }
+# 
+# 
+# #### Time-window population estimates (quick-and-dirty) ####
+# # Sorted by a0030 = wave of current expectation E_t (the LHS variable).
+# # Wave index: a0030 = months since Jan 2020 + 1, so Feb 2022 = 26, Mar 2022 = 27,
+# # Dec 2023 = 48, Jan 2024 = 49.
+# 
+# tw_windows <- list(
+#   "Mar 2021 - Dec 2023" = c(15L,  48),
+#   "Jan 2024 - end"      = c(49L,  Inf)
+# )
+# 
+# df_tw_base <- df %>% filter(!is.na(E_tm9), !is.na(E_tm6))
+# 
+# run_pop_tw <- function(data, instrument) {
+#   m  <- feols(
+#     as.formula(paste0("d_E_t ~ 0 + d_infl_tm1 | d_E_tm3 ~ 0 + ", instrument)),
+#     data = data, cluster = ~a0010, warn = FALSE, notes = FALSE
+#   )
+#   c1 <- as.numeric(coef(m)["fit_d_E_tm3"])
+#   c2 <- as.numeric(coef(m)["d_infl_tm1"])
+#   f  <- tryCatch({
+#     val <- fitstat(m, "ivf")[[1L]][["stat"]]
+#     if (is.null(val) || !length(val)) NA_real_ else as.numeric(val)
+#   }, error = function(e) NA_real_)
+#   list(c1 = c1, c2 = c2, gamma = c2 / (c1 + c2), rho = c1 + c2, f_stat = f)
+# }
+# 
+# cat("\n=== Population estimates by time window (iv9, ME-free) ===\n")
+# cat(sprintf("%-22s  %7s  %7s  %7s  %7s  %10s  %8s  %7s  %6s\n",
+#             "Window", "c1", "c2", "gamma", "rho", "sigma_pi_sq", "lambda", "F-stat", "n"))
+# cat(strrep("-", 95), "\n")
+# 
+# for (nm in names(tw_windows)) {
+#   lo <- tw_windows[[nm]][1]; hi <- tw_windows[[nm]][2]
+#   df_w <- df_tw_base %>% filter(a0030 >= lo, a0030 <= hi)
+#   if (nrow(df_w) < 30) { cat(sprintf("%-22s  too few obs (%d)\n", nm, nrow(df_w))); next }
+#   sp      <- run_pop_tw(df_w, "E_tm9")
+#   sig_w   <- mean(df_w$sigma_pi_sq_tm3, na.rm = TRUE)
+#   lam_w   <- 2 * sp$c1 * (sp$c1 + sp$c2) * sig_w
+#   cat(sprintf("%-22s  %7.3f  %7.3f  %7.3f  %7.3f  %10.4f  %8.4f  %7.1f  %6d\n",
+#               nm, sp$c1, sp$c2, sp$gamma, sp$rho, sig_w, lam_w, sp$f_stat, nrow(df_w)))
+# }
+# cat("\n")

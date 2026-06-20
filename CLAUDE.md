@@ -152,13 +152,13 @@ code/
 - `input_data_path`, `base_output_path` — set in `00_master.R`
 
 **AH sample filter (applied in `EA_analysis.R`):**
-- `n_ah ≥ 3` (actual AH first-difference observations in `df_fd`)
+- No minimum n_ah; all individuals appearing in `df_fd` are included
 - No upper bound; individuals with >18 AH obs are capped at their **first 18 AH observations** (≈ first 24 raw waves) via `slice_head(n = 18)`
 - Result: `df_ah`
 
 **Key intermediate objects:**
-- `df_fd` — all valid AH first-difference observations before sample filter; built from `ah_lookup` via exact-wave joins
-- `df_ah` — estimation sample: `df_fd` plus demographics, filtered (n_ah ≥ 3) and capped at 18 AH obs
+- `df_fd` — all valid AH first-difference observations; built from `ah_lookup` via exact-wave joins
+- `df_ah` — estimation sample: `df_fd` plus demographics, capped at 18 AH obs per individual
 - `sigma_pi_sq_ind` — one row per individual: `sigma_pi_sq_i` (average bin variance over AH waves, qoq scale), `n_bin_obs`
 - `results` — accumulated results dataframe; one row per group; columns for both iv6 and iv9 quantities
 

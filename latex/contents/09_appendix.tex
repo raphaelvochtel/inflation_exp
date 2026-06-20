@@ -17,10 +17,14 @@
     \item be exactly the same
 \end{itemize}
 
+\vspace{1.5cm}
+
 \noindent How much higher (lower) do you think prices in general will be 12 months from now in the country you currently live in? Please give your best guess of the change in percentage terms. You can provide a number up to one decimal place.
 
 \noindent$\rightarrow$ \underline{\hspace{0.7cm}}.\underline{\hspace{0.3cm}}\% 
 \textit{(If the answer to the first question was ``be exactly the same'', the second answer is automatically filled with 0\%. The valid range goes from -100\% to 100\%. Participants have no possibility to skip the question or to answer "don't know".)}
+
+\vspace{1.5cm}
 
 Now we would like you to think about how much prices in general in the country you currently live in are likely to change in 12 months from now. We realise that this question may take a little more effort.  Below you see 8 \textit{from July 2022 onwards 12} possible ways in which prices could change. Please distribute 100 points among them, to indicate how likely you think it is that each price change will happen. The sum of the points you allocate should total to 100. You can allocate points by typing a percentage in each box. (Note that your answers should sum to 100 – if your sum exceeds 100, you should first decrease the points again in one option before you can add points in another).
 
@@ -115,11 +119,76 @@ Now we would like you to think about how much prices in general in the country y
 
 
 \clearpage
-\section{Estimation Derivations}\label{sec:estimation_proofs}
+\section{Derivations}\label{sec:derivations}
 
 \subsection{Derivation of Optimal Attention}\label{sec:derivation_gamma}
 
-(XXX to be filled)
+Here I derive the optimal steady-state Kalman gain $\gamma^*$ stated in equation (\ref{eq:optimal_gamma}), following \textcite{pfauti_inflation_2023} with slightly differing notation. The derivation proceeds in two stages: first the transient optimum $\gamma_t^*$ as a function of the current prior variance $\Sigma_t$, then the steady-state result obtained by evaluating $\gamma_t^*$ at the Riccati fixed point. The agent enters period $t$ with prior variance $\Sigma_t := \Var(\pi_{i,t})$ and perceived persistence $\rho_\pi$, and chooses the signal noise variance $\sigma_\varepsilon^2 \ge 0$, so formally:
+\begin{equation}\label{eq:ri_problem_appendix}
+    \max_{\sigma_\varepsilon^2}\;-\,r\,\mathbb{E}\left[(\pi_{i,t+1}-\pi_{i,t+1|t})^2\right] - \lambda\, I(\pi_{i,t};\,s_{i,t}).
+\end{equation}
+First, I will show why this can be restated in terms of choosing optimal attention $\gamma_t$ and then, second, how the closed-form optimal attention follows from it.
+
+\noindent\textit{Forecast Error.} Given that inflation follows the AR(1) process (\ref{eq:AR1_process}) the agent's forecast is $\pi_{t+1|t} = (1-\rho_\pi)\pi_{LR}+\rho_\pi\pi_{t|t}$ and his later on realized forecast error $\pi_{t+1} - \pi_{t+1|t} = \rho_\pi\bigl(\pi_t - \pi_{t|t}\bigr) + \nu_{t+1}$. Taking expectations of the square and using independence of $\nu_{t+1}$ from the current-period filtering error one gets
+\begin{equation*}
+    \mathbb{E}\left[(\pi_{t+1}-\pi_{t+1|t})^2\right] = \rho_\pi^2\,\sigma_{\pi|s,t}^2 + \sigma_\nu^2,
+\end{equation*}
+where $\sigma_{\pi|s,t}^2 := \Var(\pi_t\mid s_t)$ is the posterior variance and $\sigma_\nu^2 = \Var(\nu_t)$ the structural inflation shock variance. Because $\sigma_\nu^2$ is a constant it drops from the optimisation problem.
+
+\noindent\textit{Mutual information.} Given the Gaussian signal (\ref{eq:signal_eq}), Bayes' rule yields the posterior variance
+\begin{equation*}
+    \sigma_{\pi|s,t}^2 = \frac{\Sigma_t\,\sigma_\varepsilon^2}{\Sigma_t + \sigma_\varepsilon^2}
+    \;\le\;\Sigma_t.
+\end{equation*}
+Moreover, for jointly Gaussian variables the mutual information has the closed form
+\begin{equation*}
+    I(\pi_t;\,s_t) = \frac{1}{2}\log\frac{\Sigma_t}{\sigma_{\pi|s,t}^2}.
+\end{equation*}
+
+\noindent\textit{Reparametrisation.} Define the attention parameter (Kalman gain)
+\begin{equation*}
+    \gamma_t := 1-\frac{\sigma_{\pi|s,t}^2}{\Sigma_t} \;\in\;[0,1],
+    \qquad
+    \text{so}\quad
+    \sigma_{\pi|s,t}^2 = (1-\gamma_t)\,\Sigma_t
+    \quad\text{and}\quad
+    \frac{\Sigma_t}{\sigma_{\pi|s,t}^2} = \frac{1}{1-\gamma_t}.
+\end{equation*}
+Substituting everything into the initial objective and dropping the constant $-r\sigma_\nu^2$, problem (\ref{eq:ri_problem_appendix}) becomes
+\begin{equation}\label{eq:ri_objective_gamma}
+    \max_{\gamma_t\in[0,1]}
+    \;\underbrace{-\,r\rho_\pi^2(1-\gamma_t)\Sigma_t}_{\text{accuracy gain}}
+    \;+\;\underbrace{\frac{\lambda}{2}\log(1-\gamma_t)}_{\text{negative info cost}}.
+\end{equation}
+So, one can restate the initial optimisation over signal variance as a problem that maximises over attention.
+
+\noindent\textit{First-order condition.} Taking the FOC of (\ref{eq:ri_objective_gamma}) yields:
+\begin{align*}
+    r\rho_\pi^2\Sigma_t - \frac{\lambda}{2(1-\gamma_t)} = 0
+    \iff    \gamma_t^* = 1- \frac{\tilde\lambda}{2\rho_\pi^2\Sigma_t},
+\end{align*}
+where $\tilde\lambda := \lambda/r$ is the information cost relative to the stakes $r$. The marginal benefit of attention, $r\rho_\pi^2\Sigma_t$, is constant in $\gamma_t$, while the marginal cost of information, $\frac{\lambda}{2(1-\gamma_t)}$, is strictly increasing as each additional bit of entropy reduction becomes more expensive. The unique interior optimum equates the two.
+
+\noindent\textit{Second-order condition and corner solution.} Because the second derivative with respect to $\gamma_t$ is negative, the problem is globally concave on $[0,1)$ and the stationary point is a maximum. Accounting for corner solutions delivers the transient optimal attention
+\begin{equation}\label{eq:optimal_gamma_transient_appendix}
+    \gamma_t^* = \max\left\{0,\;1-\frac{\tilde\lambda}{2\rho_\pi^2\Sigma_t}\right\}.
+\end{equation}
+In general, $\gamma_t^*$ is time-varying since $\Sigma_t$ evolves endogenously. Propagating the posterior through the AR(1) gives the Riccati recursion
+\begin{equation}\label{eq:riccati_appendix}
+    \Sigma_{t+1} = \rho_\pi^2\,\sigma_{\pi|s,t}^2 + \sigma_\nu^2 = \rho_\pi^2(1-\gamma_t^*)\,\Sigma_t + \sigma_\nu^2.
+\end{equation}
+
+\noindent\textit{Steady-state fixed point.} At the Riccati fixed point the prior variance is self-reproducing: $\Sigma_{t+1}=\Sigma_t:=\sigma_\pi^2$. Substituting into (\ref{eq:riccati_appendix}) gives the fixed-point condition
+\begin{equation}\label{eq:riccati_fixed_point_appendix}
+    \sigma_\pi^2 = \rho_\pi^2(1-\gamma^*)\,\sigma_\pi^2 + \sigma_\nu^2.
+\end{equation}
+Evaluating the transient optimum (\ref{eq:optimal_gamma_transient_appendix}) at $\Sigma_t=\sigma_\pi^2$ then delivers the constant steady-state Kalman gain
+\begin{equation*}
+    \gamma^* = \max\left\{0,\;1-\frac{\tilde\lambda}{2\rho_\pi^2\sigma_\pi^2}\right\},
+\end{equation*}
+as stated in (\ref{eq:optimal_gamma}).
+
+
 
 \subsection{Derivations for Bias due to Measurement Error}\label{sec:ME_bias_derivation}
 

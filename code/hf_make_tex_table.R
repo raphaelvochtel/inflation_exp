@@ -1,4 +1,129 @@
 
+make_desc_stats_tex_table <- function(
+  data,
+  caption = NULL,
+  label   = NULL,
+  file    = NULL
+) {
+  # Combined descriptive stats table (annual yoy throughout).
+  # data cols: group_label, split,
+  #   n_obs, n_ind (shared),
+  #   mean_e, sd_e, q25_e, q50_e, q75_e, within_sd_exp  (point forecast),
+  #   mean_mu_ann, mean_sd_ann, within_sd_bin             (probabilistic bin)
+  # Layout: [label | N | Ind. | <Point Forecast x6> | <Prob. Bin x3>]
+
+  if (is.null(caption)) {
+    caption <- "Descriptive Statistics: 1-Year Ahead Inflation Expectations and Beliefs"
+  }
+  if (is.null(label)) label <- "desc_stats"
+
+  nc    <- 12L
+  fmt2  <- function(x) if (is.na(x)) "" else sprintf("%.2f", x)
+  fmt_i <- function(x) {
+    if (is.na(x)) "" else formatC(as.integer(x), format = "d", big.mark = ",")
+  }
+
+  col_spec <- paste0(
+    ">{\\raggedright\\arraybackslash}p{2.5cm}",
+    paste(rep("c", nc - 1L), collapse = "")
+  )
+
+  # N and Ind. intentionally outside both super-headers (cols 2-3 left blank in hdr1)
+  hdr1 <- paste0(
+    " &  & ",
+    " & \\multicolumn{6}{c}{\\textbf{Point Forecast}}",
+    " & \\multicolumn{3}{c}{\\textbf{Probabilistic Bin}} \\\\"
+  )
+  cmidrules <- "\\cmidrule(lr){4-9}\\cmidrule(lr){10-12}"
+  hdr2 <- paste0(
+    " & $N$ & Ind.",
+    " & Mean & Std & Q25 & Q50 & Q75 & w/in-Std",
+    " & $\\mu_\\pi$ & $\\sigma_\\pi$ & w/in-Std in $\\sigma_\\pi$ \\\\"
+  )
+
+  splits_order <- list(
+    list(title = "Gender",    split_val = "Gender"),
+    list(title = "Age",       split_val = "Age"),
+    list(title = "Income",    split_val = "Income"),
+    list(title = "Education", split_val = "Education")
+  )
+
+  panel_hdr <- function(title) {
+    paste0("\\multicolumn{", nc, "}{l}{\\textit{", title, "}} \\\\[-0.1em]")
+  }
+
+  make_data_row <- function(r, indent = FALSE) {
+    lbl <- if (indent) paste0("\\quad ", r$group_label) else r$group_label
+    paste0(
+      lbl,                    " & ",
+      fmt_i(r$n_obs),         " & ",
+      fmt_i(r$n_ind),         " & ",
+      fmt2(r$mean_e),         " & ",
+      fmt2(r$sd_e),           " & ",
+      fmt2(r$q25_e),          " & ",
+      fmt2(r$q50_e),          " & ",
+      fmt2(r$q75_e),          " & ",
+      fmt2(r$within_sd_exp),  " & ",
+      fmt2(r$mean_mu_ann),    " & ",
+      fmt2(r$mean_sd_ann),    " & ",
+      fmt2(r$within_sd_bin),  " \\\\"
+    )
+  }
+
+  lines_data <- character(0)
+
+  pop_row <- data[data$split == "population", ]
+  if (nrow(pop_row) == 1L) {
+    lines_data <- c(lines_data, make_data_row(pop_row, indent = FALSE))
+  }
+
+  for (s in splits_order) {
+    grp_rows <- data[data$split == s$split_val, ]
+    if (nrow(grp_rows) == 0L) next
+    lines_data <- c(lines_data, "\\addlinespace[0.5em]", panel_hdr(s$title))
+    for (i in seq_len(nrow(grp_rows))) {
+      lines_data <- c(lines_data, make_data_row(grp_rows[i, ], indent = TRUE))
+    }
+  }
+
+  note_text <- paste0(
+    "\\textit{Note:} Filtered estimation sample.",
+    " $N$: individual-wave observations; Ind.: distinct respondents.",
+    " \\textit{Point Forecast}: 12-month-ahead inflation expectation (point forecast, C1120).",
+    " Mean, Std, Q25, Q50, Q75: cross-sectional moments.",
+    " w/in-Std: mean within-individual standard deviation in point forecasts across waves.",
+    " \\textit{Probabilistic Bin}: computed from C1150 (waves 1--30) / C1152 (waves 31+).",
+    " $\\mu_\\pi$: cross-sectional mean of individual bin-distribution means.",
+    " $\\sigma_\\pi$: cross-sectional mean of individual bin-distribution standard deviations.",
+    " w/in-Std in $\\sigma_\\pi$: mean of within-individual standard deviations of $\\sigma_\\pi$ across waves."
+  )
+
+  lines <- c(
+    "\\begin{table}[h!]",
+    "\\centering",
+    paste0("\\caption{\\label{tab:", label, "}", caption, "}"),
+    "\\resizebox{\\linewidth}{!}{%",
+    "\\fontsize{9}{11}\\selectfont",
+    paste0("\\begin{tabular}{", col_spec, "}"),
+    "\\toprule",
+    hdr1,
+    cmidrules,
+    hdr2,
+    "\\midrule",
+    lines_data,
+    "\\bottomrule",
+    "\\end{tabular}}",
+    "\\vspace{0.5ex}",
+    paste0("\\parbox{\\linewidth}{\\footnotesize ", note_text, "}"),
+    "\\end{table}"
+  )
+
+  out <- paste(lines, collapse = "\n")
+  if (!is.null(file)) cat(out, file = file)
+  invisible(out)
+}
+
+
 make_revealed_attention_tex_table <- function(
   results,
   instrument  = "iv9",
@@ -15,12 +140,13 @@ make_revealed_attention_tex_table <- function(
   if (is.null(label))   label   <- paste0("revealed_attention_", instrument)
   inst_tex  <- if (instrument == "iv9") "$\\pi_{i,t-7|t-9}$" else "$\\pi_{i,t-4|t-6}$"
   inst_note <- if (instrument == "iv9") "measurement error and Nickell-Bias robust" else "ME-biased"
+  wgt_note  <- if (weighted) "CP-weighted" else "unweighted"
 
   if (is.null(caption)) {
-    me_note <- if (instrument == "iv9") "measurement error robust" else "not measurement error robust"
+    me_note <- if (instrument == "iv9") "ME robust" else "ME-biased"
     caption <- paste0(
       "Revealed Attention, Perceived Persistence, Prior Variance and Information Cost",
-      " --- AH-IV (", me_note, ")"
+      " --- AH-IV (", me_note, ", ", wgt_note, ")"
     )
   }
 
@@ -222,6 +348,12 @@ make_revealed_attention_tex_table <- function(
 
   nc <- total_cols  # shorthand for \multicolumn spans
 
+  me_label     <- if (instrument == "iv9") "ME \\& Nickell-bias robust" else "ME-biased"
+  subtitle_row <- paste0(
+    "\\multicolumn{", nc, "}{l}{\\small\\textit{Instrument: ", inst_tex,
+    " (", me_label, ") $\\cdot$ ", wgt_note, "}} \\\\[0.2em]"
+  )
+
   # ── assemble longtable ───────────────────────────────────────────────────────
   lines <- c(
     paste0("\\setlength{\\tabcolsep}{3pt}"),
@@ -231,6 +363,7 @@ make_revealed_attention_tex_table <- function(
     # --- first-page header ---
     paste0("\\caption{\\label{tab:", label, "}", caption, "} \\\\"),
     "\\toprule",
+    subtitle_row,
     hdr1,
     cmidrules,
     hdr2,
@@ -240,6 +373,7 @@ make_revealed_attention_tex_table <- function(
     # --- continuation header ---
     paste0("\\multicolumn{", nc, "}{l}{\\small Table~\\thetable{} \\textit{(continued)}} \\\\[0.3em]"),
     "\\toprule",
+    subtitle_row,
     hdr1,
     cmidrules,
     hdr2,

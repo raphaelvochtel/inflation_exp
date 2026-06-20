@@ -239,12 +239,7 @@ conduct_rev_att <- function(split, split_labels, data, use_weights = TRUE) {
   splits    <- seq_along(split_labels)
   split_var <- paste0(split, "_var")
 
-  # Unified sample: E_tm3, E_tm6, E_tm9 all non-NA; additionally wb_wgt non-NA if weighted
-  df_est <- if (use_weights) {
-    data %>% filter(!is.na(wb_wgt), !is.na(E_tm3), !is.na(E_tm6), !is.na(E_tm9))
-  } else {
-    data %>% filter(!is.na(E_tm3), !is.na(E_tm6), !is.na(E_tm9))
-  }
+  df_est <- if (use_weights) data %>% filter(!is.na(wb_wgt)) else data
 
   n_obs <- setNames(
     sapply(splits, function(i) sum(df_est[[split_var]] == i, na.rm = TRUE)),
