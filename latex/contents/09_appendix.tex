@@ -26,9 +26,9 @@
 
 \vspace{1.5cm}
 
-Now we would like you to think about how much prices in general in the country you currently live in are likely to change in 12 months from now. We realise that this question may take a little more effort.  Below you see 8 \textit{from July 2022 onwards 12} possible ways in which prices could change. Please distribute 100 points among them, to indicate how likely you think it is that each price change will happen. The sum of the points you allocate should total to 100. You can allocate points by typing a percentage in each box. (Note that your answers should sum to 100 – if your sum exceeds 100, you should first decrease the points again in one option before you can add points in another).
+Now we would like you to think about how much prices in general in the country you currently live in are likely to change in 12 months from now. We realise that this question may take a little more effort.  Below you see 8 \textit{from July 2022 onwards 10} possible ways in which prices could change. Please distribute 100 points among them, to indicate how likely you think it is that each price change will happen. The sum of the points you allocate should total to 100. You can allocate points by typing a percentage in each box. (Note that your answers should sum to 100 – if your sum exceeds 100, you should first decrease the points again in one option before you can add points in another).
 
-\noindent$\rightarrow$ prices will
+\noindent$\rightarrow$ prices will \textit{(8-bracket version, until June 2022)}
 \begin{itemize}\topsep0pt\partopsep0pt\parskip0pt\itemsep0pt
     \item increase by 8\% or more
     \item increase by 4\% or more, but less than 8\%
@@ -40,16 +40,29 @@ Now we would like you to think about how much prices in general in the country y
     \item decrease by 8\% or more
 \end{itemize}
 
+\noindent$\rightarrow$ prices will \textit{(10-bracket version, from July 2022)}
+\begin{itemize}\topsep0pt\partopsep0pt\parskip0pt\itemsep0pt
+    \item increase by 12\% or more
+    \item increase by 8\% or more, but less than 12\%
+    \item increase by 4\% or more, but less than 8\%
+    \item increase by 2\% or more, but less than 4\%
+    \item increase by 0\% or more, but less than 2\%
+    \item decrease by more than 0\%, but less than 2\%
+    \item decrease by 2\% or more, but less than 4\%
+    \item decrease by 4\% or more, but less than 8\%
+    \item decrease by 8\% or more, but less than 12\%
+    \item decrease by 12\% or more
+\end{itemize}
+
 
 
 \clearpage
-\section{CES Data}
+\section{CES Data}\label{sec:ces_data_plots}
 
-\subsection{Observations}\label{sec:useable_obs}
 \begin{figure}[ht]
 \centering
 \includegraphics[width=\linewidth]{../output/panel_depth.png}
-\caption{}
+\caption{\textbf{Panel Depth.} Distribution of the number of monthly waves per respondent. Blue bars indicate respondents with at least one valid AH estimation observation.}
 \label{fig:panel_depth}
 \end{figure}
 
@@ -79,7 +92,7 @@ Now we would like you to think about how much prices in general in the country y
     \includegraphics[width=\linewidth]{../output/attrition_educ.png}
     \caption{Education}
 \end{subfigure}
-\caption{Survey attrition by demographic group. Each panel shows the share of a group's initial sample still present in the survey after $x$ waves. Dashed lines plot the attrition among members of the estimation sample.}
+\caption{\textbf{Survey Attrition by Demographic Group.} Each panel shows the share of a group's initial sample still present in the survey after $x$ waves. Dashed lines plot the attrition among members of the estimation sample.}
 \label{fig:attrition}
 \end{figure}
 \end{landscape}
@@ -110,8 +123,38 @@ Now we would like you to think about how much prices in general in the country y
     \includegraphics[width=\linewidth]{../output/obs_per_wave_educ.png}
     \caption{Education}
 \end{subfigure}
-\caption{Sample Composition by wave and group. Each panel shows for the respective split how many observations are available in total for a given survey wave and how the observations are distributed across that split's groups. The visible "obsevation drop" in 2022 is a result of restricting the sample to the first 24 obsevations for respondents with more observations as this limit was introduced later on.}
+\caption{\textbf{Sample Composition by Wave and Group.} Each panel shows for the respective split how many observations are available in total for a given survey wave and how the observations are distributed across that split's groups. The visible observation drop in 2022 is a result of restricting the sample to the first 24 observations for respondents with more observations as this limit was introduced later on.}
 \label{fig:decomp_wave_group}
+\end{figure}
+\end{landscape}
+
+\clearpage
+\begin{landscape}
+\begin{figure}[ht]
+\centering
+\begin{subfigure}[t]{0.48\linewidth}
+    \includegraphics[width=\linewidth]{../output/bin_variance_ts_gender.png}
+    \caption{Gender}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.48\linewidth}
+    \includegraphics[width=\linewidth]{../output/bin_variance_ts_age.png}
+    \caption{Age}
+\end{subfigure}
+
+\medskip
+
+\begin{subfigure}[t]{0.48\linewidth}
+    \includegraphics[width=\linewidth]{../output/bin_variance_ts_quint.png}
+    \caption{Income quintile}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.48\linewidth}
+    \includegraphics[width=\linewidth]{../output/bin_variance_ts_educ.png}
+    \caption{Education}
+\end{subfigure}
+\caption{\textbf{Probabilistic Bin Variance by Wave and Group.} The $y$-axis displays the cross-sectional mean of individual bin variances, where each individual's bin variance is computed from the respondent's probability weights and the bin midpoints of the 8-bracket grid (annual yoy scale). The C1152 probability distributions (10 brackets, from July 2022) are truncated to the C1150 common support by collapsing the outer tail bins, ensuring all waves are evaluated on an identical grid.}
+\label{fig:prob_bin_variance_ts}
 \end{figure}
 \end{landscape}
 
@@ -231,7 +274,7 @@ So the denominator is the persistence of true inflation expectations minus true 
 
 \noindent\textit{Result.} Combining numerator and denominator,
 \begin{equation*}
-    \plim\left(\hat{c}_1^{IV}\right) = c_1 + \frac{c_1\sigma_{\xi,g}^2}{m_g} = c_1\cdot\frac{m_g + \sigma_{\xi,g}^2}{m_g} < c_1.
+    \plim\left(\hat{c}_1\right) = c_1 + \frac{c_1\sigma_{\xi,g}^2}{m_g} = c_1\cdot\frac{m_g + \sigma_{\xi,g}^2}{m_g} < c_1.
 \end{equation*}
 Since $m_g < 0$ and $c_1\sigma_{\xi,g}^2 > 0$, the bias $c_1\sigma_{\xi,g}^2/m_g < 0$: the AH-IV estimator with $\tilde{\pi}_{i,t-4|t-6}$ as level instrument for the first-differenced regressor yields a \emph{downward}-biased $\hat{c}_1$ and therefore an \emph{upward}-biased attention estimate $\hat{\gamma} = \hat c_2/(\hat c_1 + \hat c_2)$.
 
@@ -246,5 +289,12 @@ Since $m_g < 0$ and $c_1\sigma_{\xi,g}^2 > 0$, the bias $c_1\sigma_{\xi,g}^2/m_g
 \begin{landscape}
     \input{../output/revealed_attention_iv6.tex}
     \input{../output/revealed_attention_iv9_uw.tex}
-    \clearpage
+    % \input{../output/revealed_attention_iv9_w1.tex}
+    % \input{../output/revealed_attention_iv9_w2.tex}
 \end{landscape}
+% \begin{figure}[ht]
+% \centering
+% \includegraphics[width=0.95\linewidth]{../output/gamma_differences_windows.png}
+% \caption{\textbf{Decomposition of Inflation Attention Differences across Time.} The first bar is the full-sample baseline; the second 2020--2023; the third 2024--2026. Bars directed to the right represent drivers that lead c.p. to higher optimal attention of the first group relative to the second. A rightward blue bar indicates that the first group's \textbf{\blue{uncertainty in priors $\sigma_{g,\pi}^2$}} is higher than the reference group's. A rightward green bar indicates that the first group's \textbf{\green{perceived inflation persistence $\rho_{g,\pi}$}} is higher than the reference group's. And last, a rightward red bar indicates that the first group's \textbf{\red{information cost $\tilde \lambda_g$}} is \emph{lower} than the reference group's. The net sum of all bars indicated by white diamonds measures the difference $\gamma_{g1}-\gamma_{g2}$ in absolute basis point.}
+% \label{fig:decomp_attention_differences_across_time}
+% \end{figure}

@@ -1,0 +1,39 @@
+\setlength{\tabcolsep}{3pt}
+\fontsize{7}{9}\selectfont
+\begin{longtable}[l]{>{\raggedright\arraybackslash}p{2.5cm}ccccccccccccccccc}
+\caption{\label{tab:revealed_attention_iv9_w2}Results -- AH-IV estimator (ME robust, unweighted, 2024--2026)} \\
+\toprule
+ & \multicolumn{1}{c}{\textbf{Population}} & \multicolumn{3}{c}{\textbf{Gender}} & \multicolumn{4}{c}{\textbf{Age}} & \multicolumn{6}{c}{\textbf{Income}} & \multicolumn{3}{c}{\textbf{Education}} \\
+\cmidrule(lr){2-2}\cmidrule(lr){3-5}\cmidrule(lr){6-9}\cmidrule(lr){10-15}\cmidrule(lr){16-18}
+ & combined & male & female & p-val & 18-34 & 35-49 & 50+ & p-val & Q1 & Q2 & Q3 & Q4 & Q5 & p-val & secondary & higher & p-val \\
+\midrule
+\endfirsthead
+\multicolumn{18}{l}{\small Table~\thetable{} \textit{(continued)}} \\[0.3em]
+\toprule
+ & \multicolumn{1}{c}{\textbf{Population}} & \multicolumn{3}{c}{\textbf{Gender}} & \multicolumn{4}{c}{\textbf{Age}} & \multicolumn{6}{c}{\textbf{Income}} & \multicolumn{3}{c}{\textbf{Education}} \\
+\cmidrule(lr){2-2}\cmidrule(lr){3-5}\cmidrule(lr){6-9}\cmidrule(lr){10-15}\cmidrule(lr){16-18}
+ & combined & male & female & p-val & 18-34 & 35-49 & 50+ & p-val & Q1 & Q2 & Q3 & Q4 & Q5 & p-val & secondary & higher & p-val \\
+\midrule
+\endhead
+\endfoot
+\bottomrule
+\multicolumn{18}{p{0.97\linewidth}}{\footnotesize \textit{Note:} All estimates use the AH-IV estimator with $\pi_{i,t-7|t-9}$ instrument (measurement error and Nickell-Bias robust). Unweighted sample. Individual fixed effects removed by first-differencing. The model is quarterly, estimated with monthly observations. $\hat{c}_1$ and $\hat{c}_2$ are the structural coefficients. First-stage $F$ is the $F$ statistic of regressing $\Delta_q \pi_{i,t-1|t-3}$ on $\pi_{i,t-7|t-9}$. $\hat{\gamma} = \hat{c}_2/(\hat{c}_1+\hat{c}_2)$ is the Kalman attention parameter. $\hat{\rho}_\pi = \hat{c}_1+\hat{c}_2$ is perceived inflation persistence. $\hat{\sigma}_\pi^2$ is the unweighted group-average uncertainty in the inflation prior estimated from respondents' probabilistic bin distributions. $\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1+\hat{c}_2)\hat{\sigma}_\pi^2$ is the implied structural information cost. \textit{p-val}: Wald test of equality across groups within each split ($H_0$: all groups equal; $\chi^2$, cluster-robust VCV). For $\hat{\sigma}_\pi^2$: F-test from OLS. For $\hat{\tilde{\lambda}}$: Wald test treating $\hat{\sigma}_\pi^2$ as plug-in. Standard errors in parentheses, clustered at individual level (delta method for derived quantities). Significance stars are left away as all estimates are statistically significantly different from zero at all conventional levels.} \\
+\endlastfoot
+$\hat{c}_1$ &  & \makecell{0.404 \\ (0.084)} & \makecell{0.366 \\ (0.083)} & 0.751 & \makecell{0.601 \\ (0.193)} & \makecell{0.302 \\ (0.078)} & \makecell{0.386 \\ (0.097)} & 0.334 & \makecell{0.192 \\ (0.111)} & \makecell{0.615 \\ (0.175)} & \makecell{0.444 \\ (0.142)} & \makecell{0.396 \\ (0.118)} & \makecell{0.368 \\ (0.135)} & 0.304 & \makecell{0.415 \\ (0.098)} & \makecell{0.354 \\ (0.075)} & 0.619 \\
+\addlinespace[0.4em]
+$\hat{c}_2$ &  & \makecell{0.035 \\ (0.008)} & \makecell{0.005 \\ (0.011)} & 0.019 & \makecell{0.025 \\ (0.019)} & \makecell{0.021 \\ (0.010)} & \makecell{0.019 \\ (0.009)} & 0.957 & \makecell{-0.001 \\ (0.017)} & \makecell{0.022 \\ (0.017)} & \makecell{0.034 \\ (0.015)} & \makecell{0.019 \\ (0.012)} & \makecell{0.031 \\ (0.011)} & 0.503 & \makecell{0.022 \\ (0.011)} & \makecell{0.020 \\ (0.008)} & 0.888 \\
+\addlinespace[0.4em]
+First-stage $F$ &  & 512.6 & 394.9 &  & 151.9 & 466.1 & 267.5 &  & 189.3 & 115.2 & 169.7 & 223.5 & 230.5 &  & 333.9 & 573.9 &  \\
+\addlinespace[0.4em]
+$n$ &  & 127,165 & 105,247 &  & 39,704 & 103,716 & 88,992 &  & 42,866 & 43,898 & 46,360 & 49,409 & 49,879 &  & 94,024 & 138,388 &  \\
+\addlinespace[0.4em]
+Individuals &  & 14,713 & 12,847 &  & 4,996 & 12,154 & 10,410 &  & 5,143 & 5,267 & 5,425 & 5,824 & 5,901 &  & 11,527 & 16,033 &  \\
+\midrule
+$\hat{\gamma} = \hat{c}_2/(\hat{c}_1{+}\hat{c}_2)$ &  & \makecell{0.081 \\ (0.017)} & \makecell{0.013 \\ (0.028)} & 0.040 & \makecell{0.040 \\ (0.029)} & \makecell{0.064 \\ (0.029)} & \makecell{0.047 \\ (0.022)} & 0.830 & \makecell{-0.008 \\ (0.088)} & \makecell{0.035 \\ (0.027)} & \makecell{0.071 \\ (0.030)} & \makecell{0.046 \\ (0.028)} & \makecell{0.077 \\ (0.028)} & 0.717 & \makecell{0.050 \\ (0.024)} & \makecell{0.054 \\ (0.020)} & 0.908 \\
+\addlinespace[0.4em]
+$\hat{\rho}_\pi = \hat{c}_1{+}\hat{c}_2$ &  & \makecell{0.439 \\ (0.087)} & \makecell{0.371 \\ (0.085)} & 0.575 & \makecell{0.627 \\ (0.198)} & \makecell{0.323 \\ (0.080)} & \makecell{0.405 \\ (0.099)} & 0.345 & \makecell{0.191 \\ (0.113)} & \makecell{0.638 \\ (0.178)} & \makecell{0.478 \\ (0.147)} & \makecell{0.415 \\ (0.121)} & \makecell{0.399 \\ (0.140)} & 0.247 & \makecell{0.437 \\ (0.101)} & \makecell{0.374 \\ (0.077)} & 0.617 \\
+\midrule
+$\hat{\sigma}_\pi^2$ &  & \makecell{0.352 \\ (0.006)} & \makecell{0.430 \\ (0.007)} & $<$0.001 & \makecell{0.511 \\ (0.012)} & \makecell{0.420 \\ (0.007)} & \makecell{0.294 \\ (0.007)} & $<$0.001 & \makecell{0.524 \\ (0.014)} & \makecell{0.420 \\ (0.012)} & \makecell{0.361 \\ (0.010)} & \makecell{0.326 \\ (0.009)} & \makecell{0.330 \\ (0.008)} & $<$0.001 & \makecell{0.429 \\ (0.008)} & \makecell{0.360 \\ (0.005)} & $<$0.001 \\
+\midrule
+$\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1{+}\hat{c}_2)\hat{\sigma}_\pi^2$ &  & \makecell{0.125 \\ (0.051)} & \makecell{0.117 \\ (0.053)} & 0.912 & \makecell{0.385 \\ (0.245)} & \makecell{0.082 \\ (0.041)} & \makecell{0.092 \\ (0.045)} & 0.475 & \makecell{0.039 \\ (0.045)} & \makecell{0.330 \\ (0.186)} & \makecell{0.153 \\ (0.096)} & \makecell{0.107 \\ (0.063)} & \makecell{0.097 \\ (0.069)} & 0.483 & \makecell{0.156 \\ (0.073)} & \makecell{0.095 \\ (0.040)} & 0.465 \\
+\end{longtable}

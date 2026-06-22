@@ -94,15 +94,21 @@ sigma_pi_sq_wave <- bind_rows(
               sd_pi_ann       = sqrt(apply(select(., paste0("c1150_", 1:8)), 1,
                                            bin_var_from_probs, midpoints = mp_c1150_ann))),
   core %>% filter(a0030 >= 31) %>%
+    mutate(
+      cb_1 = coalesce(c1152_1, 0) + coalesce(c1152_2, 0),
+      cb_2 = c1152_3, cb_3 = c1152_4, cb_4 = c1152_5,
+      cb_5 = c1152_6, cb_6 = c1152_7, cb_7 = c1152_8,
+      cb_8 = coalesce(c1152_9, 0) + coalesce(c1152_10, 0)
+    ) %>%
     transmute(a0010, a0030,
-              sigma_pi_sq_qoq = apply(select(., paste0("c1152_", 1:10)), 1,
-                                      bin_var_from_probs, midpoints = mp_c1152_qoq),
-              mu_pi_qoq       = apply(select(., paste0("c1152_", 1:10)), 1,
-                                      bin_mean_from_probs, midpoints = mp_c1152_qoq),
-              mu_pi_ann       = apply(select(., paste0("c1152_", 1:10)), 1,
-                                      bin_mean_from_probs, midpoints = mp_c1152_ann),
-              sd_pi_ann       = sqrt(apply(select(., paste0("c1152_", 1:10)), 1,
-                                           bin_var_from_probs, midpoints = mp_c1152_ann)))
+              sigma_pi_sq_qoq = apply(select(., paste0("cb_", 1:8)), 1,
+                                      bin_var_from_probs, midpoints = mp_c1150_qoq),
+              mu_pi_qoq       = apply(select(., paste0("cb_", 1:8)), 1,
+                                      bin_mean_from_probs, midpoints = mp_c1150_qoq),
+              mu_pi_ann       = apply(select(., paste0("cb_", 1:8)), 1,
+                                      bin_mean_from_probs, midpoints = mp_c1150_ann),
+              sd_pi_ann       = sqrt(apply(select(., paste0("cb_", 1:8)), 1,
+                                           bin_var_from_probs, midpoints = mp_c1150_ann)))
 )
 
 
@@ -235,8 +241,15 @@ df_desc <- df_comb %>%
   left_join(ind_demog %>% select(a0010, gender_var, age_var, quint_var, educ_var),
             by = "a0010")
 
+sigma_pi_sq_ind <- sigma_pi_sq_wave %>%
+  filter(a0010 %in% ah_ids, !is.na(sigma_pi_sq_qoq)) %>%
+  group_by(a0010) %>%
+  summarise(sigma_pi_sq_i = median(sigma_pi_sq_qoq), n_bin_obs = n(), .groups = "drop")
+
 rm(sigma_pi_sq_wave)
 
+cat("sigma_pi_sq_ind: median bin variance for", nrow(sigma_pi_sq_ind), "of",
+    length(ah_ids), "AH individuals (all valid bin waves)\n")
 cat("Bin variance (sigma_pi_sq_tm3): available for",
     sum(!is.na(df_ah$sigma_pi_sq_tm3)), "of", nrow(df_ah), "AH observations\n")
 
@@ -351,7 +364,7 @@ df <- df_ah   # working copy for the analysis loop
   cat("Descriptive stats table written to output/\n")
 
   rm(desc_exp_rows, desc_bin_rows, desc_combined, splits_info_desc,
-     make_desc_row, comp_exp_stats, comp_bin_stats, df_desc)
+     make_desc_row, comp_exp_stats, comp_bin_stats)
 }
 
 
@@ -410,9 +423,8 @@ results <- data.frame(
   pop_iv6 <- run_pop_spec("E_tm6")
   pop_iv9 <- run_pop_spec("E_tm9")
 
-  sigma_pop    <- mean(df_pop$sigma_pi_sq_tm3, na.rm = TRUE)
-  se_sigma_pop <- sd(df_pop$sigma_pi_sq_tm3, na.rm = TRUE) /
-                  sqrt(sum(!is.na(df_pop$sigma_pi_sq_tm3)))
+  sigma_pop    <- mean(sigma_pi_sq_ind$sigma_pi_sq_i)
+  se_sigma_pop <- sd(sigma_pi_sq_ind$sigma_pi_sq_i) / sqrt(nrow(sigma_pi_sq_ind))
 
   # Lambda and SE for each instrument (treating sigma as plug-in constant)
   compute_lambda <- function(spec, sigma) {
@@ -496,28 +508,32 @@ for (split in splits) {
   plot_attrition_by_split(df_comb, split_var, all_var_labels[[split_var]],
                           unname(cov_labels_map[split_var]), split, base_output_path,
                           ah_ids = unique(df_ah$a0010))
+  plot_bin_variance_ts(df_desc, split_var, all_var_labels[[split_var]],
+                       unname(cov_labels_map[split_var]), split, base_output_path)
 
   #### AH-IV estimates ####
   res <- conduct_rev_att(split, split_labels, data = df_for_split)
 
-  #### Group-level sigma_pi_sq (CP-weighted mean over AH observations within group) ####
+  #### Group-level sigma_pi_sq (CP-weighted, using all valid bin waves) ####
   df_sigma <- df_for_split %>%
-    filter(!is.na(wb_wgt), !is.na(sigma_pi_sq_tm3)) %>%
-    select(a0010, a0030, !!sym(split_var), wb_wgt, sigma_pi_sq_tm3)
+    filter(!is.na(wb_wgt)) %>%
+    distinct(a0010, !!sym(split_var), wb_wgt) %>%
+    left_join(sigma_pi_sq_ind, by = "a0010") %>%
+    filter(!is.na(sigma_pi_sq_i)) %>%
+    rename(sigma_i = sigma_pi_sq_i)
 
   sigma_g    <- setNames(numeric(N_grp), split_labels)
   se_sigma_g <- setNames(numeric(N_grp), split_labels)
 
   for (i in seq_along(split_labels)) {
-    lbl    <- split_labels[i]
-    df_g   <- df_sigma %>% filter(!!sym(split_var) == i)
+    lbl  <- split_labels[i]
+    df_g <- df_sigma %>% filter(!!sym(split_var) == i)
     if (nrow(df_g) == 0) { sigma_g[i] <- NA_real_; se_sigma_g[i] <- NA_real_; next }
-    w      <- df_g$wb_wgt
-    x      <- df_g$sigma_pi_sq_tm3
-    w_sum  <- sum(w)
-    mu_g   <- sum(w * x) / w_sum
+    w    <- df_g$wb_wgt
+    x    <- df_g$sigma_i
+    mu_g <- sum(w * x) / sum(w)
     sigma_g[i]    <- mu_g
-    se_sigma_g[i] <- sqrt(sum(w^2 * (x - mu_g)^2)) / w_sum
+    se_sigma_g[i] <- sqrt(sum(w^2 * (x - mu_g)^2)) / sum(w)
   }
 
   # Wald test for sigma_pi_sq equality across groups (F-test from weighted lm)
@@ -525,7 +541,7 @@ for (split in splits) {
     mutate(grp = factor(!!sym(split_var), levels = seq_along(split_labels),
                         labels = split_labels))
   if (n_distinct(df_sigma_test$grp) >= 2 && nrow(df_sigma_test) > N_grp) {
-    m_sigma_test <- lm(sigma_pi_sq_tm3 ~ grp, data = df_sigma_test, weights = wb_wgt)
+    m_sigma_test <- lm(sigma_i ~ grp, data = df_sigma_test, weights = wb_wgt)
     p_sigma      <- anova(m_sigma_test)[1, "Pr(>F)"]
   } else {
     p_sigma <- NA_real_
@@ -631,13 +647,13 @@ make_revealed_attention_tex_table(
   file       = file.path(base_output_path, "revealed_attention_iv6.tex")
 )
 
-cat("Tables written to output/\n")
+cat("CP-weighted tables written to output/\n")
 
-plot_attention_decomposition(results, splits, base_output_path)
-cat("Decomposition plots written to output/\n")
+plot_gamma_differences(results, base_output_path)
+cat("Gamma differences plot written to output/\n")
 
 
-#### Unweighted results (iv9 only) ####
+#### Unweighted results ####
 # Same sample as df_ah, no observation weights.
 
 results_uw <- results[results$split == "population", , drop = FALSE]
@@ -654,15 +670,19 @@ for (split in splits) {
     use_weights = FALSE
   )
 
-  #### Group-level sigma_pi_sq (unweighted mean over AH observations) ####
+  #### Group-level sigma_pi_sq (unweighted, using all valid bin waves) ####
   df_sigma_uw <- df %>%
-    filter(!is.na(!!sym(split_var)), !is.na(sigma_pi_sq_tm3))
+    filter(!is.na(!!sym(split_var))) %>%
+    distinct(a0010, !!sym(split_var)) %>%
+    left_join(sigma_pi_sq_ind, by = "a0010") %>%
+    filter(!is.na(sigma_pi_sq_i)) %>%
+    rename(sigma_i = sigma_pi_sq_i)
 
   sigma_g_uw    <- setNames(numeric(N_grp), split_labels)
   se_sigma_g_uw <- setNames(numeric(N_grp), split_labels)
 
   for (i in seq_along(split_labels)) {
-    x <- df_sigma_uw$sigma_pi_sq_tm3[df_sigma_uw[[split_var]] == i]
+    x <- df_sigma_uw$sigma_i[df_sigma_uw[[split_var]] == i]
     n_g <- length(x)
     if (n_g == 0) { sigma_g_uw[i] <- NA_real_; se_sigma_g_uw[i] <- NA_real_; next }
     sigma_g_uw[i]    <- mean(x)
@@ -673,38 +693,50 @@ for (split in splits) {
     mutate(grp = factor(!!sym(split_var), levels = seq_along(split_labels),
                         labels = split_labels))
   if (n_distinct(df_sigma_test_uw$grp) >= 2 && nrow(df_sigma_test_uw) > N_grp) {
-    p_sigma_uw <- anova(lm(sigma_pi_sq_tm3 ~ grp, data = df_sigma_test_uw))[1, "Pr(>F)"]
+    p_sigma_uw <- anova(lm(sigma_i ~ grp, data = df_sigma_test_uw))[1, "Pr(>F)"]
   } else {
     p_sigma_uw <- NA_real_
   }
 
   #### Lambda_tilde (unweighted sigma as plug-in) ####
+  lambda_iv6_uw <- setNames(numeric(N_grp), split_labels)
+  se_lam_iv6_uw <- setNames(numeric(N_grp), split_labels)
   lambda_iv9_uw <- setNames(numeric(N_grp), split_labels)
   se_lam_iv9_uw <- setNames(numeric(N_grp), split_labels)
 
   for (i in seq_along(split_labels)) {
     lbl   <- split_labels[i]
     sig_g <- sigma_g_uw[i]
-    nm_c1 <- paste0("c1_iv9_", lbl)
-    nm_c2 <- paste0("c2_iv9_", lbl)
-    c1    <- res_uw$beta_iv9[nm_c1]; c2 <- res_uw$beta_iv9[nm_c2]
-    V_g   <- res_uw$V_iv9[c(nm_c1, nm_c2), c(nm_c1, nm_c2)]
-    lam   <- 2 * c1 * (c1 + c2) * sig_g
-    grad  <- c(2 * (2 * c1 + c2) * sig_g, 2 * c1 * sig_g)
-    lambda_iv9_uw[i] <- as.numeric(lam)
-    se_lam_iv9_uw[i] <- sqrt(as.numeric(t(grad) %*% V_g %*% grad))
+
+    for (pfx in c("iv6", "iv9")) {
+      nm_c1 <- paste0("c1_", pfx, "_", lbl)
+      nm_c2 <- paste0("c2_", pfx, "_", lbl)
+      beta  <- if (pfx == "iv6") res_uw$beta_iv6 else res_uw$beta_iv9
+      V_full <- if (pfx == "iv6") res_uw$V_iv6   else res_uw$V_iv9
+      c1    <- beta[nm_c1]; c2 <- beta[nm_c2]
+      V_g   <- V_full[c(nm_c1, nm_c2), c(nm_c1, nm_c2)]
+      lam   <- 2 * c1 * (c1 + c2) * sig_g
+      grad  <- c(2 * (2 * c1 + c2) * sig_g, 2 * c1 * sig_g)
+      se    <- sqrt(as.numeric(t(grad) %*% V_g %*% grad))
+      if (pfx == "iv6") { lambda_iv6_uw[i] <- as.numeric(lam); se_lam_iv6_uw[i] <- se }
+      else              { lambda_iv9_uw[i] <- as.numeric(lam); se_lam_iv9_uw[i] <- se }
+    }
   }
 
-  make_H_lambda_uw <- function(b) {
-    lam <- sapply(split_labels, function(lbl) {
-      c1 <- b[paste0("c1_iv9_", lbl)]
-      c2 <- b[paste0("c2_iv9_", lbl)]
-      2 * c1 * (c1 + c2) * sigma_g_uw[lbl]
-    })
-    sapply(2:N_grp, function(i) lam[i] - lam[1])
+  make_H_lambda_uw <- function(pfx) {
+    function(b) {
+      lam <- sapply(split_labels, function(lbl) {
+        c1 <- b[paste0("c1_", pfx, "_", lbl)]
+        c2 <- b[paste0("c2_", pfx, "_", lbl)]
+        2 * c1 * (c1 + c2) * sigma_g_uw[lbl]
+      })
+      sapply(2:N_grp, function(i) lam[i] - lam[1])
+    }
   }
+  p_lambda_iv6_uw <- if (any(is.na(sigma_g_uw))) NA_real_ else
+    wald_test(make_H_lambda_uw("iv6"), res_uw$beta_iv6, res_uw$V_iv6)
   p_lambda_iv9_uw <- if (any(is.na(sigma_g_uw))) NA_real_ else
-    wald_test(make_H_lambda_uw, res_uw$beta_iv9, res_uw$V_iv9)
+    wald_test(make_H_lambda_uw("iv9"), res_uw$beta_iv9, res_uw$V_iv9)
 
   #### Accumulate ####
   for (i in seq_along(split_labels)) {
@@ -713,14 +745,15 @@ for (split in splits) {
       label          = lbl,
       split          = split,
       is_first       = (i == 1),
-      gamma_iv6      = NA_real_,                         se_iv6         = NA_real_,
-      rho_iv6        = NA_real_,                         se_rho_iv6     = NA_real_,
-      p_gamma_iv6    = NA_real_,                         p_rho_iv6      = NA_real_,
-      c1_iv6         = NA_real_,                         se_c1_iv6      = NA_real_,
-      p_c1_iv6       = NA_real_,
-      c2_iv6         = NA_real_,                         se_c2_iv6      = NA_real_,
-      p_c2_iv6       = NA_real_,
-      f_stat_iv6     = NA_real_,
+      gamma_iv6      = res_uw$gamma_iv6[[lbl]],          se_iv6         = res_uw$se_iv6[[lbl]],
+      rho_iv6        = res_uw$rho_iv6[[lbl]],            se_rho_iv6     = res_uw$se_rho_iv6[[lbl]],
+      p_gamma_iv6    = if (i == 1) res_uw$p_gamma_iv6   else NA_real_,
+      p_rho_iv6      = if (i == 1) res_uw$p_rho_iv6     else NA_real_,
+      c1_iv6         = res_uw$c1_iv6[[lbl]],             se_c1_iv6      = res_uw$se_c1_iv6[[lbl]],
+      p_c1_iv6       = if (i == 1) res_uw$p_c1_iv6      else NA_real_,
+      c2_iv6         = res_uw$c2_iv6[[lbl]],             se_c2_iv6      = res_uw$se_c2_iv6[[lbl]],
+      p_c2_iv6       = if (i == 1) res_uw$p_c2_iv6      else NA_real_,
+      f_stat_iv6     = res_uw$f_stat_iv6[[lbl]],
       gamma_iv9      = res_uw$gamma_iv9[[lbl]],          se_iv9         = res_uw$se_iv9[[lbl]],
       rho_iv9        = res_uw$rho_iv9[[lbl]],            se_rho_iv9     = res_uw$se_rho_iv9[[lbl]],
       p_gamma_iv9    = if (i == 1) res_uw$p_gamma_iv9   else NA_real_,
@@ -732,8 +765,8 @@ for (split in splits) {
       f_stat_iv9     = res_uw$f_stat_iv9[[lbl]],
       sigma_pi_sq    = sigma_g_uw[[lbl]],                se_sigma_pi_sq = se_sigma_g_uw[[lbl]],
       p_sigma_pi_sq  = if (i == 1) p_sigma_uw            else NA_real_,
-      lambda_iv6     = NA_real_,                         se_lambda_iv6  = NA_real_,
-      p_lambda_iv6   = NA_real_,
+      lambda_iv6     = lambda_iv6_uw[[lbl]],             se_lambda_iv6  = se_lam_iv6_uw[[lbl]],
+      p_lambda_iv6   = if (i == 1) p_lambda_iv6_uw       else NA_real_,
       lambda_iv9     = lambda_iv9_uw[[lbl]],             se_lambda_iv9  = se_lam_iv9_uw[[lbl]],
       p_lambda_iv9   = if (i == 1) p_lambda_iv9_uw       else NA_real_,
       n              = res_uw$n[[lbl]],
@@ -743,7 +776,8 @@ for (split in splits) {
   }
 
   rm(res_uw, df_sigma_uw, df_sigma_test_uw,
-     sigma_g_uw, se_sigma_g_uw, lambda_iv9_uw, se_lam_iv9_uw)
+     sigma_g_uw, se_sigma_g_uw,
+     lambda_iv6_uw, lambda_iv9_uw, se_lam_iv6_uw, se_lam_iv9_uw)
 }
 
 make_revealed_attention_tex_table(
@@ -754,77 +788,221 @@ make_revealed_attention_tex_table(
   file       = file.path(base_output_path, "revealed_attention_iv9_uw.tex")
 )
 
-cat("Unweighted iv9 table written to output/\n")
+make_revealed_attention_tex_table(
+  results_uw,
+  instrument = "iv6",
+  weighted   = FALSE,
+  label      = "revealed_attention_iv6_uw",
+  file       = file.path(base_output_path, "revealed_attention_iv6_uw.tex")
+)
+
+cat("Unweighted tables written to output/\n")
+
+plot_gamma_differences(results_uw, base_output_path,
+                       filename = "gamma_differences_uw.png")
+cat("Unweighted gamma differences plot written to output/\n")
 
 
 
 
+#### Time-window population estimates (quick-and-dirty) ####
+# Sorted by a0030 = wave of current expectation E_t (the LHS variable).
+# Wave index: a0030 = months since Jan 2020 + 1, so Feb 2022 = 26, Mar 2022 = 27,
+# Dec 2023 = 48, Jan 2024 = 49.
+
+tw_windows <- list(
+  "Mar 2021 - Dec 2023" = c(-Inf,  48),
+  "Jan 2024 - end"      = c(49L,  Inf)
+)
+
+df_tw_base <- df %>% filter(!is.na(E_tm9), !is.na(E_tm6))
+
+run_pop_tw <- function(data, instrument) {
+  m  <- feols(
+    as.formula(paste0("d_E_t ~ 0 + d_infl_tm1 | d_E_tm3 ~ 0 + ", instrument)),
+    data = data, cluster = ~a0010, warn = FALSE, notes = FALSE
+  )
+  c1 <- as.numeric(coef(m)["fit_d_E_tm3"])
+  c2 <- as.numeric(coef(m)["d_infl_tm1"])
+  f  <- tryCatch({
+    val <- fitstat(m, "ivf")[[1L]][["stat"]]
+    if (is.null(val) || !length(val)) NA_real_ else as.numeric(val)
+  }, error = function(e) NA_real_)
+  list(c1 = c1, c2 = c2, gamma = c2 / (c1 + c2), rho = c1 + c2, f_stat = f)
+}
+
+cat("\n=== Population estimates by time window (iv9, ME-free) ===\n")
+cat(sprintf("%-22s  %7s  %7s  %7s  %7s  %10s  %8s  %7s  %6s\n",
+            "Window", "c1", "c2", "gamma", "rho", "sigma_pi_sq", "lambda", "F-stat", "n"))
+cat(strrep("-", 95), "\n")
+
+for (nm in names(tw_windows)) {
+  lo <- tw_windows[[nm]][1]; hi <- tw_windows[[nm]][2]
+  df_w <- df_tw_base %>% filter(a0030 >= lo, a0030 <= hi)
+  if (nrow(df_w) < 30) { cat(sprintf("%-22s  too few obs (%d)\n", nm, nrow(df_w))); next }
+  sp      <- run_pop_tw(df_w, "E_tm9")
+  sig_w   <- df_w %>% filter(!is.na(sigma_pi_sq_tm3)) %>%
+    group_by(a0010) %>% summarise(s = median(sigma_pi_sq_tm3), .groups = "drop") %>%
+    pull(s) %>% mean()
+  lam_w   <- 2 * sp$c1 * (sp$c1 + sp$c2) * sig_w
+  cat(sprintf("%-22s  %7.3f  %7.3f  %7.3f  %7.3f  %10.4f  %8.4f  %7.1f  %6d\n",
+              nm, sp$c1, sp$c2, sp$gamma, sp$rho, sig_w, lam_w, sp$f_stat, nrow(df_w)))
+}
+cat("\n")
 
 
+#### Time-window analysis (iv9, unweighted, all splits) ####
 
+tw_full_windows <- list(
+  w1 = c(-Inf, 48),
+  w2 = c(49,  Inf)
+)
 
-# 
-# #### AR(1) of prior variance on its own lag (no intercept, quick-and-dirty) ####
-# {
-#   df_sigma_ar <- df_ah %>%
-#     select(a0010, a0030, sigma_pi_sq_tm3) %>%
-#     filter(!is.na(sigma_pi_sq_tm3)) %>%
-#     left_join(
-#       df_ah %>%
-#         transmute(a0010, a0030_join = a0030 + 3L, sigma_pi_sq_lag = sigma_pi_sq_tm3) %>%
-#         filter(!is.na(sigma_pi_sq_lag)),
-#       by = c("a0010", "a0030" = "a0030_join")
-#     ) %>%
-#     filter(!is.na(sigma_pi_sq_lag))
-# 
-#   m_sigma_ar <- lm(sigma_pi_sq_tm3 ~ sigma_pi_sq_lag - 1, data = df_sigma_ar)
-#   cat(sprintf(
-#     "\nAR(1) sigma_pi_sq ~ lag (no intercept): beta = %.4f (SE = %.4f), R2 = %.4f, n = %d\n",
-#     coef(m_sigma_ar), sqrt(vcov(m_sigma_ar)), summary(m_sigma_ar)$r.squared, nrow(df_sigma_ar)
-#   ))
-#   rm(df_sigma_ar, m_sigma_ar)
-# }
-# 
-# 
-# #### Time-window population estimates (quick-and-dirty) ####
-# # Sorted by a0030 = wave of current expectation E_t (the LHS variable).
-# # Wave index: a0030 = months since Jan 2020 + 1, so Feb 2022 = 26, Mar 2022 = 27,
-# # Dec 2023 = 48, Jan 2024 = 49.
-# 
-# tw_windows <- list(
-#   "Mar 2021 - Dec 2023" = c(15L,  48),
-#   "Jan 2024 - end"      = c(49L,  Inf)
-# )
-# 
-# df_tw_base <- df %>% filter(!is.na(E_tm9), !is.na(E_tm6))
-# 
-# run_pop_tw <- function(data, instrument) {
-#   m  <- feols(
-#     as.formula(paste0("d_E_t ~ 0 + d_infl_tm1 | d_E_tm3 ~ 0 + ", instrument)),
-#     data = data, cluster = ~a0010, warn = FALSE, notes = FALSE
-#   )
-#   c1 <- as.numeric(coef(m)["fit_d_E_tm3"])
-#   c2 <- as.numeric(coef(m)["d_infl_tm1"])
-#   f  <- tryCatch({
-#     val <- fitstat(m, "ivf")[[1L]][["stat"]]
-#     if (is.null(val) || !length(val)) NA_real_ else as.numeric(val)
-#   }, error = function(e) NA_real_)
-#   list(c1 = c1, c2 = c2, gamma = c2 / (c1 + c2), rho = c1 + c2, f_stat = f)
-# }
-# 
-# cat("\n=== Population estimates by time window (iv9, ME-free) ===\n")
-# cat(sprintf("%-22s  %7s  %7s  %7s  %7s  %10s  %8s  %7s  %6s\n",
-#             "Window", "c1", "c2", "gamma", "rho", "sigma_pi_sq", "lambda", "F-stat", "n"))
-# cat(strrep("-", 95), "\n")
-# 
-# for (nm in names(tw_windows)) {
-#   lo <- tw_windows[[nm]][1]; hi <- tw_windows[[nm]][2]
-#   df_w <- df_tw_base %>% filter(a0030 >= lo, a0030 <= hi)
-#   if (nrow(df_w) < 30) { cat(sprintf("%-22s  too few obs (%d)\n", nm, nrow(df_w))); next }
-#   sp      <- run_pop_tw(df_w, "E_tm9")
-#   sig_w   <- mean(df_w$sigma_pi_sq_tm3, na.rm = TRUE)
-#   lam_w   <- 2 * sp$c1 * (sp$c1 + sp$c2) * sig_w
-#   cat(sprintf("%-22s  %7.3f  %7.3f  %7.3f  %7.3f  %10.4f  %8.4f  %7.1f  %6d\n",
-#               nm, sp$c1, sp$c2, sp$gamma, sp$rho, sig_w, lam_w, sp$f_stat, nrow(df_w)))
-# }
-# cat("\n")
+run_tw_full <- function(df_all, wave_lo, wave_hi, splits, all_var_labels, cov_labels_map) {
+  df_tw <- df_all %>% filter(a0030 >= wave_lo, a0030 <= wave_hi)
+  cat(sprintf("  Window [%s, %s]: %d obs, %d individuals\n",
+              wave_lo, wave_hi, nrow(df_tw), n_distinct(df_tw$a0010)))
+
+  res_tw <- data.frame()
+
+  for (split in splits) {
+    split_var    <- paste0(split, "_var")
+    split_labels <- unname(all_var_labels[[split_var]])
+    N_grp        <- length(split_labels)
+
+    df_for_split <- df_tw %>% filter(!is.na(!!sym(split_var)))
+
+    # AH-IV estimates (iv9 only, unweighted)
+    res <- conduct_rev_att(split, split_labels, data = df_for_split,
+                           use_weights = FALSE)
+
+    # Group-level sigma_pi_sq (unweighted)
+    df_sigma <- df_for_split %>%
+      filter(!is.na(sigma_pi_sq_tm3)) %>%
+      group_by(a0010, !!sym(split_var)) %>%
+      summarise(sigma_i = median(sigma_pi_sq_tm3), .groups = "drop")
+
+    sigma_g    <- setNames(numeric(N_grp), split_labels)
+    se_sigma_g <- setNames(numeric(N_grp), split_labels)
+
+    for (i in seq_along(split_labels)) {
+      x <- df_sigma$sigma_i[df_sigma[[split_var]] == i]
+      n_g <- length(x)
+      if (n_g == 0) { sigma_g[i] <- NA_real_; se_sigma_g[i] <- NA_real_; next }
+      sigma_g[i]    <- mean(x)
+      se_sigma_g[i] <- sd(x) / sqrt(n_g)
+    }
+
+    # Sigma equality test
+    df_sigma_test <- df_sigma %>%
+      mutate(grp = factor(!!sym(split_var), levels = seq_along(split_labels),
+                          labels = split_labels))
+    p_sigma <- if (n_distinct(df_sigma_test$grp) >= 2 && nrow(df_sigma_test) > N_grp) {
+      anova(lm(sigma_i ~ grp, data = df_sigma_test))[1, "Pr(>F)"]
+    } else NA_real_
+
+    # Lambda_tilde (iv9 only)
+    lambda_iv9 <- setNames(numeric(N_grp), split_labels)
+    se_lam_iv9 <- setNames(numeric(N_grp), split_labels)
+
+    for (i in seq_along(split_labels)) {
+      lbl   <- split_labels[i]
+      sig_g <- sigma_g[i]
+      nm_c1 <- paste0("c1_iv9_", lbl)
+      nm_c2 <- paste0("c2_iv9_", lbl)
+      c1    <- res$beta_iv9[nm_c1]; c2 <- res$beta_iv9[nm_c2]
+      V_g   <- res$V_iv9[c(nm_c1, nm_c2), c(nm_c1, nm_c2)]
+      lam   <- 2 * c1 * (c1 + c2) * sig_g
+      grad  <- c(2 * (2 * c1 + c2) * sig_g, 2 * c1 * sig_g)
+      lambda_iv9[i] <- as.numeric(lam)
+      se_lam_iv9[i] <- sqrt(as.numeric(t(grad) %*% V_g %*% grad))
+    }
+
+    make_H_lambda_tw <- function(b) {
+      lam <- sapply(split_labels, function(lbl) {
+        c1 <- b[paste0("c1_iv9_", lbl)]
+        c2 <- b[paste0("c2_iv9_", lbl)]
+        2 * c1 * (c1 + c2) * sigma_g[lbl]
+      })
+      sapply(2:N_grp, function(i) lam[i] - lam[1])
+    }
+    p_lambda_iv9 <- if (any(is.na(sigma_g))) NA_real_ else
+      wald_test(make_H_lambda_tw, res$beta_iv9, res$V_iv9)
+
+    # Accumulate
+    for (i in seq_along(split_labels)) {
+      lbl <- split_labels[i]
+      res_tw <- rbind(res_tw, data.frame(
+        label          = lbl,
+        split          = split,
+        is_first       = (i == 1),
+        gamma_iv6      = NA_real_,           se_iv6         = NA_real_,
+        rho_iv6        = NA_real_,           se_rho_iv6     = NA_real_,
+        p_gamma_iv6    = NA_real_,           p_rho_iv6      = NA_real_,
+        c1_iv6         = NA_real_,           se_c1_iv6      = NA_real_,
+        p_c1_iv6       = NA_real_,
+        c2_iv6         = NA_real_,           se_c2_iv6      = NA_real_,
+        p_c2_iv6       = NA_real_,
+        f_stat_iv6     = NA_real_,
+        gamma_iv9      = res$gamma_iv9[[lbl]],     se_iv9         = res$se_iv9[[lbl]],
+        rho_iv9        = res$rho_iv9[[lbl]],       se_rho_iv9     = res$se_rho_iv9[[lbl]],
+        p_gamma_iv9    = if (i == 1) res$p_gamma_iv9  else NA_real_,
+        p_rho_iv9      = if (i == 1) res$p_rho_iv9    else NA_real_,
+        c1_iv9         = res$c1_iv9[[lbl]],        se_c1_iv9      = res$se_c1_iv9[[lbl]],
+        p_c1_iv9       = if (i == 1) res$p_c1_iv9     else NA_real_,
+        c2_iv9         = res$c2_iv9[[lbl]],        se_c2_iv9      = res$se_c2_iv9[[lbl]],
+        p_c2_iv9       = if (i == 1) res$p_c2_iv9     else NA_real_,
+        f_stat_iv9     = res$f_stat_iv9[[lbl]],
+        sigma_pi_sq    = sigma_g[[lbl]],           se_sigma_pi_sq = se_sigma_g[[lbl]],
+        p_sigma_pi_sq  = if (i == 1) p_sigma          else NA_real_,
+        lambda_iv6     = NA_real_,                 se_lambda_iv6  = NA_real_,
+        p_lambda_iv6   = NA_real_,
+        lambda_iv9     = lambda_iv9[[lbl]],        se_lambda_iv9  = se_lam_iv9[[lbl]],
+        p_lambda_iv9   = if (i == 1) p_lambda_iv9     else NA_real_,
+        n              = res$n[[lbl]],
+        individuals    = res$individuals[[lbl]],
+        stringsAsFactors = FALSE
+      ))
+    }
+  }
+
+  res_tw
+}
+
+cat("\n=== Full time-window analysis (iv9, unweighted) ===\n")
+
+results_w1 <- run_tw_full(df, tw_full_windows$w1[1], tw_full_windows$w1[2],
+                           splits, all_var_labels, cov_labels_map)
+results_w2 <- run_tw_full(df, tw_full_windows$w2[1], tw_full_windows$w2[2],
+                           splits, all_var_labels, cov_labels_map)
+
+make_revealed_attention_tex_table(
+  results_w1,
+  instrument   = "iv9",
+  weighted     = FALSE,
+  sample_label = "2020--2023",
+  label        = "revealed_attention_iv9_w1",
+  file         = file.path(base_output_path, "revealed_attention_iv9_w1.tex")
+)
+
+make_revealed_attention_tex_table(
+  results_w2,
+  instrument   = "iv9",
+  weighted     = FALSE,
+  sample_label = "2024--2026",
+  label        = "revealed_attention_iv9_w2",
+  file         = file.path(base_output_path, "revealed_attention_iv9_w2.tex")
+)
+
+cat("Time-window tables written to output/\n")
+
+plot_gamma_differences_multi(
+  results_list = list(
+    "Full sample"           = results,
+    "Start – Dec 2023" = results_w1,
+    "Jan 2024 – end"  = results_w2
+  ),
+  output_path = base_output_path,
+  filename    = "gamma_differences_windows.png"
+)
+cat("Time-window gamma differences plot written to output/\n")

@@ -129,101 +129,276 @@ plot_attrition_by_split <- function(df_comb, split_var, var_labels, legend_title
 }
 
 
-#### Decomposition plot ####
+plot_bin_variance_ts <- function(df_desc, split_var, var_labels, legend_title,
+                                split_name, output_path) {
+  plot_df <- df_desc %>%
+    filter(!is.na(!!sym(split_var)), !is.na(sd_pi_ann)) %>%
+    mutate(
+      var_pi_ann  = sd_pi_ann^2,
+      date        = ym("2020-01") + months(a0030 - 1),
+      group_label = factor(var_labels[as.character(!!sym(split_var))],
+                           levels = unname(var_labels))
+    ) %>%
+    group_by(group_label, date) %>%
+    summarise(mean_var = mean(var_pi_ann, na.rm = TRUE), .groups = "drop")
 
-plot_attention_decomposition <- function(results, splits_list, output_path) {
-  # For each split, produce a horizontal stacked bar chart decomposing group-level
-  # attention relative to the population into three channels (log-scale, exact):
-  #   sigma_pi_sq channel:  +ln(sigma_g^2 / sigma_pop^2)
-  #   rho_pi      channel:  +2*ln(rho_g / rho_pop)
-  #   lambda      channel:  -ln(lambda_g / lambda_pop)
-  #   sum = ln((1-gamma_pop)/(1-gamma_g))  ~=  gamma_g - gamma_pop
-  # Diamond marker shows the net (= exact log-ratio, not the approximation).
+  pal        <- c("#006FB4", "#F29527", "#467A39", "#DA2131", "#707070")
+  grp_colors <- setNames(pal[seq_along(var_labels)], unname(var_labels))
 
-  pop        <- results[results$split == "population", ]
-  ref_rho    <- pop$rho_iv9
-  ref_sigma  <- pop$sigma_pi_sq
-  ref_lambda <- pop$lambda_iv9
+  p <- ggplot(plot_df, aes(x = date, y = mean_var, color = group_label)) +
+    geom_line(linewidth = 0.8) +
+    scale_x_date(breaks = seq(ym("2020-07"), max(plot_df$date), by = "6 months"),
+                 date_labels = "%b %Y") +
+    scale_color_manual(values = grp_colors) +
+    labs(x = NULL, y = NULL, color = NULL) +
+    theme_minimal(base_family = "LM Roman") +
+    theme(axis.text.x = element_text(angle = 45, hjust = 1, size = 12),
+          axis.title = element_text(size = 14), axis.text.y = element_text(size = 12),
+          legend.position = c(0.97, 0.97), legend.justification = c("right", "top"),
+          legend.background = element_rect(fill = "white", colour = NA))
 
-  for (spl in splits_list) {
-    grp_rows <- results[results$split == spl, ]
+  ggsave(file.path(output_path, paste0("bin_variance_ts_", split_name, ".png")),
+         plot = p, device = "png", width = 7, height = 4, dpi = 300)
+}
 
-    rows <- lapply(seq_len(nrow(grp_rows)), function(i) {
-      r <- grp_rows[i, ]
-      if (any(is.na(c(r$rho_iv9, r$sigma_pi_sq, r$lambda_iv9))) ||
-          r$rho_iv9 <= 0 || r$sigma_pi_sq <= 0 || r$lambda_iv9 <= 0 ||
-          ref_rho   <= 0 || ref_sigma     <= 0 || ref_lambda    <= 0)
-        return(NULL)
 
-      data.frame(
-        group   = rep(r$label, 3),
-        channel = c("sigma_pi_sq", "rho_pi", "lambda"),
-        value   = c(
-           log(r$sigma_pi_sq / ref_sigma),
-           2 * log(r$rho_iv9  / ref_rho),
-          -log(r$lambda_iv9   / ref_lambda)
-        ),
-        stringsAsFactors = FALSE
-      )
-    })
+#### Gamma differences plot ####
 
-    plot_df <- do.call(rbind, Filter(Negate(is.null), rows))
-    if (is.null(plot_df) || nrow(plot_df) == 0) next
+plot_gamma_differences <- function(results, output_path,
+                                   filename = "gamma_differences.png",
+                                   instrument = "iv9",
+                                   comparisons = NULL,
+                                   width = 7, height = 6) {
 
-    net_df <- plot_df %>%
-      group_by(group) %>%
-      summarise(net = sum(value), .groups = "drop")
-
-    grp_order       <- rev(grp_rows$label)
-    plot_df$group   <- factor(plot_df$group,   levels = grp_order)
-    net_df$group    <- factor(net_df$group,    levels = grp_order)
-    plot_df$channel <- factor(plot_df$channel, levels = c("lambda", "rho_pi", "sigma_pi_sq"))
-
-    chan_colors <- c(
-      sigma_pi_sq = "#006FB4",
-      rho_pi      = "#467A39",
-      lambda      = "#DA2131"
-    )
-    chan_labels <- c(
-      sigma_pi_sq = expression(sigma[pi]^2~"(prior uncertainty)"),
-      rho_pi      = expression(rho[pi]~"(persistence)"),
-      lambda      = expression(tilde(lambda)~"(information cost)")
-    )
-
-    p <- ggplot(plot_df, aes(x = value, y = group, fill = channel)) +
-      geom_col(position = "stack", width = 0.55) +
-      geom_point(
-        data        = net_df,
-        aes(x = net, y = group),
-        inherit.aes = FALSE,
-        shape = 23, size = 3.5,
-        fill = "white", color = "black", stroke = 1.0
-      ) +
-      geom_vline(xintercept = 0, linewidth = 0.45, color = "grey20") +
-      scale_x_continuous(expand = expansion(mult = 0.08)) +
-      scale_fill_manual(
-        values = chan_colors,
-        labels = chan_labels,
-        breaks = c("sigma_pi_sq", "rho_pi", "lambda")
-      ) +
-      labs(x = NULL, y = NULL, fill = NULL, title = NULL) +
-      theme_minimal(base_family = "LM Roman") +
-      theme(
-        legend.position    = "none",
-        axis.text.x        = element_text(size = 12),
-        axis.text.y        = element_text(size = 13, face = "bold"),
-        panel.grid.major.y = element_blank()
-      )
-
-    ggsave(
-      filename = file.path(output_path, paste0("decomp_", spl, ".png")),
-      plot     = p,
-      device   = "png",
-      width    = 7,
-      height   = 1.4 + 0.75 * nrow(grp_rows),
-      dpi      = 300
+  if (is.null(comparisons)) {
+    comparisons <- list(
+      list(a = "male",   b = "female",    split = "gender"),
+      list(a = "18-34",  b = "35-49",     split = "age"),
+      list(a = "50+",    b = "35-49",     split = "age"),
+      list(a = "Q1",     b = "Q3",        split = "quint"),
+      list(a = "Q5",     b = "Q3",        split = "quint"),
+      list(a = "higher", b = "secondary", split = "educ")
     )
   }
+
+  rho_col    <- paste0("rho_", instrument)
+  lambda_col <- paste0("lambda_", instrument)
+
+  chan_order  <- c("lambda", "rho_pi", "sigma_pi_sq")
+  chan_colors <- c(sigma_pi_sq = "#006FB4", rho_pi = "#467A39", lambda = "#DA2131")
+
+  rect_list   <- list()
+  net_list    <- list()
+  y_positions <- numeric(0)
+  y_labels    <- character(0)
+  prev_split  <- NULL
+  y_cur       <- 0
+  bar_hw      <- 0.275
+
+  for (k in seq_along(comparisons)) {
+    comp <- comparisons[[k]]
+    r_a  <- results[results$split == comp$split & results$label == comp$a, ]
+    r_b  <- results[results$split == comp$split & results$label == comp$b, ]
+    if (nrow(r_a) != 1 || nrow(r_b) != 1) next
+
+    vals <- c(r_a[[rho_col]], r_a$sigma_pi_sq, r_a[[lambda_col]],
+              r_b[[rho_col]], r_b$sigma_pi_sq, r_b[[lambda_col]])
+    if (any(is.na(vals)) || any(vals <= 0)) next
+
+    sigma_ch  <-  log(r_a$sigma_pi_sq / r_b$sigma_pi_sq)
+    rho_ch    <-  2 * log(r_a[[rho_col]] / r_b[[rho_col]])
+    lambda_ch <- -log(r_a[[lambda_col]] / r_b[[lambda_col]])
+    net       <- sigma_ch + rho_ch + lambda_ch
+
+    if (!is.null(prev_split))
+      y_cur <- y_cur - ifelse(comp$split != prev_split, 1.6, 1.0)
+    prev_split <- comp$split
+
+    y_positions <- c(y_positions, y_cur)
+    y_labels <- c(y_labels,
+      if (!is.null(comp$label)) comp$label
+      else paste0(comp$a, " – ", comp$b))
+
+    ch_vals <- setNames(c(lambda_ch, rho_ch, sigma_ch), chan_order)
+    xmin <- numeric(3); xmax <- numeric(3)
+    pos_cum <- 0; neg_cum <- 0
+    for (j in seq_along(ch_vals)) {
+      if (ch_vals[j] >= 0) {
+        xmin[j] <- pos_cum; xmax[j] <- pos_cum + ch_vals[j]; pos_cum <- xmax[j]
+      } else {
+        xmax[j] <- neg_cum; xmin[j] <- neg_cum + ch_vals[j]; neg_cum <- xmin[j]
+      }
+    }
+
+    rect_list[[k]] <- data.frame(
+      channel = chan_order, xmin = xmin, xmax = xmax,
+      ymin = y_cur - bar_hw, ymax = y_cur + bar_hw,
+      stringsAsFactors = FALSE)
+    net_list[[k]] <- data.frame(x = net, y = y_cur)
+  }
+
+  rect_df <- do.call(rbind, rect_list)
+  net_df  <- do.call(rbind, net_list)
+  if (is.null(rect_df) || nrow(rect_df) == 0) return(invisible(NULL))
+
+  rect_df$channel <- factor(rect_df$channel, levels = chan_order)
+
+  p <- ggplot() +
+    geom_vline(xintercept = 0, linewidth = 0.45, color = "grey20") +
+    geom_rect(data = rect_df,
+              aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax, fill = channel)) +
+    geom_point(data = net_df, aes(x = x, y = y),
+               shape = 23, size = 3.5,
+               fill = "white", color = "black", stroke = 1.0) +
+    scale_fill_manual(values = chan_colors) +
+    scale_y_continuous(breaks = y_positions, labels = y_labels) +
+    scale_x_continuous(expand = expansion(mult = 0.08)) +
+    labs(x = NULL, y = NULL, fill = NULL) +
+    theme_minimal(base_family = "LM Roman") +
+    theme(
+      legend.position    = "none",
+      panel.grid.major.y = element_blank(),
+      axis.text.x        = element_text(size = 12),
+      axis.text.y        = element_text(size = 13, face = "bold")
+    )
+
+  ggsave(filename = file.path(output_path, filename),
+         plot = p, device = "png", width = width, height = height, dpi = 300)
+  invisible(p)
+}
+
+
+#### Multi-results gamma differences plot ####
+
+plot_gamma_differences_multi <- function(results_list, output_path,
+                                         filename = "gamma_differences_multi.png",
+                                         instrument = "iv9",
+                                         comparisons = NULL,
+                                         width = 8, height = 9) {
+  # results_list: named list of results dataframes (e.g. list("Full" = r1, "W1" = r2, "W2" = r3))
+  # Draws multiple bars per comparison, one per element of results_list.
+
+  if (is.null(comparisons)) {
+    comparisons <- list(
+      list(a = "male",   b = "female",    split = "gender"),
+      list(a = "18-34",  b = "35-49",     split = "age"),
+      list(a = "50+",    b = "35-49",     split = "age"),
+      list(a = "Q1",     b = "Q3",        split = "quint"),
+      list(a = "Q5",     b = "Q3",        split = "quint"),
+      list(a = "higher", b = "secondary", split = "educ")
+    )
+  }
+
+  rho_col    <- paste0("rho_", instrument)
+  lambda_col <- paste0("lambda_", instrument)
+
+  chan_order  <- c("lambda", "rho_pi", "sigma_pi_sq")
+  chan_colors <- c(sigma_pi_sq = "#006FB4", rho_pi = "#467A39", lambda = "#DA2131")
+
+  n_sets   <- length(results_list)
+  set_names <- names(results_list)
+  bar_hw   <- 0.25
+  bar_gap  <- 2 * bar_hw + 0.04
+
+  rect_list <- list()
+  net_list  <- list()
+  y_positions <- numeric(0)
+  y_labels    <- character(0)
+  set_y_pos   <- numeric(0)
+  set_lab     <- character(0)
+  prev_split  <- NULL
+  y_cur       <- 0
+
+  for (k in seq_along(comparisons)) {
+    comp <- comparisons[[k]]
+
+    if (!is.null(prev_split))
+      y_cur <- y_cur - ifelse(comp$split != prev_split, 1.4 + (n_sets - 1) * bar_gap,
+                              0.9 + (n_sets - 1) * bar_gap)
+    prev_split <- comp$split
+
+    comp_label <- if (!is.null(comp$label)) comp$label
+                  else paste0(comp$a, " – ", comp$b)
+    y_positions <- c(y_positions, y_cur)
+    y_labels    <- c(y_labels, comp_label)
+
+    for (s in seq_along(results_list)) {
+      res <- results_list[[s]]
+      r_a <- res[res$split == comp$split & res$label == comp$a, ]
+      r_b <- res[res$split == comp$split & res$label == comp$b, ]
+      if (nrow(r_a) != 1 || nrow(r_b) != 1) next
+
+      vals <- c(r_a[[rho_col]], r_a$sigma_pi_sq, r_a[[lambda_col]],
+                r_b[[rho_col]], r_b$sigma_pi_sq, r_b[[lambda_col]])
+      if (any(is.na(vals)) || any(vals <= 0)) next
+
+      sigma_ch  <-  log(r_a$sigma_pi_sq / r_b$sigma_pi_sq)
+      rho_ch    <-  2 * log(r_a[[rho_col]] / r_b[[rho_col]])
+      lambda_ch <- -log(r_a[[lambda_col]] / r_b[[lambda_col]])
+      net       <- sigma_ch + rho_ch + lambda_ch
+
+      y_bar <- y_cur - (s - 1) * bar_gap
+
+      set_y_pos <- c(set_y_pos, y_bar)
+      set_lab   <- c(set_lab, set_names[s])
+
+      ch_vals <- setNames(c(lambda_ch, rho_ch, sigma_ch), chan_order)
+      xmin <- numeric(3); xmax <- numeric(3)
+      pos_cum <- 0; neg_cum <- 0
+      for (j in seq_along(ch_vals)) {
+        if (ch_vals[j] >= 0) {
+          xmin[j] <- pos_cum; xmax[j] <- pos_cum + ch_vals[j]; pos_cum <- xmax[j]
+        } else {
+          xmax[j] <- neg_cum; xmin[j] <- neg_cum + ch_vals[j]; neg_cum <- xmin[j]
+        }
+      }
+
+      rect_list[[length(rect_list) + 1]] <- data.frame(
+        channel = chan_order, xmin = xmin, xmax = xmax,
+        ymin = y_bar - bar_hw, ymax = y_bar + bar_hw,
+        stringsAsFactors = FALSE)
+      net_list[[length(net_list) + 1]] <- data.frame(x = net, y = y_bar)
+    }
+  }
+
+  rect_df <- do.call(rbind, rect_list)
+  net_df  <- do.call(rbind, net_list)
+  if (is.null(rect_df) || nrow(rect_df) == 0) return(invisible(NULL))
+
+  rect_df$channel <- factor(rect_df$channel, levels = chan_order)
+
+  # Right-side set labels
+  set_label_df <- data.frame(y = set_y_pos, label = set_lab, stringsAsFactors = FALSE)
+
+  # Comparison labels at the top bar position of each group
+  comp_label_df <- data.frame(y = y_positions, label = y_labels, stringsAsFactors = FALSE)
+
+  p <- ggplot() +
+    geom_vline(xintercept = 0, linewidth = 0.45, color = "grey20") +
+    geom_rect(data = rect_df,
+              aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax, fill = channel)) +
+    geom_point(data = net_df, aes(x = x, y = y),
+               shape = 23, size = 3.0,
+               fill = "white", color = "black", stroke = 0.9) +
+    geom_text(data = set_label_df,
+              aes(x = -Inf, y = y, label = label),
+              hjust = 1, nudge_x = -0.02, size = 3.0, color = "grey40") +
+    scale_fill_manual(values = chan_colors) +
+    scale_y_continuous(breaks = comp_label_df$y, labels = comp_label_df$label) +
+    scale_x_continuous(expand = expansion(mult = c(0.22, 0.08))) +
+    labs(x = NULL, y = NULL, fill = NULL) +
+    theme_minimal(base_family = "LM Roman") +
+    theme(
+      legend.position    = "none",
+      panel.grid.major.y = element_blank(),
+      axis.text.x        = element_text(size = 11),
+      axis.text.y        = element_text(size = 12, face = "bold"),
+      plot.margin        = margin(5, 10, 5, 5)
+    )
+
+  ggsave(filename = file.path(output_path, filename),
+         plot = p, device = "png", width = width, height = height, dpi = 300)
+  invisible(p)
 }
 
 

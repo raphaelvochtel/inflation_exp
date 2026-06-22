@@ -126,12 +126,13 @@ make_desc_stats_tex_table <- function(
 
 make_revealed_attention_tex_table <- function(
   results,
-  instrument  = "iv9",
-  weighted    = TRUE,
-  caption     = NULL,
-  label       = NULL,
-  file        = NULL,
-  digits_coef = 3
+  instrument   = "iv9",
+  weighted     = TRUE,
+  sample_label = "2020--2026",
+  caption      = NULL,
+  label        = NULL,
+  file         = NULL,
+  digits_coef  = 3
 ) {
   # Produces a longtable (multi-page capable) with natural column widths.
   # Wrap the \input{} in \begin{landscape}...\end{landscape} in the main .tex.
@@ -145,8 +146,8 @@ make_revealed_attention_tex_table <- function(
   if (is.null(caption)) {
     me_note <- if (instrument == "iv9") "ME robust" else "ME-biased"
     caption <- paste0(
-      "Revealed Attention, Perceived Persistence, Prior Variance and Information Cost",
-      " --- AH-IV (", me_note, ", ", wgt_note, ")"
+      "Results -- AH-IV estimator (",
+      me_note, ", ", wgt_note, ", ", sample_label, ")"
     )
   }
 
@@ -348,12 +349,6 @@ make_revealed_attention_tex_table <- function(
 
   nc <- total_cols  # shorthand for \multicolumn spans
 
-  me_label     <- if (instrument == "iv9") "ME \\& Nickell-bias robust" else "ME-biased"
-  subtitle_row <- paste0(
-    "\\multicolumn{", nc, "}{l}{\\small\\textit{Instrument: ", inst_tex,
-    " (", me_label, ") $\\cdot$ ", wgt_note, "}} \\\\[0.2em]"
-  )
-
   # ── assemble longtable ───────────────────────────────────────────────────────
   lines <- c(
     paste0("\\setlength{\\tabcolsep}{3pt}"),
@@ -363,7 +358,6 @@ make_revealed_attention_tex_table <- function(
     # --- first-page header ---
     paste0("\\caption{\\label{tab:", label, "}", caption, "} \\\\"),
     "\\toprule",
-    subtitle_row,
     hdr1,
     cmidrules,
     hdr2,
@@ -373,7 +367,6 @@ make_revealed_attention_tex_table <- function(
     # --- continuation header ---
     paste0("\\multicolumn{", nc, "}{l}{\\small Table~\\thetable{} \\textit{(continued)}} \\\\[0.3em]"),
     "\\toprule",
-    subtitle_row,
     hdr1,
     cmidrules,
     hdr2,

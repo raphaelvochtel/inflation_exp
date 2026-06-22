@@ -223,3 +223,63 @@ Run the pre/post-surge stability test. Split the sample at, say, January 2022 (o
 Do not describe the steady-state assumption as "standard and innocuous." In a normal sample period it would be innocuous; in 2020–2026 it is standard but not innocuous. A referee familiar with the learning literature will recognise the difference.
 
 Do not present λ̃ levels without qualification. Numbers like "the information cost for low-income households is 0.23" invite the reader to take the level seriously. Frame them instead as "consistent with X being higher/lower for group A than group B, but the levels should be interpreted cautiously given the sample period."
+
+---
+
+## 13. What the estimates mean when γ, ρ_π, σ²_π vary over time
+
+### 13a. γ̂ and ρ̂_π: interpretable as sample-period means
+
+The AH-IV regression pools variation across waves within individuals and estimates a single coefficient pair (ĉ₁, ĉ₂). If the true γ_t and ρ_{π,t} vary over time, the IV estimator converges to a **variance-weighted average** of the time-varying path — weighted by within-individual variation in the regressor Δ₃E_{t-3} at each wave.
+
+This is standard for any linear model with time-varying coefficients: you get a weighted average of the period-specific coefficients, and the weights come from the "leverage" of each period's observations. The object is still interpretable — it's "average attention over the sample period" — even if it doesn't correspond to the steady-state Kalman gain. The linearity of the updating equation is what makes this clean: the expectation of a linear function of γ_t **is** the linear function of the expectation (modulo the weighting).
+
+So: γ̂ ≈ weighted mean of {γ_t}, ρ̂_π ≈ weighted mean of {ρ_{π,t}}. Perfectly valid as descriptive objects.
+
+### 13b. σ̂²_π: also interpretable as a (simple) mean
+
+The bin-variance estimate averages individual bin variances across an individual's AH-sample waves, then averages across individuals within a group. This is a **linear** operation — it's just an average of Var_bin(i,t) over (i,t) pairs. So σ̂²_π ≈ mean of the time-varying {Σ_t} path (more precisely, the predictive variance at each wave).
+
+Again, as a descriptive object this is fine: "average subjective inflation uncertainty over the sample."
+
+### 13c. λ̃: **not** interpretable as a mean — the Jensen's inequality problem
+
+The structural formula is:
+
+$$\tilde\lambda = (1 - \gamma) \cdot 2\rho_\pi^2 \cdot \sigma_\pi^2$$
+
+What the paper computes is:
+
+$$\hat{\tilde\lambda} = (1 - \hat\gamma) \cdot 2\hat\rho_\pi^2 \cdot \hat\sigma_\pi^2$$
+
+i.e., the **function of the means**. But if parameters are time-varying, the correct time-average object would be:
+
+$$\overline{\tilde\lambda_t} = \overline{(1 - \gamma_t) \cdot 2\rho_{\pi,t}^2 \cdot \Sigma_t}$$
+
+i.e., the **mean of the function**. These differ because:
+
+1. **The function is nonlinear** — it's a product of three time-varying quantities.
+2. **The quantities are correlated over time** — during the surge, Σ_t is high (more uncertainty), and γ_t is also high (the Kalman gain rises with prior variance). So (1-γ_t) is low when Σ_t is high — they move in opposite directions within the product.
+
+By Jensen's inequality (or more precisely, by the covariance decomposition):
+
+$$E[f(X)] \neq f(E[X]) \quad \text{when } f \text{ is nonlinear}$$
+
+And specifically:
+
+$$\overline{(1-\gamma_t) \cdot \Sigma_t} = \overline{(1-\gamma_t)} \cdot \overline{\Sigma_t} + \text{Cov}((1-\gamma_t), \Sigma_t)$$
+
+Since (1-γ_t) and Σ_t are **negatively correlated** (high uncertainty → high gain → low (1-γ)), the covariance term is negative. This means the true average of the product is **smaller** than the product of the averages. The paper's λ̃ estimate (product of averages) is likely **upward-biased** relative to the average of the true period-specific λ̃_t.
+
+But even this framing is somewhat confused — because the "true" λ̃ is a structural deep parameter that shouldn't be time-varying at all (it's the agent's cognitive cost structure). What's time-varying is the *observed* gap between optimal attention and full attention, which only equals (1-γ)·2ρ²·σ² at the steady state.
+
+### 13d. Summary of interpretability
+
+| Parameter | Time-varying truth | Estimator recovers | Interpretation |
+|-----------|---|---|---|
+| γ̂ | γ_t varies | Variance-weighted avg of {γ_t} | "Average attention" — valid descriptive object |
+| ρ̂_π | ρ_{π,t} varies | Variance-weighted avg of {ρ_{π,t}} | "Average perceived persistence" — valid |
+| σ̂²_π | Σ_t varies | Simple avg of bin variances | "Average subjective uncertainty" — valid |
+| λ̃ | **Should be constant** (deep param) | (1-γ̂)·2ρ̂²·σ̂² | **Not** the mean of (1-γ_t)·2ρ²_t·Σ_t; biased by Jensen's; not interpretable as the structural cost without steady state |
+
+The punchline: γ̂ and ρ̂_π survive time-variation because they come from a **linear** estimating equation. σ̂²_π survives because it's a **simple average**. But λ̃ is a **nonlinear combination** of these averages applied through a formula that is only structurally valid at the fixed point — so it inherits both Jensen's inequality bias and the conceptual problem that the formula itself only means "information cost" in steady state.
