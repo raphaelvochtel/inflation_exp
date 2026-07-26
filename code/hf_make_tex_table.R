@@ -127,7 +127,6 @@ make_desc_stats_tex_table <- function(
 make_revealed_attention_tex_table <- function(
   results,
   instrument   = "iv9",
-  weighted     = TRUE,
   sample_label = "2020--2026",
   caption      = NULL,
   label        = NULL,
@@ -141,13 +140,12 @@ make_revealed_attention_tex_table <- function(
   if (is.null(label))   label   <- paste0("revealed_attention_", instrument)
   inst_tex  <- if (instrument == "iv9") "$\\pi_{i,t-7|t-9}$" else "$\\pi_{i,t-4|t-6}$"
   inst_note <- if (instrument == "iv9") "measurement error and Nickell-Bias robust" else "ME-biased"
-  wgt_note  <- if (weighted) "CP-weighted" else "unweighted"
 
   if (is.null(caption)) {
     me_note <- if (instrument == "iv9") "ME robust" else "ME-biased"
     caption <- paste0(
       "Results -- AH-IV estimator (",
-      me_note, ", ", wgt_note, ", ", sample_label, ")"
+      me_note, ", unweighted, ", sample_label, ")"
     )
   }
 
@@ -193,15 +191,15 @@ make_revealed_attention_tex_table <- function(
   # ── split definitions ────────────────────────────────────────────────────────
   splits_info <- list(
     list(name = "gender", title = "Gender",    groups = c("male", "female")),
-    list(name = "age",    title = "Age",        groups = c("18-34", "35-49", "50+")),
+    list(name = "age",    title = "Age",        groups = c("18-34", "35-49", "50-70", "71+")),
     list(name = "quint",  title = "Income",     groups = c("Q1", "Q2", "Q3", "Q4", "Q5")),
-    list(name = "educ",   title = "Education",  groups = c("secondary", "higher"))
+    list(name = "educ",   title = "Education",  groups = c("lower secondary", "higher secondary", "higher"))
   )
 
   spans     <- sapply(splits_info, function(s) length(s$groups) + 1L)
   col_start <- c(3L, 3L + cumsum(head(spans, -1L)))
   col_end   <- col_start + spans - 1L
-  total_cols <- 1L + 1L + sum(spans)   # 18
+  total_cols <- 1L + 1L + sum(spans)
 
   # ── row lookup ───────────────────────────────────────────────────────────────
   get_r <- function(lbl, split_name) {
@@ -322,26 +320,20 @@ make_revealed_attention_tex_table <- function(
   note_text <- paste0(
     "\\textit{Note:} All estimates use the AH-IV estimator with ", inst_tex, " instrument (",
     inst_note, ").",
-    if (weighted) " CP-reweighted sample." else " Unweighted sample.",
+    " Unweighted sample.",
     " Individual fixed effects removed by first-differencing.",
     " The model is quarterly, estimated with monthly observations.",
     " $\\hat{c}_1$ and $\\hat{c}_2$ are the structural coefficients.",
     " First-stage $F$ is the $F$ statistic of regressing $\\Delta_q \\pi_{i,t-1|t-3}$ on ", inst_tex, ".",
     " $\\hat{\\gamma} = \\hat{c}_2/(\\hat{c}_1+\\hat{c}_2)$ is the Kalman attention parameter.",
     " $\\hat{\\rho}_\\pi = \\hat{c}_1+\\hat{c}_2$ is perceived inflation persistence.",
-    if (weighted)
-      " $\\hat{\\sigma}_\\pi^2$ is the CP-weighted group-average uncertainty in the inflation prior"
-    else
-      " $\\hat{\\sigma}_\\pi^2$ is the unweighted group-average uncertainty in the inflation prior",
+    " $\\hat{\\sigma}_\\pi^2$ is the unweighted group-average uncertainty in the inflation prior",
     " estimated from respondents' probabilistic bin distributions.",
     " $\\hat{\\tilde{\\lambda}} = 2\\hat{c}_1(\\hat{c}_1+\\hat{c}_2)\\hat{\\sigma}_\\pi^2$",
     " is the implied structural information cost.",
     " \\textit{p-val}: Wald test of equality across groups within each split",
     " ($H_0$: all groups equal; $\\chi^2$, cluster-robust VCV).",
-    if (weighted)
-      " For $\\hat{\\sigma}_\\pi^2$: F-test from weighted linear model."
-    else
-      " For $\\hat{\\sigma}_\\pi^2$: F-test from OLS.",
+    " For $\\hat{\\sigma}_\\pi^2$: F-test from OLS.",
     " For $\\hat{\\tilde{\\lambda}}$: Wald test treating $\\hat{\\sigma}_\\pi^2$ as plug-in.",
     " Standard errors in parentheses, clustered at individual level (delta method for derived quantities).",
     " Significance stars are left away as all estimates are statistically significantly different from zero at all conventional levels."

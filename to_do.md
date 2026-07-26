@@ -9,3 +9,6 @@
     a. misspecification
     b. ME
     c. 5 year ahead
+
+
+- 3 month burn in drop

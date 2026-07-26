@@ -139,16 +139,7 @@ df_udf <- core %>%
 
 df_comb <- df_udf %>%
   left_join(rec_backg, by = "a0010") %>%
-  left_join(cpi_data,  by = c("a0020", "a0030")) %>%
-  # Collapse categories
-  mutate(
-    age_var  = factor(
-      ifelse(as.integer(age_var) == 4L, 3L, as.integer(age_var)),  # 71+ → 50+
-      levels = 1:3
-    ),
-    educ_var = ifelse(educ_var == 2L, 1L,
-                 ifelse(educ_var == 3L, 2L, educ_var))  # 3 groups → 2
-  )
+  left_join(cpi_data,  by = c("a0020", "a0030"))
 
 rm(df_udf, rec_backg)
 
@@ -276,7 +267,7 @@ all_var_labels <- list(
     as.character(sort(unique(na.omit(as.character(df_ah$gender_var)))))
   ),
   age_var = setNames(
-    c("18-34", "35-49", "50+"),
+    c("18-34", "35-49", "50-70", "71+"),
     as.character(sort(unique(na.omit(as.character(df_ah$age_var)))))
   ),
   quint_var = setNames(
@@ -284,7 +275,7 @@ all_var_labels <- list(
     as.character(sort(unique(na.omit(df_ah$quint_var))))
   ),
   educ_var = setNames(
-    c("secondary", "higher"),
+    c("lower secondary", "higher secondary", "higher"),
     as.character(sort(unique(na.omit(df_ah$educ_var))))
   )
 )
@@ -392,7 +383,7 @@ results <- data.frame(
 )
 
 
-#### Population-level estimate (no split, no CP weights) ####
+#### Population-level estimate (no split) ####
 {
   df_pop <- df
 
@@ -470,40 +461,15 @@ results <- data.frame(
 
 
 #### Main analysis loop ####
+# Plain per-group AH-IV estimates on df_ah, no observation weights.
 
 for (split in splits) {
   split_var    <- paste0(split, "_var")
   split_labels <- unname(all_var_labels[[split_var]])
   N_grp        <- length(split_labels)
-  cov_vars     <- setdiff(c("gender_var", "age_var", "quint_var", "educ_var"), split_var)
-
-  #### CP reweighting (within-bin ceteris paribus weights) ####
-  df_wb_ind <- df %>%
-    arrange(a0010, a0030) %>%
-    group_by(a0010) %>%
-    slice(1L) %>%
-    ungroup() %>%
-    select(a0010, all_of(c(split_var, cov_vars)))
-
-  df_wb_ind$bin <- apply(df_wb_ind[, cov_vars, drop = FALSE], 1, paste, collapse = "|")
-
-  df_wb_ind <- df_wb_ind %>%
-    group_by(bin, !!sym(split_var)) %>%
-    mutate(n_grp = n()) %>%
-    group_by(bin) %>%
-    mutate(
-      full_support = n_distinct(!!sym(split_var)) == N_grp,
-      sum_n        = sum(n_grp)
-    ) %>%
-    ungroup() %>%
-    mutate(wb_wgt = if_else(full_support, sum_n / (n_grp * N_grp), NA_real_)) %>%
-    select(a0010, wb_wgt)
-
-  df_for_split <- df %>% left_join(df_wb_ind, by = "a0010")
-  rm(df_wb_ind)
 
   #### Diagnostic plots ####
-  plot_obs_per_wave(df_for_split, split_var, all_var_labels[[split_var]],
+  plot_obs_per_wave(df, split_var, all_var_labels[[split_var]],
                     unname(cov_labels_map[split_var]), split, base_output_path)
   plot_attrition_by_split(df_comb, split_var, all_var_labels[[split_var]],
                           unname(cov_labels_map[split_var]), split, base_output_path,
@@ -512,12 +478,12 @@ for (split in splits) {
                        unname(cov_labels_map[split_var]), split, base_output_path)
 
   #### AH-IV estimates ####
-  res <- conduct_rev_att(split, split_labels, data = df_for_split)
+  res <- conduct_rev_att(split, split_labels, data = df %>% filter(!is.na(!!sym(split_var))))
 
-  #### Group-level sigma_pi_sq (CP-weighted, using all valid bin waves) ####
-  df_sigma <- df_for_split %>%
-    filter(!is.na(wb_wgt)) %>%
-    distinct(a0010, !!sym(split_var), wb_wgt) %>%
+  #### Group-level sigma_pi_sq (using all valid bin waves) ####
+  df_sigma <- df %>%
+    filter(!is.na(!!sym(split_var))) %>%
+    distinct(a0010, !!sym(split_var)) %>%
     left_join(sigma_pi_sq_ind, by = "a0010") %>%
     filter(!is.na(sigma_pi_sq_i)) %>%
     rename(sigma_i = sigma_pi_sq_i)
@@ -526,23 +492,19 @@ for (split in splits) {
   se_sigma_g <- setNames(numeric(N_grp), split_labels)
 
   for (i in seq_along(split_labels)) {
-    lbl  <- split_labels[i]
-    df_g <- df_sigma %>% filter(!!sym(split_var) == i)
-    if (nrow(df_g) == 0) { sigma_g[i] <- NA_real_; se_sigma_g[i] <- NA_real_; next }
-    w    <- df_g$wb_wgt
-    x    <- df_g$sigma_i
-    mu_g <- sum(w * x) / sum(w)
-    sigma_g[i]    <- mu_g
-    se_sigma_g[i] <- sqrt(sum(w^2 * (x - mu_g)^2)) / sum(w)
+    x <- df_sigma$sigma_i[df_sigma[[split_var]] == i]
+    n_g <- length(x)
+    if (n_g == 0) { sigma_g[i] <- NA_real_; se_sigma_g[i] <- NA_real_; next }
+    sigma_g[i]    <- mean(x)
+    se_sigma_g[i] <- sd(x) / sqrt(n_g)
   }
 
-  # Wald test for sigma_pi_sq equality across groups (F-test from weighted lm)
+  # Wald test for sigma_pi_sq equality across groups (F-test from OLS)
   df_sigma_test <- df_sigma %>%
     mutate(grp = factor(!!sym(split_var), levels = seq_along(split_labels),
                         labels = split_labels))
   if (n_distinct(df_sigma_test$grp) >= 2 && nrow(df_sigma_test) > N_grp) {
-    m_sigma_test <- lm(sigma_i ~ grp, data = df_sigma_test, weights = wb_wgt)
-    p_sigma      <- anova(m_sigma_test)[1, "Pr(>F)"]
+    p_sigma <- anova(lm(sigma_i ~ grp, data = df_sigma_test))[1, "Pr(>F)"]
   } else {
     p_sigma <- NA_real_
   }
@@ -628,7 +590,7 @@ for (split in splits) {
     ))
   }
 
-  rm(df_for_split, res, df_sigma, df_sigma_test,
+  rm(res, df_sigma, df_sigma_test,
      sigma_g, se_sigma_g, lambda_iv6, lambda_iv9, se_lam_iv6, se_lam_iv9)
 }
 
@@ -647,160 +609,10 @@ make_revealed_attention_tex_table(
   file       = file.path(base_output_path, "revealed_attention_iv6.tex")
 )
 
-cat("CP-weighted tables written to output/\n")
+cat("Tables written to output/\n")
 
 plot_gamma_differences(results, base_output_path)
 cat("Gamma differences plot written to output/\n")
-
-
-#### Unweighted results ####
-# Same sample as df_ah, no observation weights.
-
-results_uw <- results[results$split == "population", , drop = FALSE]
-
-for (split in splits) {
-  split_var    <- paste0(split, "_var")
-  split_labels <- unname(all_var_labels[[split_var]])
-  N_grp        <- length(split_labels)
-
-  #### AH-IV estimates (unweighted) ####
-  res_uw <- conduct_rev_att(
-    split, split_labels,
-    data        = df %>% filter(!is.na(!!sym(split_var))),
-    use_weights = FALSE
-  )
-
-  #### Group-level sigma_pi_sq (unweighted, using all valid bin waves) ####
-  df_sigma_uw <- df %>%
-    filter(!is.na(!!sym(split_var))) %>%
-    distinct(a0010, !!sym(split_var)) %>%
-    left_join(sigma_pi_sq_ind, by = "a0010") %>%
-    filter(!is.na(sigma_pi_sq_i)) %>%
-    rename(sigma_i = sigma_pi_sq_i)
-
-  sigma_g_uw    <- setNames(numeric(N_grp), split_labels)
-  se_sigma_g_uw <- setNames(numeric(N_grp), split_labels)
-
-  for (i in seq_along(split_labels)) {
-    x <- df_sigma_uw$sigma_i[df_sigma_uw[[split_var]] == i]
-    n_g <- length(x)
-    if (n_g == 0) { sigma_g_uw[i] <- NA_real_; se_sigma_g_uw[i] <- NA_real_; next }
-    sigma_g_uw[i]    <- mean(x)
-    se_sigma_g_uw[i] <- sd(x) / sqrt(n_g)
-  }
-
-  df_sigma_test_uw <- df_sigma_uw %>%
-    mutate(grp = factor(!!sym(split_var), levels = seq_along(split_labels),
-                        labels = split_labels))
-  if (n_distinct(df_sigma_test_uw$grp) >= 2 && nrow(df_sigma_test_uw) > N_grp) {
-    p_sigma_uw <- anova(lm(sigma_i ~ grp, data = df_sigma_test_uw))[1, "Pr(>F)"]
-  } else {
-    p_sigma_uw <- NA_real_
-  }
-
-  #### Lambda_tilde (unweighted sigma as plug-in) ####
-  lambda_iv6_uw <- setNames(numeric(N_grp), split_labels)
-  se_lam_iv6_uw <- setNames(numeric(N_grp), split_labels)
-  lambda_iv9_uw <- setNames(numeric(N_grp), split_labels)
-  se_lam_iv9_uw <- setNames(numeric(N_grp), split_labels)
-
-  for (i in seq_along(split_labels)) {
-    lbl   <- split_labels[i]
-    sig_g <- sigma_g_uw[i]
-
-    for (pfx in c("iv6", "iv9")) {
-      nm_c1 <- paste0("c1_", pfx, "_", lbl)
-      nm_c2 <- paste0("c2_", pfx, "_", lbl)
-      beta  <- if (pfx == "iv6") res_uw$beta_iv6 else res_uw$beta_iv9
-      V_full <- if (pfx == "iv6") res_uw$V_iv6   else res_uw$V_iv9
-      c1    <- beta[nm_c1]; c2 <- beta[nm_c2]
-      V_g   <- V_full[c(nm_c1, nm_c2), c(nm_c1, nm_c2)]
-      lam   <- 2 * c1 * (c1 + c2) * sig_g
-      grad  <- c(2 * (2 * c1 + c2) * sig_g, 2 * c1 * sig_g)
-      se    <- sqrt(as.numeric(t(grad) %*% V_g %*% grad))
-      if (pfx == "iv6") { lambda_iv6_uw[i] <- as.numeric(lam); se_lam_iv6_uw[i] <- se }
-      else              { lambda_iv9_uw[i] <- as.numeric(lam); se_lam_iv9_uw[i] <- se }
-    }
-  }
-
-  make_H_lambda_uw <- function(pfx) {
-    function(b) {
-      lam <- sapply(split_labels, function(lbl) {
-        c1 <- b[paste0("c1_", pfx, "_", lbl)]
-        c2 <- b[paste0("c2_", pfx, "_", lbl)]
-        2 * c1 * (c1 + c2) * sigma_g_uw[lbl]
-      })
-      sapply(2:N_grp, function(i) lam[i] - lam[1])
-    }
-  }
-  p_lambda_iv6_uw <- if (any(is.na(sigma_g_uw))) NA_real_ else
-    wald_test(make_H_lambda_uw("iv6"), res_uw$beta_iv6, res_uw$V_iv6)
-  p_lambda_iv9_uw <- if (any(is.na(sigma_g_uw))) NA_real_ else
-    wald_test(make_H_lambda_uw("iv9"), res_uw$beta_iv9, res_uw$V_iv9)
-
-  #### Accumulate ####
-  for (i in seq_along(split_labels)) {
-    lbl <- split_labels[i]
-    results_uw <- rbind(results_uw, data.frame(
-      label          = lbl,
-      split          = split,
-      is_first       = (i == 1),
-      gamma_iv6      = res_uw$gamma_iv6[[lbl]],          se_iv6         = res_uw$se_iv6[[lbl]],
-      rho_iv6        = res_uw$rho_iv6[[lbl]],            se_rho_iv6     = res_uw$se_rho_iv6[[lbl]],
-      p_gamma_iv6    = if (i == 1) res_uw$p_gamma_iv6   else NA_real_,
-      p_rho_iv6      = if (i == 1) res_uw$p_rho_iv6     else NA_real_,
-      c1_iv6         = res_uw$c1_iv6[[lbl]],             se_c1_iv6      = res_uw$se_c1_iv6[[lbl]],
-      p_c1_iv6       = if (i == 1) res_uw$p_c1_iv6      else NA_real_,
-      c2_iv6         = res_uw$c2_iv6[[lbl]],             se_c2_iv6      = res_uw$se_c2_iv6[[lbl]],
-      p_c2_iv6       = if (i == 1) res_uw$p_c2_iv6      else NA_real_,
-      f_stat_iv6     = res_uw$f_stat_iv6[[lbl]],
-      gamma_iv9      = res_uw$gamma_iv9[[lbl]],          se_iv9         = res_uw$se_iv9[[lbl]],
-      rho_iv9        = res_uw$rho_iv9[[lbl]],            se_rho_iv9     = res_uw$se_rho_iv9[[lbl]],
-      p_gamma_iv9    = if (i == 1) res_uw$p_gamma_iv9   else NA_real_,
-      p_rho_iv9      = if (i == 1) res_uw$p_rho_iv9     else NA_real_,
-      c1_iv9         = res_uw$c1_iv9[[lbl]],             se_c1_iv9      = res_uw$se_c1_iv9[[lbl]],
-      p_c1_iv9       = if (i == 1) res_uw$p_c1_iv9      else NA_real_,
-      c2_iv9         = res_uw$c2_iv9[[lbl]],             se_c2_iv9      = res_uw$se_c2_iv9[[lbl]],
-      p_c2_iv9       = if (i == 1) res_uw$p_c2_iv9      else NA_real_,
-      f_stat_iv9     = res_uw$f_stat_iv9[[lbl]],
-      sigma_pi_sq    = sigma_g_uw[[lbl]],                se_sigma_pi_sq = se_sigma_g_uw[[lbl]],
-      p_sigma_pi_sq  = if (i == 1) p_sigma_uw            else NA_real_,
-      lambda_iv6     = lambda_iv6_uw[[lbl]],             se_lambda_iv6  = se_lam_iv6_uw[[lbl]],
-      p_lambda_iv6   = if (i == 1) p_lambda_iv6_uw       else NA_real_,
-      lambda_iv9     = lambda_iv9_uw[[lbl]],             se_lambda_iv9  = se_lam_iv9_uw[[lbl]],
-      p_lambda_iv9   = if (i == 1) p_lambda_iv9_uw       else NA_real_,
-      n              = res_uw$n[[lbl]],
-      individuals    = res_uw$individuals[[lbl]],
-      stringsAsFactors = FALSE
-    ))
-  }
-
-  rm(res_uw, df_sigma_uw, df_sigma_test_uw,
-     sigma_g_uw, se_sigma_g_uw,
-     lambda_iv6_uw, lambda_iv9_uw, se_lam_iv6_uw, se_lam_iv9_uw)
-}
-
-make_revealed_attention_tex_table(
-  results_uw,
-  instrument = "iv9",
-  weighted   = FALSE,
-  label      = "revealed_attention_iv9_uw",
-  file       = file.path(base_output_path, "revealed_attention_iv9_uw.tex")
-)
-
-make_revealed_attention_tex_table(
-  results_uw,
-  instrument = "iv6",
-  weighted   = FALSE,
-  label      = "revealed_attention_iv6_uw",
-  file       = file.path(base_output_path, "revealed_attention_iv6_uw.tex")
-)
-
-cat("Unweighted tables written to output/\n")
-
-plot_gamma_differences(results_uw, base_output_path,
-                       filename = "gamma_differences_uw.png")
-cat("Unweighted gamma differences plot written to output/\n")
 
 
 
@@ -872,9 +684,8 @@ run_tw_full <- function(df_all, wave_lo, wave_hi, splits, all_var_labels, cov_la
 
     df_for_split <- df_tw %>% filter(!is.na(!!sym(split_var)))
 
-    # AH-IV estimates (iv9 only, unweighted)
-    res <- conduct_rev_att(split, split_labels, data = df_for_split,
-                           use_weights = FALSE)
+    # AH-IV estimates (iv9 only)
+    res <- conduct_rev_att(split, split_labels, data = df_for_split)
 
     # Group-level sigma_pi_sq (unweighted)
     df_sigma <- df_for_split %>%
@@ -979,7 +790,6 @@ results_w2 <- run_tw_full(df, tw_full_windows$w2[1], tw_full_windows$w2[2],
 make_revealed_attention_tex_table(
   results_w1,
   instrument   = "iv9",
-  weighted     = FALSE,
   sample_label = "2020--2023",
   label        = "revealed_attention_iv9_w1",
   file         = file.path(base_output_path, "revealed_attention_iv9_w1.tex")
@@ -988,7 +798,6 @@ make_revealed_attention_tex_table(
 make_revealed_attention_tex_table(
   results_w2,
   instrument   = "iv9",
-  weighted     = FALSE,
   sample_label = "2024--2026",
   label        = "revealed_attention_iv9_w2",
   file         = file.path(base_output_path, "revealed_attention_iv9_w2.tex")

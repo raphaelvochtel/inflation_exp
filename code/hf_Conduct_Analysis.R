@@ -30,6 +30,7 @@ plot_panel_depth <- function(core, df, output_path) {
     scale_x_continuous(
       breaks = c(1, seq(5, max(panel_depth_df$n_waves), by = 5))
     ) +
+    scale_y_continuous(labels = scales::comma) +
     scale_fill_manual(
       values = c("at least one complete obs" = "#006FB4", "no complete obs" = "#707070"),
       breaks = c("at least one complete obs", "no complete obs")
@@ -69,7 +70,7 @@ plot_obs_per_wave <- function(df, split_var, var_labels, legend_title, split_nam
     geom_col(width = 20) +
     scale_x_date(breaks = seq(ym("2020-07"), max(obs_per_wave$date), by = "6 months"),
                  date_labels = "%b %Y") +
-    scale_y_continuous(limits = c(0, 15000)) +
+    scale_y_continuous(limits = c(0, 15000), labels = scales::comma) +
     scale_fill_manual(values = grp_colors) +
     labs(x = NULL, y = "observations", fill = NULL) +
     theme_minimal(base_family = "LM Roman") +
@@ -172,12 +173,16 @@ plot_gamma_differences <- function(results, output_path,
 
   if (is.null(comparisons)) {
     comparisons <- list(
-      list(a = "male",   b = "female",    split = "gender"),
-      list(a = "18-34",  b = "35-49",     split = "age"),
-      list(a = "50+",    b = "35-49",     split = "age"),
-      list(a = "Q1",     b = "Q3",        split = "quint"),
-      list(a = "Q5",     b = "Q3",        split = "quint"),
-      list(a = "higher", b = "secondary", split = "educ")
+      list(a = "male",            b = "female",          split = "gender"),
+      list(a = "18-34",           b = "35-49",           split = "age"),
+      list(a = "50-70",           b = "35-49",           split = "age"),
+      list(a = "71+",             b = "35-49",           split = "age"),
+      list(a = "Q1",              b = "Q3",              split = "quint"),
+      list(a = "Q2",              b = "Q3",              split = "quint"),
+      list(a = "Q4",              b = "Q3",              split = "quint"),
+      list(a = "Q5",              b = "Q3",              split = "quint"),
+      list(a = "lower secondary", b = "higher secondary", split = "educ"),
+      list(a = "higher",          b = "higher secondary", split = "educ")
     )
   }
 
@@ -280,12 +285,16 @@ plot_gamma_differences_multi <- function(results_list, output_path,
 
   if (is.null(comparisons)) {
     comparisons <- list(
-      list(a = "male",   b = "female",    split = "gender"),
-      list(a = "18-34",  b = "35-49",     split = "age"),
-      list(a = "50+",    b = "35-49",     split = "age"),
-      list(a = "Q1",     b = "Q3",        split = "quint"),
-      list(a = "Q5",     b = "Q3",        split = "quint"),
-      list(a = "higher", b = "secondary", split = "educ")
+      list(a = "male",            b = "female",          split = "gender"),
+      list(a = "18-34",           b = "35-49",           split = "age"),
+      list(a = "50-70",           b = "35-49",           split = "age"),
+      list(a = "71+",             b = "35-49",           split = "age"),
+      list(a = "Q1",              b = "Q3",              split = "quint"),
+      list(a = "Q2",              b = "Q3",              split = "quint"),
+      list(a = "Q4",              b = "Q3",              split = "quint"),
+      list(a = "Q5",              b = "Q3",              split = "quint"),
+      list(a = "lower secondary", b = "higher secondary", split = "educ"),
+      list(a = "higher",          b = "higher secondary", split = "educ")
     )
   }
 
@@ -404,9 +413,8 @@ plot_gamma_differences_multi <- function(results_list, output_path,
 
 #### Estimation ####
 
-conduct_rev_att <- function(split, split_labels, data, use_weights = TRUE) {
-  # AH-IV estimates for two instruments (E_tm6, E_tm9) on the same CP-reweighted sample.
-  # use_weights = FALSE skips wb_wgt filtering and runs feols without weights.
+conduct_rev_att <- function(split, split_labels, data) {
+  # AH-IV estimates for two instruments (E_tm6, E_tm9) on the same sample.
   # Returns raw betas + VCVs plus derived gamma, rho, and Wald test p-values.
   # lambda_tilde (which also needs sigma_pi_sq from bins) is computed in EA_analysis.R.
 
@@ -414,7 +422,7 @@ conduct_rev_att <- function(split, split_labels, data, use_weights = TRUE) {
   splits    <- seq_along(split_labels)
   split_var <- paste0(split, "_var")
 
-  df_est <- if (use_weights) data %>% filter(!is.na(wb_wgt)) else data
+  df_est <- data
 
   n_obs <- setNames(
     sapply(splits, function(i) sum(df_est[[split_var]] == i, na.rm = TRUE)),
@@ -437,17 +445,10 @@ conduct_rev_att <- function(split, split_labels, data, use_weights = TRUE) {
       lbl  <- split_labels[i]
       df_g <- df_est %>% filter(!!sym(split_var) == i)
 
-      m_g <- if (use_weights) {
-        feols(
-          as.formula(paste0("d_E_t ~ 0 + d_infl_tm1 | d_E_tm3 ~ 0 + ", instrument)),
-          data = df_g, weights = ~wb_wgt, cluster = ~a0010, warn = FALSE, notes = FALSE
-        )
-      } else {
-        feols(
-          as.formula(paste0("d_E_t ~ 0 + d_infl_tm1 | d_E_tm3 ~ 0 + ", instrument)),
-          data = df_g, cluster = ~a0010, warn = FALSE, notes = FALSE
-        )
-      }
+      m_g <- feols(
+        as.formula(paste0("d_E_t ~ 0 + d_infl_tm1 | d_E_tm3 ~ 0 + ", instrument)),
+        data = df_g, cluster = ~a0010, warn = FALSE, notes = FALSE
+      )
       c1_g <- coef(m_g)["fit_d_E_tm3"]
       c2_g <- coef(m_g)["d_infl_tm1"]
       V_g  <- vcov(m_g)[c("fit_d_E_tm3", "d_infl_tm1"), c("fit_d_E_tm3", "d_infl_tm1")]
