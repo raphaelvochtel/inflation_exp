@@ -34,7 +34,7 @@ Substituting (\ref{eq:posterior_current_inflation}) and the signal (\ref{eq:sign
 \end{equation}
 The three terms capture mean reversion toward $\pi_{i,LR}$, persistence of the prior forecast, and revision in response to the current forecast error $\pi_{i,t}-\pi_{i,t|t-1}$.
 
-For estimation, equation (\ref{eq:kalman_updating}) can then be rearranged to isolate the endogenous dynamic model component:
+For estimation, equation (\ref{eq:kalman_updating}) can then be rearranged to isolate the endogenous dynamic model component $\pi_{i,t|t-1}$:
 \begin{equation}\label{eq:baseline_model}
     \pi_{i,t+1|t}=\alpha_i+\underbrace{\big(\rho_\pi (1-\gamma)\big)}_{:=c_1} \pi_{i,t|t-1}+ \underbrace{\rho_\pi\gamma}_{:=c_2} \pi_{i,t} + u_{i,t},
 \end{equation}
@@ -42,7 +42,7 @@ such that one can recover $\hat \rho_\pi=\hat c_1 + \hat c_2$ and $\hat \gamma=\
 
 Given estimates of $\gamma$ and $\rho_\pi$ from model (\ref{eq:baseline_model}), I furthermore use probabilistic bin answers as a straightforward proxy for an individual's prior variance $\sigma_\pi^2$. The fourth quantity, information costs $\tilde \lambda$, is then estimated residually using the optimality condition (\ref{eq:optimal_gamma}), meaning that one implicitly asks: How costly does information have to be for observed $\rho_\pi$ and $\sigma_\pi^2$ to be consistent with $\gamma$? With all four quantities $(\gamma, \rho_{\pi},\sigma_{\pi}^2, \tilde \lambda )$ in hand one can decompose optimal attention into contributions from prior uncertainty, perceived inflation persistence and information cost.
 
-It is important to note that the optimality formula (\ref{eq:optimal_gamma}) is a steady state property meaning that structural parameters $\tilde \lambda, \rho_{\pi},\sigma_\nu^2$ are constant and that $\sigma_\pi^2$ is the fixed point of the Riccati recursion.\footnote{In case the earlier footnote was skipped: the Riccati recursion relates prior variances $\Sigma_t$ endogenously across periods: $\text{Var}(\pi_{t+1} | s_{i,t})=\Sigma_{t+1} = \rho_\pi^2(1-\gamma_t)\,\Sigma_t + \sigma_\nu^2$. At its fixed point the predictive variance is equivalent to the prior variance, $\text{Var}(\pi_{t+1} | s_{i,t})=\sigma_\pi^2 = \rho_\pi^2(1-\gamma^*)\,\sigma_\pi^2 + \sigma_\nu^2$.} It does \emph{not} require inflation to be constant. In Section \ref{sec:estimation} I will outline in more detail how the Riccati fixed point requirement holds up and in Section \ref{sec:results} how estimates should be interpreted for the given sample.
+It is important to note that the optimality formula (\ref{eq:optimal_gamma}) is a steady state property meaning that structural parameters $\tilde \lambda, \rho_{\pi},\sigma_\nu^2$ are constant and that $\sigma_\pi^2$ is the fixed point of the Riccati recursion. It does \emph{not} require inflation to be constant. In Section \ref{sec:estimation} I will outline in more detail how the Riccati fixed point requirement holds up and in Section \ref{sec:results} how estimates should be interpreted for the given sample. (XXX change last sentence)
 
 
 

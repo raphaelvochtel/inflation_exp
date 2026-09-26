@@ -288,13 +288,34 @@ Since $m_g < 0$ and $c_1\sigma_{\xi,g}^2 > 0$, the bias $c_1\sigma_{\xi,g}^2/m_g
 \section{Robustness Checks}\label{sec:robustness_checks}
 \begin{landscape}
     \input{../output/revealed_attention_iv6.tex}
-    \input{../output/revealed_attention_iv9_uw.tex}
-    % \input{../output/revealed_attention_iv9_w1.tex}
-    % \input{../output/revealed_attention_iv9_w2.tex}
+    \input{../output/revealed_attention_iv9_tenure.tex}
+    \input{../output/rounding_propensities.tex}
+    \clearpage
+    \input{../output/revealed_attention_iv9_rounding.tex}
 \end{landscape}
-% \begin{figure}[ht]
-% \centering
-% \includegraphics[width=0.95\linewidth]{../output/gamma_differences_windows.png}
-% \caption{\textbf{Decomposition of Inflation Attention Differences across Time.} The first bar is the full-sample baseline; the second 2020--2023; the third 2024--2026. Bars directed to the right represent drivers that lead c.p. to higher optimal attention of the first group relative to the second. A rightward blue bar indicates that the first group's \textbf{\blue{uncertainty in priors $\sigma_{g,\pi}^2$}} is higher than the reference group's. A rightward green bar indicates that the first group's \textbf{\green{perceived inflation persistence $\rho_{g,\pi}$}} is higher than the reference group's. And last, a rightward red bar indicates that the first group's \textbf{\red{information cost $\tilde \lambda_g$}} is \emph{lower} than the reference group's. The net sum of all bars indicated by white diamonds measures the difference $\gamma_{g1}-\gamma_{g2}$ in absolute basis point.}
-% \label{fig:decomp_attention_differences_across_time}
-% \end{figure}
+
+\clearpage
+\begin{figure}[p]
+\centering
+\includegraphics[width=\linewidth]{../output/gamma_differences_rounding.png}
+\caption{\textbf{Decomposition of Inflation Attention Differences -- Rounding-Based Stand-In.} As in Figure~\ref{fig:decomp_attention_differences}, but with $\hat\sigma_\pi^2$ replaced by the rounding-based stand-in $\hat\sigma^2_{\text{round}}$ (Table \ref{tab:revealed_attention_iv9_rounding}) and $\hat{\tilde\lambda}$ recomputed accordingly. Bars directed to the right represent drivers that lead c.p. to higher optimal attention of the first group relative to the second. A rightward blue bar of length $\ell$ indicates that the first group's \textbf{\blue{uncertainty in priors $\sigma^2_{g,\text{round}}$}} is $(\exp(\ell) - 1)$-\% higher than the second group's. A rightward green bar of length $\ell$ indicates that the first group's \textbf{\green{perceived inflation persistence $\rho_{g,\pi}$}} is $(\exp(\ell/2) - 1)$-\% higher than the second group's. And last, a rightward red bar of length $\ell$ indicates that the first group's \textbf{\red{information cost $\tilde \lambda_{g,\text{round}}$}} is $(\exp(\ell) - 1)$-\% \emph{lower} than the second group's. The net sum of all bars indicated by white diamonds measures the difference $\gamma_{g1}-\gamma_{g2}$ in absolute basis point.}
+\label{fig:decomp_attention_differences_rounding}
+\end{figure}
+\clearpage
+
+\begin{landscape}
+    % \input{../output/revealed_attention_iv9_uw.tex} % obsolete: unweighted is now the main spec (== revealed_attention_iv9.tex), see claude_logs/session_2026-07-26.md
+    \input{../output/revealed_attention_iv9_w1.tex}
+    \input{../output/revealed_attention_iv9_w2.tex}
+\end{landscape}
+
+\clearpage
+\begin{figure}[p]
+\centering
+\includegraphics[width=\linewidth]{../output/gamma_differences_windows.png}
+\caption{\textbf{Decomposition of Inflation Attention Differences across Time.} As in Figure~\ref{fig:decomp_attention_differences}, but showing one bar per demographic comparison for each of the two sample sub-windows (Table \ref{tab:revealed_attention_iv9_w1}: Jan.\ 2021--Dec.\ 2023; Table \ref{tab:revealed_attention_iv9_w2}: Jan.\ 2024--Jun.\ 2026). Bars directed to the right represent drivers that lead c.p. to higher optimal attention of the first group relative to the second. A rightward blue bar of length $\ell$ indicates that the first group's \textbf{\blue{uncertainty in priors $\sigma_{g,\pi}^2$}} is $(\exp(\ell) - 1)$-\% higher than the second group's. A rightward green bar of length $\ell$ indicates that the first group's \textbf{\green{perceived inflation persistence $\rho_{g,\pi}$}} is $(\exp(\ell/2) - 1)$-\% higher than the second group's. And last, a rightward red bar of length $\ell$ indicates that the first group's \textbf{\red{information cost $\tilde \lambda_g$}} is $(\exp(\ell) - 1)$-\% \emph{lower} than the second group's. The net sum of all bars indicated by white diamonds measures the difference $\gamma_{g1}-\gamma_{g2}$ in absolute basis point.}
+\label{fig:decomp_attention_differences_across_time}
+\end{figure}
+\clearpage
+
+\input{../output/revealed_attention_iv9_country.tex}

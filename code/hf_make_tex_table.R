@@ -131,9 +131,10 @@ make_revealed_attention_tex_table <- function(
   caption      = NULL,
   label        = NULL,
   file         = NULL,
-  digits_coef  = 3
+  digits_coef  = 3,
+  corner_label = ""
 ) {
-  # Produces a longtable (multi-page capable) with natural column widths.
+  # Produces a table wrapped in \resizebox so it auto-scales to \linewidth.
   # Wrap the \input{} in \begin{landscape}...\end{landscape} in the main .tex.
   # Row blocks: (1) c1,c2,F,n,ind  (2) gamma,rho  (3) sigma  (4) lambda.
 
@@ -142,11 +143,7 @@ make_revealed_attention_tex_table <- function(
   inst_note <- if (instrument == "iv9") "measurement error and Nickell-Bias robust" else "ME-biased"
 
   if (is.null(caption)) {
-    me_note <- if (instrument == "iv9") "ME robust" else "ME-biased"
-    caption <- paste0(
-      "Results -- AH-IV estimator (",
-      me_note, ", unweighted, ", sample_label, ")"
-    )
+    caption <- paste0("Estimation Results (", sample_label, ")")
   }
 
   # ── formatting helpers ──────────────────────────────────────────────────────
@@ -193,7 +190,7 @@ make_revealed_attention_tex_table <- function(
     list(name = "gender", title = "Gender",    groups = c("male", "female")),
     list(name = "age",    title = "Age",        groups = c("18-34", "35-49", "50-70", "71+")),
     list(name = "quint",  title = "Income",     groups = c("Q1", "Q2", "Q3", "Q4", "Q5")),
-    list(name = "educ",   title = "Education",  groups = c("lower secondary", "higher secondary", "higher"))
+    list(name = "educ",   title = "Education",  groups = c("lower sec.", "higher sec.", "higher"))
   )
 
   spans     <- sapply(splits_info, function(s) length(s$groups) + 1L)
@@ -295,6 +292,7 @@ make_revealed_attention_tex_table <- function(
 
   # ── column headers (shared between first-head and continuation head) ─────────
   hdr1 <- paste0(
+    corner_label,
     " & \\multicolumn{1}{c}{\\textbf{Population}}",
     paste(sapply(seq_along(splits_info), function(k)
       paste0(" & \\multicolumn{", spans[k], "}{c}{\\textbf{", splits_info[[k]]$title, "}}")
@@ -311,23 +309,30 @@ make_revealed_attention_tex_table <- function(
   hdr2 <- paste0(" & combined & ", paste(grp_hdrs, collapse = " & "), " \\\\")
 
   # ── column spec ──────────────────────────────────────────────────────────────
+  # Fixed widths so all group/population columns share one width, and all
+  # p-val columns share a slightly wider one (final size set by \resizebox).
+  col_types <- c(
+    "value",
+    unlist(lapply(splits_info, function(s) c(rep("value", length(s$groups)), "pval")))
+  )
   col_spec <- paste0(
     ">{\\raggedright\\arraybackslash}p{2.5cm}",
-    paste(rep("c", total_cols - 1L), collapse = "")
+    paste(sapply(col_types, function(t)
+      if (t == "pval") ">{\\centering\\arraybackslash}p{1.15cm}"
+      else            ">{\\centering\\arraybackslash}p{0.95cm}"
+    ), collapse = "")
   )
 
   # ── footnote text ─────────────────────────────────────────────────────────────
   note_text <- paste0(
-    "\\textit{Note:} All estimates use the AH-IV estimator with ", inst_tex, " instrument (",
-    inst_note, ").",
-    " Unweighted sample.",
-    " Individual fixed effects removed by first-differencing.",
+    "\\textit{Note:} Individual fixed effects removed by first-differencing; ",
+    inst_tex, " used as instrument (", inst_note, ").",
     " The model is quarterly, estimated with monthly observations.",
     " $\\hat{c}_1$ and $\\hat{c}_2$ are the structural coefficients.",
     " First-stage $F$ is the $F$ statistic of regressing $\\Delta_q \\pi_{i,t-1|t-3}$ on ", inst_tex, ".",
     " $\\hat{\\gamma} = \\hat{c}_2/(\\hat{c}_1+\\hat{c}_2)$ is the Kalman attention parameter.",
     " $\\hat{\\rho}_\\pi = \\hat{c}_1+\\hat{c}_2$ is perceived inflation persistence.",
-    " $\\hat{\\sigma}_\\pi^2$ is the unweighted group-average uncertainty in the inflation prior",
+    " $\\hat{\\sigma}_\\pi^2$ is the group-average uncertainty in the inflation prior",
     " estimated from respondents' probabilistic bin distributions.",
     " $\\hat{\\tilde{\\lambda}} = 2\\hat{c}_1(\\hat{c}_1+\\hat{c}_2)\\hat{\\sigma}_\\pi^2$",
     " is the implied structural information cost.",
@@ -339,39 +344,21 @@ make_revealed_attention_tex_table <- function(
     " Significance stars are left away as all estimates are statistically significantly different from zero at all conventional levels."
   )
 
-  nc <- total_cols  # shorthand for \multicolumn spans
-
-  # ── assemble longtable ───────────────────────────────────────────────────────
+  # ── assemble table (resizebox auto-scales it to \linewidth) ─────────────────
   lines <- c(
-    paste0("\\setlength{\\tabcolsep}{3pt}"),
-    paste0("\\fontsize{7}{9}\\selectfont"),
-    paste0("\\begin{longtable}[l]{", col_spec, "}"),
-
-    # --- first-page header ---
-    paste0("\\caption{\\label{tab:", label, "}", caption, "} \\\\"),
+    "\\begin{table}[H]",
+    "\\centering",
+    paste0("\\caption{\\label{tab:", label, "}", caption, "}"),
+    "\\begingroup",
+    "\\setlength{\\tabcolsep}{3pt}",
+    "\\resizebox{\\linewidth}{!}{%",
+    "\\fontsize{7}{9}\\selectfont",
+    paste0("\\begin{tabular}{", col_spec, "}"),
     "\\toprule",
     hdr1,
     cmidrules,
     hdr2,
     "\\midrule",
-    "\\endfirsthead",
-
-    # --- continuation header ---
-    paste0("\\multicolumn{", nc, "}{l}{\\small Table~\\thetable{} \\textit{(continued)}} \\\\[0.3em]"),
-    "\\toprule",
-    hdr1,
-    cmidrules,
-    hdr2,
-    "\\midrule",
-    "\\endhead",
-
-    # --- non-last-page footer (empty: table just continues) ---
-    "\\endfoot",
-
-    # --- last-page footer (bottomrule + note) ---
-    "\\bottomrule",
-    paste0("\\multicolumn{", nc, "}{p{0.97\\linewidth}}{\\footnotesize ", note_text, "} \\\\"),
-    "\\endlastfoot",
 
     # --- data rows ---
     c1_row,
@@ -392,7 +379,449 @@ make_revealed_attention_tex_table <- function(
     "\\midrule",
     lambda_row,
 
-    "\\end{longtable}"
+    "\\bottomrule",
+    "\\end{tabular}%",
+    "}",
+    "\\endgroup",
+    "\\vspace{0.5em}",
+    paste0("\\parbox{\\linewidth}{\\footnotesize ", note_text, "}"),
+    "\\end{table}"
+  )
+
+  out <- paste(lines, collapse = "\n")
+  if (!is.null(file)) cat(out, file = file)
+  invisible(out)
+}
+
+
+make_country_robustness_tex_table <- function(
+  results_country,
+  caption     = "Estimation Results by Country -- Population-Level, No Demographic Split (2020--2026)",
+  label       = "revealed_attention_iv9_country",
+  file        = NULL,
+  digits_coef = 3
+) {
+  # One column per country, same row block as the main iv9 table
+  # (c1, c2, F-stat, n, individuals, gamma, rho, sigma, lambda), but no
+  # sub-header split structure and no cross-group Wald p-values -- each
+  # column is an independent population-level (non-demographic-split)
+  # AH-IV estimate run separately within that country.
+
+  make_coef <- function(beta, se) {
+    if (!length(beta) || !length(se) || is.na(beta) || is.na(se)) return("")
+    paste0("\\makecell{",
+           sprintf(paste0("%.", digits_coef, "f"), beta),
+           " \\\\ (",
+           sprintf(paste0("%.", digits_coef, "f"), se), ")}")
+  }
+  fmt_int <- function(x) {
+    if (!length(x) || is.na(x)) return("")
+    formatC(as.integer(x), format = "d", big.mark = ",")
+  }
+  fmt_f <- function(x) {
+    if (!length(x) || is.na(x)) return("")
+    sprintf("%.1f", x)
+  }
+
+  countries <- results_country$label
+  get_r <- function(cc) results_country[results_country$label == cc, , drop = FALSE]
+
+  make_row <- function(row_label, fn) {
+    cells <- sapply(countries, function(cc) fn(get_r(cc)))
+    paste0(row_label, " & ", paste(cells, collapse = " & "), " \\\\")
+  }
+
+  c1_row     <- make_row("$\\hat{c}_1$",     function(r) make_coef(r$c1_iv9, r$se_c1_iv9))
+  c2_row     <- make_row("$\\hat{c}_2$",     function(r) make_coef(r$c2_iv9, r$se_c2_iv9))
+  fstat_row  <- make_row("First-stage $F$",  function(r) fmt_f(r$f_stat_iv9))
+  n_row      <- make_row("$n$",              function(r) fmt_int(r$n))
+  ind_row    <- make_row("Individuals",      function(r) fmt_int(r$individuals))
+  gamma_row  <- make_row("$\\hat{\\gamma} = \\hat{c}_2/(\\hat{c}_1{+}\\hat{c}_2)$",
+                          function(r) make_coef(r$gamma_iv9, r$se_iv9))
+  rho_row    <- make_row("$\\hat{\\rho}_\\pi = \\hat{c}_1{+}\\hat{c}_2$",
+                          function(r) make_coef(r$rho_iv9, r$se_rho_iv9))
+  sigma_row  <- make_row("$\\hat{\\sigma}_\\pi^2$",
+                          function(r) make_coef(r$sigma_pi_sq, r$se_sigma_pi_sq))
+  lambda_row <- make_row("$\\hat{\\tilde{\\lambda}} = 2\\hat{c}_1(\\hat{c}_1{+}\\hat{c}_2)\\hat{\\sigma}_\\pi^2$",
+                          function(r) make_coef(r$lambda_iv9, r$se_lambda_iv9))
+
+  col_spec <- paste0(
+    ">{\\raggedright\\arraybackslash}p{3.2cm}",
+    paste(rep(">{\\centering\\arraybackslash}p{1.9cm}", length(countries)), collapse = "")
+  )
+  hdr <- paste0(" & ", paste(countries, collapse = " & "), " \\\\")
+
+  note_text <- paste0(
+    "\\textit{Note:} Population-level (non-demographic-split) AH-IV estimates, ",
+    "each column estimated separately within that country, on the same specification ",
+    "as the main table (Table \\ref{tab:revealed_attention_iv9}); ",
+    "$\\pi_{i,t-7|t-9}$ used as instrument (measurement error and Nickell-Bias robust). ",
+    "$\\hat{c}_1$ and $\\hat{c}_2$ are the structural coefficients. ",
+    "First-stage $F$ is the $F$ statistic of regressing $\\Delta_q \\pi_{i,t-1|t-3}$ on $\\pi_{i,t-7|t-9}$. ",
+    "$\\hat{\\gamma} = \\hat{c}_2/(\\hat{c}_1+\\hat{c}_2)$ is the Kalman attention parameter. ",
+    "$\\hat{\\rho}_\\pi = \\hat{c}_1+\\hat{c}_2$ is perceived inflation persistence. ",
+    "$\\hat{\\sigma}_\\pi^2$ is the country-average uncertainty in the inflation prior, ",
+    "estimated from respondents' probabilistic bin distributions. ",
+    "$\\hat{\\tilde{\\lambda}} = 2\\hat{c}_1(\\hat{c}_1+\\hat{c}_2)\\hat{\\sigma}_\\pi^2$ ",
+    "is the implied structural information cost. ",
+    "Standard errors in parentheses, clustered at individual level (delta method for derived quantities). ",
+    "No Wald equality tests are reported here (single estimate per country, not a group split)."
+  )
+
+  lines <- c(
+    "\\begin{table}[H]",
+    "\\centering",
+    paste0("\\caption{\\label{tab:", label, "}", caption, "}"),
+    "\\resizebox{\\linewidth}{!}{%",
+    "\\fontsize{9}{11}\\selectfont",
+    paste0("\\begin{tabular}{", col_spec, "}"),
+    "\\toprule",
+    hdr,
+    "\\midrule",
+    c1_row, "\\addlinespace[0.4em]",
+    c2_row, "\\addlinespace[0.4em]",
+    fstat_row, "\\addlinespace[0.4em]",
+    n_row, "\\addlinespace[0.4em]",
+    ind_row,
+    "\\midrule",
+    gamma_row, "\\addlinespace[0.4em]",
+    rho_row,
+    "\\midrule",
+    sigma_row,
+    "\\midrule",
+    lambda_row,
+    "\\bottomrule",
+    "\\end{tabular}}",
+    "\\vspace{0.5ex}",
+    paste0("\\parbox{\\linewidth}{\\footnotesize ", note_text, "}"),
+    "\\end{table}"
+  )
+
+  out <- paste(lines, collapse = "\n")
+  if (!is.null(file)) cat(out, file = file)
+  invisible(out)
+}
+
+
+make_rounding_robustness_tex_table <- function(
+  results,
+  sample_label = "2020--2026",
+  caption      = NULL,
+  label        = "revealed_attention_iv9_rounding",
+  file         = NULL,
+  digits_coef  = 3
+) {
+  # Same layout as make_revealed_attention_tex_table(instrument = "iv9"), but
+  # the sigma_pi^2 / lambda rows are replaced by the rounding-based stand-in
+  # (sigma_round_sq / lambda_round) -- c1, c2, F-stat, gamma, rho are the
+  # identical iv9 (ME-free) estimates as the main table.
+
+  if (is.null(caption)) caption <- paste0("Estimation Results -- Rounding-Based Prior Uncertainty $\\sigma_\\pi^2$ (", sample_label, ")")
+
+  make_coef <- function(beta, se) {
+    if (!length(beta) || !length(se) || is.na(beta) || is.na(se)) return("")
+    paste0("\\makecell{",
+           sprintf(paste0("%.", digits_coef, "f"), beta),
+           " \\\\ (",
+           sprintf(paste0("%.", digits_coef, "f"), se), ")}")
+  }
+  fmt_p <- function(x) {
+    if (!length(x) || is.na(x)) return("")
+    if (x < 0.001) "$<$0.001" else sprintf("%.3f", x)
+  }
+  fmt_int <- function(x) {
+    if (!length(x) || is.na(x)) return("")
+    formatC(as.integer(x), format = "d", big.mark = ",")
+  }
+  fmt_f <- function(x) {
+    if (!length(x) || is.na(x)) return("")
+    sprintf("%.1f", x)
+  }
+
+  splits_info <- list(
+    list(name = "gender", title = "Gender",    groups = c("male", "female")),
+    list(name = "age",    title = "Age",        groups = c("18-34", "35-49", "50-70", "71+")),
+    list(name = "quint",  title = "Income",     groups = c("Q1", "Q2", "Q3", "Q4", "Q5")),
+    list(name = "educ",   title = "Education",  groups = c("lower sec.", "higher sec.", "higher"))
+  )
+
+  spans     <- sapply(splits_info, function(s) length(s$groups) + 1L)
+  col_start <- c(3L, 3L + cumsum(head(spans, -1L)))
+  col_end   <- col_start + spans - 1L
+
+  get_r <- function(lbl, split_name) {
+    results[results$label == lbl & results$split == split_name, , drop = FALSE]
+  }
+
+  build_cells <- function(fn_pop, fn_grp, fn_pval) {
+    cells <- fn_pop(get_r("combined", "population"))
+    for (s in splits_info) {
+      for (g in s$groups) cells <- c(cells, fn_grp(get_r(g, s$name)))
+      cells <- c(cells, fn_pval(get_r(s$groups[1L], s$name)))
+    }
+    cells
+  }
+
+  make_row <- function(row_label, cells) {
+    paste0(row_label, " & ", paste(cells, collapse = " & "), " \\\\")
+  }
+
+  c1_row <- make_row(
+    "$\\hat{c}_1$",
+    build_cells(
+      fn_pop  = function(r) make_coef(r$c1_iv9, r$se_c1_iv9),
+      fn_grp  = function(r) make_coef(r$c1_iv9, r$se_c1_iv9),
+      fn_pval = function(r) fmt_p(r$p_c1_iv9)
+    )
+  )
+  c2_row <- make_row(
+    "$\\hat{c}_2$",
+    build_cells(
+      fn_pop  = function(r) make_coef(r$c2_iv9, r$se_c2_iv9),
+      fn_grp  = function(r) make_coef(r$c2_iv9, r$se_c2_iv9),
+      fn_pval = function(r) fmt_p(r$p_c2_iv9)
+    )
+  )
+  fstat_row <- make_row(
+    "First-stage $F$",
+    build_cells(
+      fn_pop  = function(r) fmt_f(r$f_stat_iv9),
+      fn_grp  = function(r) fmt_f(r$f_stat_iv9),
+      fn_pval = function(r) ""
+    )
+  )
+  n_row <- make_row(
+    "$n$",
+    build_cells(
+      fn_pop  = function(r) fmt_int(r$n),
+      fn_grp  = function(r) fmt_int(r$n),
+      fn_pval = function(r) ""
+    )
+  )
+  ind_row <- make_row(
+    "Individuals",
+    build_cells(
+      fn_pop  = function(r) fmt_int(r$individuals),
+      fn_grp  = function(r) fmt_int(r$individuals),
+      fn_pval = function(r) ""
+    )
+  )
+  gamma_row <- make_row(
+    "$\\hat{\\gamma} = \\hat{c}_2/(\\hat{c}_1{+}\\hat{c}_2)$",
+    build_cells(
+      fn_pop  = function(r) make_coef(r$gamma_iv9, r$se_iv9),
+      fn_grp  = function(r) make_coef(r$gamma_iv9, r$se_iv9),
+      fn_pval = function(r) fmt_p(r$p_gamma_iv9)
+    )
+  )
+  rho_row <- make_row(
+    "$\\hat{\\rho}_\\pi = \\hat{c}_1{+}\\hat{c}_2$",
+    build_cells(
+      fn_pop  = function(r) make_coef(r$rho_iv9, r$se_rho_iv9),
+      fn_grp  = function(r) make_coef(r$rho_iv9, r$se_rho_iv9),
+      fn_pval = function(r) fmt_p(r$p_rho_iv9)
+    )
+  )
+  sigma_row <- make_row(
+    "$\\hat{\\sigma}^2_{\\text{round}}$",
+    build_cells(
+      fn_pop  = function(r) make_coef(r$sigma_round_sq, r$se_sigma_round_sq),
+      fn_grp  = function(r) make_coef(r$sigma_round_sq, r$se_sigma_round_sq),
+      fn_pval = function(r) fmt_p(r$p_sigma_round_sq)
+    )
+  )
+  lambda_row <- make_row(
+    "$\\hat{\\tilde{\\lambda}}_{\\text{round}} = 2\\hat{c}_1(\\hat{c}_1{+}\\hat{c}_2)\\hat{\\sigma}^2_{\\text{round}}$",
+    build_cells(
+      fn_pop  = function(r) make_coef(r$lambda_round, r$se_lambda_round),
+      fn_grp  = function(r) make_coef(r$lambda_round, r$se_lambda_round),
+      fn_pval = function(r) fmt_p(r$p_lambda_round)
+    )
+  )
+
+  hdr1 <- paste0(
+    " & \\multicolumn{1}{c}{\\textbf{Population}}",
+    paste(sapply(seq_along(splits_info), function(k)
+      paste0(" & \\multicolumn{", spans[k], "}{c}{\\textbf{", splits_info[[k]]$title, "}}")
+    ), collapse = ""),
+    " \\\\"
+  )
+  cmidrules <- paste0(
+    "\\cmidrule(lr){2-2}",
+    paste(sapply(seq_along(splits_info), function(k)
+      paste0("\\cmidrule(lr){", col_start[k], "-", col_end[k], "}")
+    ), collapse = "")
+  )
+  grp_hdrs <- unlist(lapply(splits_info, function(s) c(s$groups, "p-val")))
+  hdr2 <- paste0(" & combined & ", paste(grp_hdrs, collapse = " & "), " \\\\")
+
+  col_types <- c(
+    "value",
+    unlist(lapply(splits_info, function(s) c(rep("value", length(s$groups)), "pval")))
+  )
+  col_spec <- paste0(
+    ">{\\raggedright\\arraybackslash}p{2.5cm}",
+    paste(sapply(col_types, function(t)
+      if (t == "pval") ">{\\centering\\arraybackslash}p{1.15cm}"
+      else            ">{\\centering\\arraybackslash}p{0.95cm}"
+    ), collapse = "")
+  )
+
+  note_text <- paste0(
+    "\\textit{Note:} Individual fixed effects removed by first-differencing; ",
+    "$\\pi_{i,t-7|t-9}$ used as instrument (measurement error and Nickell-Bias robust). ",
+    "$\\hat{c}_1$, $\\hat{c}_2$, $\\hat{\\gamma}$, $\\hat{\\rho}_\\pi$, First-stage $F$, $n$ and Individuals ",
+    "are identical to the main iv9 table (Table \\ref{tab:revealed_attention_iv9}); only the uncertainty ",
+    "measure and the resulting information cost differ. ",
+    "$\\hat{\\sigma}^2_{\\text{round}}$ is a rounding-based stand-in for $\\hat{\\sigma}_\\pi^2$: the ",
+    "group-average implied variance of a uniform distribution over each respondent's typical rounding ",
+    "interval in the 12-month-ahead point forecast (C1120), following the digit-preference logic of ",
+    "\\textcite{binder_measuring_2017}. ",
+    "$\\hat{\\tilde{\\lambda}}_{\\text{round}} = 2\\hat{c}_1(\\hat{c}_1+\\hat{c}_2)\\hat{\\sigma}^2_{\\text{round}}$ ",
+    "is the resulting stand-in structural information cost. ",
+    "\\textit{p-val}: Wald test of equality across groups within each split ",
+    "($H_0$: all groups equal; $\\chi^2$, cluster-robust VCV). ",
+    "For $\\hat{\\sigma}^2_{\\text{round}}$: F-test from OLS. ",
+    "For $\\hat{\\tilde{\\lambda}}_{\\text{round}}$: Wald test treating $\\hat{\\sigma}^2_{\\text{round}}$ as plug-in. ",
+    "Standard errors in parentheses, clustered at individual level (delta method for derived quantities). ",
+    "No within-bin or survey weighting is applied."
+  )
+
+  lines <- c(
+    "\\begin{table}[H]",
+    "\\centering",
+    paste0("\\caption{\\label{tab:", label, "}", caption, "}"),
+    "\\begingroup",
+    "\\setlength{\\tabcolsep}{3pt}",
+    "\\resizebox{\\linewidth}{!}{%",
+    "\\fontsize{7}{9}\\selectfont",
+    paste0("\\begin{tabular}{", col_spec, "}"),
+    "\\toprule",
+    hdr1,
+    cmidrules,
+    hdr2,
+    "\\midrule",
+    c1_row, "\\addlinespace[0.4em]",
+    c2_row, "\\addlinespace[0.4em]",
+    fstat_row, "\\addlinespace[0.4em]",
+    n_row, "\\addlinespace[0.4em]",
+    ind_row,
+    "\\midrule",
+    gamma_row, "\\addlinespace[0.4em]",
+    rho_row,
+    "\\midrule",
+    sigma_row,
+    "\\midrule",
+    lambda_row,
+    "\\bottomrule",
+    "\\end{tabular}%",
+    "}",
+    "\\endgroup",
+    "\\vspace{0.5em}",
+    paste0("\\parbox{\\linewidth}{\\footnotesize ", note_text, "}"),
+    "\\end{table}"
+  )
+
+  out <- paste(lines, collapse = "\n")
+  if (!is.null(file)) cat(out, file = file)
+  invisible(out)
+}
+
+
+make_rounding_prop_tex_table <- function(
+  data,
+  caption = "Raw and Corrected Rounding Propensities by Group",
+  label   = "rounding_propensities",
+  file    = NULL
+) {
+  # data cols: label, split (population/gender/age/quint/educ),
+  #   raw_0_5..raw_20 (7), corr_0_5..corr_20 (7), sigma_round_sq, se_sigma_round_sq, n_ind
+
+  nc   <- 16L
+  fmt3 <- function(x) if (is.na(x)) "" else sprintf("%.3f", x)
+
+  col_spec <- paste0(
+    ">{\\raggedright\\arraybackslash}p{2.3cm}",
+    paste(rep(">{\\centering\\arraybackslash}p{0.85cm}", 14), collapse = ""),
+    ">{\\centering\\arraybackslash}p{1.6cm}"
+  )
+
+  hdr1 <- paste0(
+    " & \\multicolumn{7}{c}{\\textbf{Raw Rounding Propensities}}",
+    " & \\multicolumn{7}{c}{\\textbf{Corrected Rounding Propensities}}",
+    " & \\\\"
+  )
+  cmidrules <- "\\cmidrule(lr){2-8}\\cmidrule(lr){9-15}"
+  hdr2 <- paste0(
+    " & 0.5 & 1 & 2 & 2.5 & 5 & 10 & 20",
+    " & 0.5 & 1 & 2 & 2.5 & 5 & 10 & 20",
+    " & $\\hat{\\sigma}^2_{\\text{round}}$ \\\\"
+  )
+
+  make_data_row <- function(r, indent = FALSE) {
+    lbl <- if (indent) paste0("\\quad ", r$label) else r$label
+    paste0(
+      lbl, " & ",
+      fmt3(r$raw_0_5),  " & ", fmt3(r$raw_1),  " & ", fmt3(r$raw_2),  " & ", fmt3(r$raw_2_5), " & ",
+      fmt3(r$raw_5),    " & ", fmt3(r$raw_10), " & ", fmt3(r$raw_20), " & ",
+      fmt3(r$corr_0_5), " & ", fmt3(r$corr_1), " & ", fmt3(r$corr_2), " & ", fmt3(r$corr_2_5), " & ",
+      fmt3(r$corr_5),   " & ", fmt3(r$corr_10), " & ", fmt3(r$corr_20), " & ",
+      fmt3(r$sigma_round_sq), " \\\\"
+    )
+  }
+
+  splits_order <- list(
+    list(title = "Gender",    split_val = "gender"),
+    list(title = "Age",       split_val = "age"),
+    list(title = "Income",    split_val = "quint"),
+    list(title = "Education", split_val = "educ")
+  )
+
+  panel_hdr <- function(title) paste0("\\multicolumn{", nc, "}{l}{\\textit{", title, "}} \\\\[-0.1em]")
+
+  lines_data <- character(0)
+  pop_row <- data[data$split == "population", ]
+  if (nrow(pop_row) == 1L) lines_data <- c(lines_data, make_data_row(pop_row, indent = FALSE))
+
+  for (s in splits_order) {
+    grp_rows <- data[data$split == s$split_val, ]
+    if (nrow(grp_rows) == 0L) next
+    lines_data <- c(lines_data, "\\addlinespace[0.5em]", panel_hdr(s$title))
+    for (i in seq_len(nrow(grp_rows))) {
+      lines_data <- c(lines_data, make_data_row(grp_rows[i, ], indent = TRUE))
+    }
+  }
+
+  note_text <- paste0(
+    "\\textit{Note:} Raw rounding propensities are the share of non-zero 12-month-ahead point-forecast ",
+    "responses (C1120) divisible by the given grid value. Corrected propensities remove double-counting ",
+    "across grid levels, e.g.\\ a response divisible by 10 is trivially also divisible by 5, 2, 1 and 0.5 ",
+    "(see \\textcite{binder_measuring_2017}). ",
+    "$\\hat{\\sigma}^2_{\\text{round}} = \\sum_k \\tilde{p}_{k} \\cdot k^2/12$ is the group-average implied ",
+    "variance of a uniform distribution over each respondent's typical rounding interval -- the ",
+    "rounding-based stand-in for $\\hat{\\sigma}_\\pi^2$ used in Table \\ref{tab:revealed_attention_iv9_rounding}. ",
+    "No within-bin or survey weighting is applied; all moments are simple (unweighted) group means over ",
+    "AH-sample individuals."
+  )
+
+  lines <- c(
+    "\\begin{table}[h!]",
+    "\\centering",
+    paste0("\\caption{\\label{tab:", label, "}", caption, "}"),
+    "\\resizebox{\\linewidth}{!}{%",
+    "\\fontsize{9}{11}\\selectfont",
+    paste0("\\begin{tabular}{", col_spec, "}"),
+    "\\toprule",
+    hdr1,
+    cmidrules,
+    hdr2,
+    "\\midrule",
+    lines_data,
+    "\\bottomrule",
+    "\\end{tabular}}",
+    "\\vspace{0.5ex}",
+    paste0("\\parbox{\\linewidth}{\\footnotesize ", note_text, "}"),
+    "\\end{table}"
   )
 
   out <- paste(lines, collapse = "\n")

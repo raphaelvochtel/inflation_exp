@@ -169,6 +169,8 @@ plot_gamma_differences <- function(results, output_path,
                                    filename = "gamma_differences.png",
                                    instrument = "iv9",
                                    comparisons = NULL,
+                                   sigma_col = "sigma_pi_sq",
+                                   lambda_col = NULL,
                                    width = 7, height = 6) {
 
   if (is.null(comparisons)) {
@@ -181,13 +183,13 @@ plot_gamma_differences <- function(results, output_path,
       list(a = "Q2",              b = "Q3",              split = "quint"),
       list(a = "Q4",              b = "Q3",              split = "quint"),
       list(a = "Q5",              b = "Q3",              split = "quint"),
-      list(a = "lower secondary", b = "higher secondary", split = "educ"),
-      list(a = "higher",          b = "higher secondary", split = "educ")
+      list(a = "lower sec.", b = "higher sec.", split = "educ"),
+      list(a = "higher",          b = "higher sec.", split = "educ")
     )
   }
 
   rho_col    <- paste0("rho_", instrument)
-  lambda_col <- paste0("lambda_", instrument)
+  if (is.null(lambda_col)) lambda_col <- paste0("lambda_", instrument)
 
   chan_order  <- c("lambda", "rho_pi", "sigma_pi_sq")
   chan_colors <- c(sigma_pi_sq = "#006FB4", rho_pi = "#467A39", lambda = "#DA2131")
@@ -206,11 +208,11 @@ plot_gamma_differences <- function(results, output_path,
     r_b  <- results[results$split == comp$split & results$label == comp$b, ]
     if (nrow(r_a) != 1 || nrow(r_b) != 1) next
 
-    vals <- c(r_a[[rho_col]], r_a$sigma_pi_sq, r_a[[lambda_col]],
-              r_b[[rho_col]], r_b$sigma_pi_sq, r_b[[lambda_col]])
+    vals <- c(r_a[[rho_col]], r_a[[sigma_col]], r_a[[lambda_col]],
+              r_b[[rho_col]], r_b[[sigma_col]], r_b[[lambda_col]])
     if (any(is.na(vals)) || any(vals <= 0)) next
 
-    sigma_ch  <-  log(r_a$sigma_pi_sq / r_b$sigma_pi_sq)
+    sigma_ch  <-  log(r_a[[sigma_col]] / r_b[[sigma_col]])
     rho_ch    <-  2 * log(r_a[[rho_col]] / r_b[[rho_col]])
     lambda_ch <- -log(r_a[[lambda_col]] / r_b[[lambda_col]])
     net       <- sigma_ch + rho_ch + lambda_ch
@@ -279,6 +281,7 @@ plot_gamma_differences_multi <- function(results_list, output_path,
                                          filename = "gamma_differences_multi.png",
                                          instrument = "iv9",
                                          comparisons = NULL,
+                                         bar_hw = 0.25,
                                          width = 8, height = 9) {
   # results_list: named list of results dataframes (e.g. list("Full" = r1, "W1" = r2, "W2" = r3))
   # Draws multiple bars per comparison, one per element of results_list.
@@ -293,8 +296,8 @@ plot_gamma_differences_multi <- function(results_list, output_path,
       list(a = "Q2",              b = "Q3",              split = "quint"),
       list(a = "Q4",              b = "Q3",              split = "quint"),
       list(a = "Q5",              b = "Q3",              split = "quint"),
-      list(a = "lower secondary", b = "higher secondary", split = "educ"),
-      list(a = "higher",          b = "higher secondary", split = "educ")
+      list(a = "lower sec.", b = "higher sec.", split = "educ"),
+      list(a = "higher",          b = "higher sec.", split = "educ")
     )
   }
 
@@ -306,7 +309,6 @@ plot_gamma_differences_multi <- function(results_list, output_path,
 
   n_sets   <- length(results_list)
   set_names <- names(results_list)
-  bar_hw   <- 0.25
   bar_gap  <- 2 * bar_hw + 0.04
 
   rect_list <- list()
@@ -314,6 +316,7 @@ plot_gamma_differences_multi <- function(results_list, output_path,
   y_positions <- numeric(0)
   y_labels    <- character(0)
   set_y_pos   <- numeric(0)
+  set_x_pos   <- numeric(0)
   set_lab     <- character(0)
   prev_split  <- NULL
   y_cur       <- 0
@@ -348,9 +351,6 @@ plot_gamma_differences_multi <- function(results_list, output_path,
 
       y_bar <- y_cur - (s - 1) * bar_gap
 
-      set_y_pos <- c(set_y_pos, y_bar)
-      set_lab   <- c(set_lab, set_names[s])
-
       ch_vals <- setNames(c(lambda_ch, rho_ch, sigma_ch), chan_order)
       xmin <- numeric(3); xmax <- numeric(3)
       pos_cum <- 0; neg_cum <- 0
@@ -360,6 +360,12 @@ plot_gamma_differences_multi <- function(results_list, output_path,
         } else {
           xmax[j] <- neg_cum; xmin[j] <- neg_cum + ch_vals[j]; neg_cum <- xmin[j]
         }
+      }
+
+      if (k == 1) {
+        set_y_pos <- c(set_y_pos, y_bar)
+        set_x_pos <- c(set_x_pos, pos_cum)
+        set_lab   <- c(set_lab, set_names[s])
       }
 
       rect_list[[length(rect_list) + 1]] <- data.frame(
@@ -376,8 +382,8 @@ plot_gamma_differences_multi <- function(results_list, output_path,
 
   rect_df$channel <- factor(rect_df$channel, levels = chan_order)
 
-  # Right-side set labels
-  set_label_df <- data.frame(y = set_y_pos, label = set_lab, stringsAsFactors = FALSE)
+  # Set labels, placed just to the right of each of the top group's bars
+  set_label_df <- data.frame(x = set_x_pos, y = set_y_pos, label = set_lab, stringsAsFactors = FALSE)
 
   # Comparison labels at the top bar position of each group
   comp_label_df <- data.frame(y = y_positions, label = y_labels, stringsAsFactors = FALSE)
@@ -390,8 +396,8 @@ plot_gamma_differences_multi <- function(results_list, output_path,
                shape = 23, size = 3.0,
                fill = "white", color = "black", stroke = 0.9) +
     geom_text(data = set_label_df,
-              aes(x = -Inf, y = y, label = label),
-              hjust = 1, nudge_x = -0.02, size = 3.0, color = "grey40") +
+              aes(x = x, y = y, label = label),
+              hjust = 0, nudge_x = 0.1, size = 4.2, fontface = "bold", color = "grey20") +
     scale_fill_manual(values = chan_colors) +
     scale_y_continuous(breaks = comp_label_df$y, labels = comp_label_df$label) +
     scale_x_continuous(expand = expansion(mult = c(0.22, 0.08))) +
@@ -559,5 +565,129 @@ conduct_rev_att <- function(split, split_labels, data) {
     c2_iv9       = iv9$c2,       se_c2_iv9    = iv9$se_c2,
     f_stat_iv9   = iv9$f_stat,
     n            = n_obs,        individuals  = n_ind
+  )
+}
+
+
+conduct_rev_att_tenure <- function(split, split_labels, data) {
+  # Robustness check: adds a within-individual survey-tenure control
+  # d_log_tenure = log(tau_t) - log(tau_{t-1}) to the AH-IV FD equation,
+  # following the non-linear tenure-decay functional form documented for the
+  # CES by Gautier et al. (2025) (respondents state lower expectations the
+  # longer they have been in the survey). f(tau) = alpha*log(tau) implies
+  # Delta_3 f = alpha*[log(tau_t) - log(tau_{t-3})]; using raw tenure tau_{t-1}
+  # as the lagged value captures the step-size of each AH observation's
+  # advancement in the panel. No intercept: under the log spec no constant
+  # survives first-differencing. Single spec (E_tm9 instrument, ME-free) --
+  # this is a robustness check against the main iv9 table, not a second
+  # full decomposition table.
+
+  N         <- length(split_labels)
+  splits    <- seq_along(split_labels)
+  split_var <- paste0(split, "_var")
+
+  df_est <- data %>% mutate(d_log_tenure = log(tenure) - log(tenure - 1L))
+
+  n_obs <- setNames(
+    sapply(splits, function(i) sum(df_est[[split_var]] == i, na.rm = TRUE)),
+    split_labels
+  )
+  n_ind <- setNames(
+    sapply(splits, function(i) n_distinct(df_est$a0010[df_est[[split_var]] == i])),
+    split_labels
+  )
+
+  beta     <- numeric(0)
+  V_list   <- list()
+  f_stat_v <- setNames(numeric(N), split_labels)
+  se_c1_v  <- setNames(numeric(N), split_labels)
+  se_c2_v  <- setNames(numeric(N), split_labels)
+
+  for (i in splits) {
+    lbl  <- split_labels[i]
+    df_g <- df_est %>% filter(!!sym(split_var) == i)
+
+    m_g <- feols(
+      d_E_t ~ 0 + d_infl_tm1 + d_log_tenure | d_E_tm3 ~ 0 + E_tm9,
+      data = df_g, cluster = ~a0010, warn = FALSE, notes = FALSE
+    )
+    c1_g <- coef(m_g)["fit_d_E_tm3"]
+    c2_g <- coef(m_g)["d_infl_tm1"]
+    V_g  <- vcov(m_g)[c("fit_d_E_tm3", "d_infl_tm1"), c("fit_d_E_tm3", "d_infl_tm1")]
+
+    f_stat_v[lbl] <- tryCatch({
+      val <- fitstat(m_g, "ivf")[[1L]][["stat"]]
+      if (is.null(val) || !length(val)) NA_real_ else as.numeric(val)
+    }, error = function(e) NA_real_)
+    se_c1_v[lbl] <- sqrt(V_g[1L, 1L])
+    se_c2_v[lbl] <- sqrt(V_g[2L, 2L])
+
+    nm   <- c(paste0("c1_", lbl), paste0("c2_", lbl))
+    b    <- c(c1_g, c2_g); names(b) <- nm
+    beta <- c(beta, b)
+    dimnames(V_g) <- list(nm, nm)
+    V_list[[lbl]] <- V_g
+  }
+
+  V_full <- matrix(0, 2 * N, 2 * N, dimnames = list(names(beta), names(beta)))
+  for (i in splits) {
+    pos <- (2 * i - 1):(2 * i)
+    V_full[pos, pos] <- V_list[[split_labels[i]]]
+  }
+
+  gamma    <- setNames(numeric(N), split_labels)
+  se_gamma <- setNames(numeric(N), split_labels)
+  rho      <- setNames(numeric(N), split_labels)
+  se_rho   <- setNames(numeric(N), split_labels)
+
+  for (i in splits) {
+    lbl <- split_labels[i]
+    c1  <- beta[paste0("c1_", lbl)]
+    c2  <- beta[paste0("c2_", lbl)]
+    rho[i]   <- c1 + c2
+    gamma[i] <- c2 / (c1 + c2)
+
+    V_g <- V_full[(2 * i - 1):(2 * i), (2 * i - 1):(2 * i)]
+    grad_g      <- c(-c2 / (c1 + c2)^2, c1 / (c1 + c2)^2)
+    se_gamma[i] <- sqrt(as.numeric(t(grad_g) %*% V_g %*% grad_g))
+    se_rho[i]   <- sqrt(sum(V_g))
+  }
+
+  H_gamma <- function(b) {
+    g <- sapply(splits, function(i) {
+      c1_i <- b[paste0("c1_", split_labels[i])]
+      c2_i <- b[paste0("c2_", split_labels[i])]
+      c2_i / (c1_i + c2_i)
+    })
+    sapply(2:N, function(i) g[i] - g[1])
+  }
+  H_rho <- function(b) {
+    r <- sapply(splits, function(i)
+      b[paste0("c1_", split_labels[i])] + b[paste0("c2_", split_labels[i])])
+    sapply(2:N, function(i) r[i] - r[1])
+  }
+  c1_vec <- setNames(sapply(split_labels, function(lbl) beta[paste0("c1_", lbl)]), split_labels)
+  c2_vec <- setNames(sapply(split_labels, function(lbl) beta[paste0("c2_", lbl)]), split_labels)
+  H_c1 <- function(b) {
+    c1 <- sapply(splits, function(i) b[paste0("c1_", split_labels[i])])
+    sapply(2:N, function(i) c1[i] - c1[1])
+  }
+  H_c2 <- function(b) {
+    c2 <- sapply(splits, function(i) b[paste0("c2_", split_labels[i])])
+    sapply(2:N, function(i) c2[i] - c2[1])
+  }
+
+  list(
+    gamma = gamma, se_gamma = se_gamma,
+    rho   = rho,   se_rho   = se_rho,
+    p_gamma = wald_test(H_gamma, beta, V_full),
+    p_rho   = wald_test(H_rho,   beta, V_full),
+    p_c1    = wald_test(H_c1,    beta, V_full),
+    p_c2    = wald_test(H_c2,    beta, V_full),
+    beta = beta, V = V_full,
+    c1 = c1_vec, se_c1 = se_c1_v,
+    c2 = c2_vec, se_c2 = se_c2_v,
+    f_stat = f_stat_v,
+    n = n_obs, individuals = n_ind
   )
 }

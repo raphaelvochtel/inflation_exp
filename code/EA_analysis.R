@@ -4,6 +4,11 @@ bring_to_qoq <- function(x) {
   ((1 + x / 100)^(1 / 4) - 1) * 100
 }
 
+wave_to_label <- function(w) {
+  d <- ym("2020-01") + months(as.integer(w) - 1L)
+  paste0(format(d, "%b"), ". ", format(d, "%Y"))
+}
+
 
 #### Load Data ####
 
@@ -275,12 +280,14 @@ all_var_labels <- list(
     as.character(sort(unique(na.omit(df_ah$quint_var))))
   ),
   educ_var = setNames(
-    c("lower secondary", "higher secondary", "higher"),
+    c("lower sec.", "higher sec.", "higher"),
     as.character(sort(unique(na.omit(df_ah$educ_var))))
   )
 )
 
 df <- df_ah   # working copy for the analysis loop
+
+full_sample_label <- paste0(wave_to_label(min(df$a0030)), "--", wave_to_label(max(df$a0030)))
 
 
 #### Descriptive statistics ####
@@ -599,13 +606,15 @@ for (split in splits) {
 
 make_revealed_attention_tex_table(
   results,
-  instrument = "iv9",
-  file       = file.path(base_output_path, "revealed_attention_iv9.tex")
+  instrument   = "iv9",
+  sample_label = full_sample_label,
+  file         = file.path(base_output_path, "revealed_attention_iv9.tex")
 )
 
 make_revealed_attention_tex_table(
   results,
   instrument = "iv6",
+  caption    = paste0("Estimation Results -- Measurement-Error-Biased Instrument (", full_sample_label, ")"),
   file       = file.path(base_output_path, "revealed_attention_iv6.tex")
 )
 
@@ -614,7 +623,502 @@ cat("Tables written to output/\n")
 plot_gamma_differences(results, base_output_path)
 cat("Gamma differences plot written to output/\n")
 
+plot_gamma_differences(
+  results, base_output_path,
+  filename   = "gamma_differences_iv6.png",
+  instrument = "iv6"
+)
+cat("Gamma differences plot (iv6) written to output/\n")
 
+
+#### Country robustness (iv9 only, no demographic split) ####
+# Population-level AH-IV estimate (run_pop_spec / compute_lambda, reused from
+# the population-level block above) re-estimated separately within each of
+# the four largest euro-area countries in the sample, to check that the
+# demographic decomposition isn't confounded by country composition (the EA
+# panel has staggered country entry -- 6 countries from 2020, the rest from
+# 2022 -- and very different inflation histories across countries).
+
+country_codes <- c("DE", "IT", "FR", "ES")
+
+results_country <- data.frame(
+  label          = character(),
+  c1_iv9         = numeric(), se_c1_iv9      = numeric(),
+  c2_iv9         = numeric(), se_c2_iv9      = numeric(),
+  f_stat_iv9     = numeric(),
+  gamma_iv9      = numeric(), se_iv9         = numeric(),
+  rho_iv9        = numeric(), se_rho_iv9     = numeric(),
+  sigma_pi_sq    = numeric(), se_sigma_pi_sq = numeric(),
+  lambda_iv9     = numeric(), se_lambda_iv9  = numeric(),
+  n              = numeric(), individuals    = numeric(),
+  stringsAsFactors = FALSE
+)
+
+country_columns <- c(country_codes, "Rest of EA")
+
+for (cc in country_columns) {
+  df_pop <- if (cc == "Rest of EA") {
+    df %>% filter(!(a0020 %in% country_codes))
+  } else {
+    df %>% filter(a0020 == cc)
+  }
+
+  pop_iv9_c <- run_pop_spec("E_tm9")
+
+  df_sigma_c <- df_pop %>%
+    distinct(a0010) %>%
+    left_join(sigma_pi_sq_ind, by = "a0010") %>%
+    filter(!is.na(sigma_pi_sq_i))
+  sigma_c    <- mean(df_sigma_c$sigma_pi_sq_i)
+  se_sigma_c <- sd(df_sigma_c$sigma_pi_sq_i) / sqrt(nrow(df_sigma_c))
+
+  lam_c <- compute_lambda(pop_iv9_c, sigma_c)
+
+  results_country <- rbind(results_country, data.frame(
+    label          = cc,
+    c1_iv9         = pop_iv9_c$c1,    se_c1_iv9      = pop_iv9_c$se_c1,
+    c2_iv9         = pop_iv9_c$c2,    se_c2_iv9      = pop_iv9_c$se_c2,
+    f_stat_iv9     = pop_iv9_c$f_stat,
+    gamma_iv9      = pop_iv9_c$gamma, se_iv9         = pop_iv9_c$se,
+    rho_iv9        = pop_iv9_c$rho,   se_rho_iv9     = pop_iv9_c$se_rho,
+    sigma_pi_sq    = sigma_c,         se_sigma_pi_sq = se_sigma_c,
+    lambda_iv9     = lam_c$lambda,    se_lambda_iv9  = lam_c$se,
+    n              = nrow(df_pop),
+    individuals    = n_distinct(df_pop$a0010),
+    stringsAsFactors = FALSE
+  ))
+}
+rm(df_pop, pop_iv9_c, df_sigma_c, sigma_c, se_sigma_c, lam_c, cc)
+
+make_country_robustness_tex_table(
+  results_country,
+  caption = paste0("Estimation Results by Country -- Population-Level, No Demographic Split (",
+                   full_sample_label, ")"),
+  file = file.path(base_output_path, "revealed_attention_iv9_country.tex")
+)
+
+cat("Country-robustness table written to output/\n")
+
+
+#### Tenure robustness (iv9 only) ####
+# Adds d_log_tenure = log(tau_t) - log(tau_{t-1}) to the AH-IV FD equation
+# (Gautier et al. 2025 tenure-decay functional form) and re-estimates the
+# iv9 (ME-free) spec to check that per-group gamma is not an artifact of
+# differential survey-tenure composition across groups. sigma_pi_sq is
+# unaffected by the tenure control (bin-based), so it is recomputed
+# identically to the main loop.
+
+results_tenure <- data.frame(
+  label          = character(), split         = character(), is_first      = logical(),
+  gamma_iv9      = numeric(),   se_iv9        = numeric(),
+  rho_iv9        = numeric(),   se_rho_iv9    = numeric(),
+  p_gamma_iv9    = numeric(),   p_rho_iv9     = numeric(),
+  c1_iv9         = numeric(),   se_c1_iv9     = numeric(),   p_c1_iv9 = numeric(),
+  c2_iv9         = numeric(),   se_c2_iv9     = numeric(),   p_c2_iv9 = numeric(),
+  f_stat_iv9     = numeric(),
+  sigma_pi_sq    = numeric(),   se_sigma_pi_sq = numeric(), p_sigma_pi_sq = numeric(),
+  lambda_iv9     = numeric(),   se_lambda_iv9  = numeric(), p_lambda_iv9  = numeric(),
+  n              = numeric(),   individuals    = numeric(),
+  stringsAsFactors = FALSE
+)
+
+# Population-level tenure-robust estimate
+{
+  df_pop_t <- df %>% mutate(d_log_tenure = log(tenure) - log(tenure - 1L))
+  m_pop_t  <- feols(
+    d_E_t ~ 0 + d_infl_tm1 + d_log_tenure | d_E_tm3 ~ 0 + E_tm9,
+    data = df_pop_t, cluster = ~a0010, warn = FALSE, notes = FALSE
+  )
+  c1_pt <- as.numeric(coef(m_pop_t)["fit_d_E_tm3"])
+  c2_pt <- as.numeric(coef(m_pop_t)["d_infl_tm1"])
+  V_pt  <- vcov(m_pop_t)[c("fit_d_E_tm3", "d_infl_tm1"), c("fit_d_E_tm3", "d_infl_tm1")]
+  grad_pt <- c(-c2_pt / (c1_pt + c2_pt)^2, c1_pt / (c1_pt + c2_pt)^2)
+
+  sigma_pop_t    <- mean(sigma_pi_sq_ind$sigma_pi_sq_i)
+  se_sigma_pop_t <- sd(sigma_pi_sq_ind$sigma_pi_sq_i) / sqrt(nrow(sigma_pi_sq_ind))
+  lam_pop_t    <- 2 * c1_pt * (c1_pt + c2_pt) * sigma_pop_t
+  grad_lam_pt  <- c(2 * (2 * c1_pt + c2_pt) * sigma_pop_t, 2 * c1_pt * sigma_pop_t)
+  se_lam_pop_t <- sqrt(as.numeric(t(grad_lam_pt) %*% V_pt %*% grad_lam_pt))
+
+  results_tenure <- rbind(results_tenure, data.frame(
+    label          = "combined",
+    split          = "population",
+    is_first       = TRUE,
+    gamma_iv9      = c2_pt / (c1_pt + c2_pt),
+    se_iv9         = as.numeric(sqrt(t(grad_pt) %*% V_pt %*% grad_pt)),
+    rho_iv9        = c1_pt + c2_pt,
+    se_rho_iv9     = sqrt(sum(V_pt)),
+    p_gamma_iv9    = NA_real_, p_rho_iv9 = NA_real_,
+    c1_iv9         = c1_pt, se_c1_iv9 = sqrt(V_pt[1, 1]), p_c1_iv9 = NA_real_,
+    c2_iv9         = c2_pt, se_c2_iv9 = sqrt(V_pt[2, 2]), p_c2_iv9 = NA_real_,
+    f_stat_iv9     = tryCatch({
+      val <- fitstat(m_pop_t, "ivf")[[1L]][["stat"]]
+      if (is.null(val) || !length(val)) NA_real_ else as.numeric(val)
+    }, error = function(e) NA_real_),
+    sigma_pi_sq    = sigma_pop_t, se_sigma_pi_sq = se_sigma_pop_t, p_sigma_pi_sq = NA_real_,
+    lambda_iv9     = lam_pop_t, se_lambda_iv9 = se_lam_pop_t, p_lambda_iv9 = NA_real_,
+    n              = nrow(df_pop_t),
+    individuals    = n_distinct(df_pop_t$a0010),
+    stringsAsFactors = FALSE
+  ))
+
+  rm(df_pop_t, m_pop_t, c1_pt, c2_pt, V_pt, grad_pt, sigma_pop_t, se_sigma_pop_t,
+     lam_pop_t, grad_lam_pt, se_lam_pop_t)
+}
+
+# Per-group tenure-robust estimates
+for (split in splits) {
+  split_var    <- paste0(split, "_var")
+  split_labels <- unname(all_var_labels[[split_var]])
+  N_grp        <- length(split_labels)
+
+  res_t <- conduct_rev_att_tenure(split, split_labels,
+                                   data = df %>% filter(!is.na(!!sym(split_var))))
+
+  df_sigma_t <- df %>%
+    filter(!is.na(!!sym(split_var))) %>%
+    distinct(a0010, !!sym(split_var)) %>%
+    left_join(sigma_pi_sq_ind, by = "a0010") %>%
+    filter(!is.na(sigma_pi_sq_i)) %>%
+    rename(sigma_i = sigma_pi_sq_i)
+
+  sigma_g_t    <- setNames(numeric(N_grp), split_labels)
+  se_sigma_g_t <- setNames(numeric(N_grp), split_labels)
+  for (i in seq_along(split_labels)) {
+    x   <- df_sigma_t$sigma_i[df_sigma_t[[split_var]] == i]
+    n_g <- length(x)
+    if (n_g == 0) { sigma_g_t[i] <- NA_real_; se_sigma_g_t[i] <- NA_real_; next }
+    sigma_g_t[i]    <- mean(x)
+    se_sigma_g_t[i] <- sd(x) / sqrt(n_g)
+  }
+
+  df_sigma_test_t <- df_sigma_t %>%
+    mutate(grp = factor(!!sym(split_var), levels = seq_along(split_labels),
+                        labels = split_labels))
+  p_sigma_t <- if (n_distinct(df_sigma_test_t$grp) >= 2 && nrow(df_sigma_test_t) > N_grp) {
+    anova(lm(sigma_i ~ grp, data = df_sigma_test_t))[1, "Pr(>F)"]
+  } else {
+    NA_real_
+  }
+
+  lambda_t    <- setNames(numeric(N_grp), split_labels)
+  se_lambda_t <- setNames(numeric(N_grp), split_labels)
+  for (i in seq_along(split_labels)) {
+    lbl   <- split_labels[i]
+    sig_g <- sigma_g_t[i]
+    nm_c1 <- paste0("c1_", lbl); nm_c2 <- paste0("c2_", lbl)
+    c1  <- res_t$beta[nm_c1]; c2 <- res_t$beta[nm_c2]
+    V_g <- res_t$V[c(nm_c1, nm_c2), c(nm_c1, nm_c2)]
+    lam  <- 2 * c1 * (c1 + c2) * sig_g
+    grad <- c(2 * (2 * c1 + c2) * sig_g, 2 * c1 * sig_g)
+    lambda_t[i]    <- as.numeric(lam)
+    se_lambda_t[i] <- sqrt(as.numeric(t(grad) %*% V_g %*% grad))
+  }
+
+  make_H_lambda_t <- function(sigma_g_local) {
+    function(b) {
+      lam <- sapply(split_labels, function(lbl) {
+        c1 <- b[paste0("c1_", lbl)]; c2 <- b[paste0("c2_", lbl)]
+        2 * c1 * (c1 + c2) * sigma_g_local[lbl]
+      })
+      sapply(2:N_grp, function(i) lam[i] - lam[1])
+    }
+  }
+  p_lambda_t <- if (any(is.na(sigma_g_t))) NA_real_ else
+    wald_test(make_H_lambda_t(sigma_g_t), res_t$beta, res_t$V)
+
+  for (i in seq_along(split_labels)) {
+    lbl <- split_labels[i]
+    results_tenure <- rbind(results_tenure, data.frame(
+      label          = lbl,
+      split          = split,
+      is_first       = (i == 1),
+      gamma_iv9      = res_t$gamma[[lbl]],     se_iv9         = res_t$se_gamma[[lbl]],
+      rho_iv9        = res_t$rho[[lbl]],       se_rho_iv9     = res_t$se_rho[[lbl]],
+      p_gamma_iv9    = if (i == 1) res_t$p_gamma else NA_real_,
+      p_rho_iv9      = if (i == 1) res_t$p_rho   else NA_real_,
+      c1_iv9         = res_t$c1[[lbl]],        se_c1_iv9      = res_t$se_c1[[lbl]],
+      p_c1_iv9       = if (i == 1) res_t$p_c1    else NA_real_,
+      c2_iv9         = res_t$c2[[lbl]],        se_c2_iv9      = res_t$se_c2[[lbl]],
+      p_c2_iv9       = if (i == 1) res_t$p_c2    else NA_real_,
+      f_stat_iv9     = res_t$f_stat[[lbl]],
+      sigma_pi_sq    = sigma_g_t[[lbl]],       se_sigma_pi_sq = se_sigma_g_t[[lbl]],
+      p_sigma_pi_sq  = if (i == 1) p_sigma_t     else NA_real_,
+      lambda_iv9     = lambda_t[[lbl]],        se_lambda_iv9  = se_lambda_t[[lbl]],
+      p_lambda_iv9   = if (i == 1) p_lambda_t    else NA_real_,
+      n              = res_t$n[[lbl]],
+      individuals    = res_t$individuals[[lbl]],
+      stringsAsFactors = FALSE
+    ))
+  }
+
+  rm(res_t, df_sigma_t, df_sigma_test_t, sigma_g_t, se_sigma_g_t,
+     lambda_t, se_lambda_t, p_sigma_t, p_lambda_t)
+}
+
+make_revealed_attention_tex_table(
+  results_tenure,
+  instrument = "iv9",
+  caption    = paste0("Estimation Results -- Robust to Survey-Tenure Effects (", full_sample_label, ")"),
+  label      = "revealed_attention_iv9_tenure",
+  file       = file.path(base_output_path, "revealed_attention_iv9_tenure.tex")
+)
+
+cat("Tenure-robustness table written to output/\n")
+
+plot_gamma_differences(
+  results_tenure, base_output_path,
+  filename = "gamma_differences_tenure.png"
+)
+cat("Gamma differences plot (tenure) written to output/\n")
+
+
+#### Rounding-based robustness check (iv9 only) ####
+# Alternative, model-free stand-in for sigma_pi^2 following the rounding logic
+# of Binder (2017): a respondent who rounds their 12m-ahead point forecast
+# (c1120) to a coarser grid is presumed less certain about future inflation,
+# since claiming false precision would not be worthwhile under high genuine
+# uncertainty. This is a direct port of the individual rounding-propensity
+# and implied-variance computation from the pre-decomposition pipeline
+# (code/old_code/before_me_revolution/EA_analysis.R lines 22-76), which
+# computed the SAME uniform-interval variance formula there for a different
+# purpose (a measurement-error variance used for AH-IV bias correction).
+# Reusing it as a sigma_pi^2 stand-in is a reinterpretation, not a straight
+# port -- flagged as such in 06_discussion.tex, along with a caveat that
+# rounding propensity also correlates with numeracy, which is exactly the
+# kind of thing that could instead be driving lambda_tilde (information
+# costs) rather than sigma_pi^2 (uncertainty). Unlike the old code, no
+# within-bin CP weighting is applied (that machinery has since been removed
+# from the pipeline) -- all group aggregates below are plain, unweighted
+# means over AH-sample individuals.
+
+rounding_ind <- core %>%
+  filter(a0010 %in% ah_ids) %>%
+  transmute(
+    a0010,
+    round_to_0_5 = ifelse(c1120 != 0 & c1120 %% 0.5 == 0, 1, 0),
+    round_to_1   = ifelse(c1120 != 0 & c1120 %% 1   == 0, 1, 0),
+    round_to_2   = ifelse(c1120 != 0 & c1120 %% 2   == 0, 1, 0),
+    round_to_2_5 = ifelse(c1120 != 0 & c1120 %% 2.5 == 0, 1, 0),
+    round_to_5   = ifelse(c1120 != 0 & c1120 %% 5   == 0, 1, 0),
+    round_to_10  = ifelse(c1120 != 0 & c1120 %% 10  == 0, 1, 0),
+    round_to_20  = ifelse(c1120 != 0 & c1120 %% 20  == 0, 1, 0)
+  ) %>%
+  group_by(a0010) %>%
+  summarise(
+    p_0_5 = mean(round_to_0_5, na.rm = TRUE),
+    p_1   = mean(round_to_1,   na.rm = TRUE),
+    p_2   = mean(round_to_2,   na.rm = TRUE),
+    p_2_5 = mean(round_to_2_5, na.rm = TRUE),
+    p_5   = mean(round_to_5,   na.rm = TRUE),
+    p_10  = mean(round_to_10,  na.rm = TRUE),
+    p_20  = mean(round_to_20,  na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    # Corrected propensities remove double-counting across grid levels
+    # (a value divisible by 10 is trivially also divisible by 5, 2, 1, 0.5, ...).
+    corr_0_5 = p_0_5 - p_1   - p_2_5 + p_5,
+    corr_1   = p_1   - p_2   - p_5   + p_10,
+    corr_2   = p_2   - p_10,
+    corr_2_5 = p_2_5 - p_5,
+    corr_5   = p_5   - p_10,
+    corr_10  = p_10  - p_20,
+    corr_20  = p_20,
+    sigma_round_sq_i = corr_0_5 * (bring_to_qoq(0.5)^2 / 12) +
+                       corr_1   * (bring_to_qoq(1)^2   / 12) +
+                       corr_2   * (bring_to_qoq(2)^2   / 12) +
+                       corr_2_5 * (bring_to_qoq(2.5)^2 / 12) +
+                       corr_5   * (bring_to_qoq(5)^2   / 12) +
+                       corr_10  * (bring_to_qoq(10)^2  / 12) +
+                       corr_20  * (bring_to_qoq(20)^2  / 12)
+  ) %>%
+  filter(!is.na(sigma_round_sq_i))
+
+rounding_by_ind <- ind_demog %>%
+  inner_join(rounding_ind, by = "a0010")
+
+summarize_rounding <- function(data) {
+  data.frame(
+    raw_0_5  = mean(data$p_0_5),  raw_1  = mean(data$p_1),  raw_2  = mean(data$p_2),
+    raw_2_5  = mean(data$p_2_5),  raw_5  = mean(data$p_5),  raw_10 = mean(data$p_10),
+    raw_20   = mean(data$p_20),
+    corr_0_5 = mean(data$corr_0_5), corr_1 = mean(data$corr_1), corr_2 = mean(data$corr_2),
+    corr_2_5 = mean(data$corr_2_5), corr_5 = mean(data$corr_5), corr_10 = mean(data$corr_10),
+    corr_20  = mean(data$corr_20),
+    sigma_round_sq    = mean(data$sigma_round_sq_i),
+    se_sigma_round_sq = sd(data$sigma_round_sq_i) / sqrt(nrow(data)),
+    n_ind             = nrow(data),
+    stringsAsFactors  = FALSE
+  )
+}
+
+#### Descriptive table: raw + corrected rounding propensities by group ####
+
+rounding_desc <- data.frame()
+
+rounding_desc <- rbind(rounding_desc, cbind(
+  label = "combined", split = "population",
+  summarize_rounding(rounding_by_ind)
+))
+
+for (split in splits) {
+  split_var    <- paste0(split, "_var")
+  split_labels <- unname(all_var_labels[[split_var]])
+  for (i in seq_along(split_labels)) {
+    lbl   <- split_labels[i]
+    d_sub <- rounding_by_ind %>% filter(!!sym(split_var) == i)
+    if (nrow(d_sub) == 0) next
+    rounding_desc <- rbind(rounding_desc, cbind(
+      label = lbl, split = split,
+      summarize_rounding(d_sub)
+    ))
+  }
+}
+
+make_rounding_prop_tex_table(
+  rounding_desc,
+  file = file.path(base_output_path, "rounding_propensities.tex")
+)
+
+cat("Rounding-propensity table written to output/\n")
+
+
+#### "Stand-in" attention table: sigma_pi^2 replaced by sigma_round_sq ####
+# Same gamma/rho/c1/c2/F-stat as the main iv9 table (identical regression,
+# re-run here only to recover beta_iv9/V_iv9 for the lambda Wald test);
+# only sigma_round_sq and the resulting lambda_round differ.
+
+results_round <- data.frame(
+  label             = character(), split          = character(), is_first = logical(),
+  c1_iv9            = numeric(),   se_c1_iv9      = numeric(), p_c1_iv9 = numeric(),
+  c2_iv9            = numeric(),   se_c2_iv9      = numeric(), p_c2_iv9 = numeric(),
+  f_stat_iv9        = numeric(),
+  gamma_iv9         = numeric(),   se_iv9         = numeric(), p_gamma_iv9 = numeric(),
+  rho_iv9           = numeric(),   se_rho_iv9     = numeric(), p_rho_iv9   = numeric(),
+  sigma_round_sq    = numeric(),   se_sigma_round_sq = numeric(), p_sigma_round_sq = numeric(),
+  lambda_round      = numeric(),   se_lambda_round   = numeric(), p_lambda_round = numeric(),
+  n                 = numeric(),   individuals       = numeric(),
+  stringsAsFactors  = FALSE
+)
+
+# Population-level
+{
+  df_pop    <- df
+  pop_iv9_r <- run_pop_spec("E_tm9")
+  pop_round_row <- rounding_desc[rounding_desc$split == "population", ]
+  lam_round_pop <- compute_lambda(pop_iv9_r, pop_round_row$sigma_round_sq)
+
+  results_round <- rbind(results_round, data.frame(
+    label             = "combined", split = "population", is_first = TRUE,
+    c1_iv9            = pop_iv9_r$c1,    se_c1_iv9 = pop_iv9_r$se_c1, p_c1_iv9 = NA_real_,
+    c2_iv9            = pop_iv9_r$c2,    se_c2_iv9 = pop_iv9_r$se_c2, p_c2_iv9 = NA_real_,
+    f_stat_iv9        = pop_iv9_r$f_stat,
+    gamma_iv9         = pop_iv9_r$gamma, se_iv9    = pop_iv9_r$se,    p_gamma_iv9 = NA_real_,
+    rho_iv9           = pop_iv9_r$rho,   se_rho_iv9 = pop_iv9_r$se_rho, p_rho_iv9 = NA_real_,
+    sigma_round_sq    = pop_round_row$sigma_round_sq,
+    se_sigma_round_sq = pop_round_row$se_sigma_round_sq, p_sigma_round_sq = NA_real_,
+    lambda_round      = lam_round_pop$lambda, se_lambda_round = lam_round_pop$se,
+    p_lambda_round    = NA_real_,
+    n                 = nrow(df_pop), individuals = n_distinct(df_pop$a0010),
+    stringsAsFactors  = FALSE
+  ))
+  rm(df_pop, pop_iv9_r, pop_round_row, lam_round_pop)
+}
+
+for (split in splits) {
+  split_var    <- paste0(split, "_var")
+  split_labels <- unname(all_var_labels[[split_var]])
+  N_grp        <- length(split_labels)
+
+  res_r <- conduct_rev_att(split, split_labels, data = df %>% filter(!is.na(!!sym(split_var))))
+
+  sigma_round_g    <- setNames(numeric(N_grp), split_labels)
+  se_sigma_round_g <- setNames(numeric(N_grp), split_labels)
+  for (i in seq_along(split_labels)) {
+    lbl <- split_labels[i]
+    rr  <- rounding_desc[rounding_desc$split == split & rounding_desc$label == lbl, ]
+    sigma_round_g[i]    <- rr$sigma_round_sq
+    se_sigma_round_g[i] <- rr$se_sigma_round_sq
+  }
+
+  df_sigma_round_test <- rounding_by_ind %>%
+    filter(!is.na(!!sym(split_var))) %>%
+    mutate(grp = factor(!!sym(split_var), levels = seq_along(split_labels), labels = split_labels))
+  p_sigma_round <- if (n_distinct(df_sigma_round_test$grp) >= 2 && nrow(df_sigma_round_test) > N_grp) {
+    anova(lm(sigma_round_sq_i ~ grp, data = df_sigma_round_test))[1, "Pr(>F)"]
+  } else {
+    NA_real_
+  }
+
+  lambda_round    <- setNames(numeric(N_grp), split_labels)
+  se_lambda_round <- setNames(numeric(N_grp), split_labels)
+  for (i in seq_along(split_labels)) {
+    lbl   <- split_labels[i]
+    sig_g <- sigma_round_g[i]
+    nm_c1 <- paste0("c1_iv9_", lbl); nm_c2 <- paste0("c2_iv9_", lbl)
+    c1  <- res_r$beta_iv9[nm_c1]; c2 <- res_r$beta_iv9[nm_c2]
+    V_g <- res_r$V_iv9[c(nm_c1, nm_c2), c(nm_c1, nm_c2)]
+    lam  <- 2 * c1 * (c1 + c2) * sig_g
+    grad <- c(2 * (2 * c1 + c2) * sig_g, 2 * c1 * sig_g)
+    lambda_round[i]    <- as.numeric(lam)
+    se_lambda_round[i] <- sqrt(as.numeric(t(grad) %*% V_g %*% grad))
+  }
+
+  make_H_lambda_round <- function(sigma_g_local) {
+    function(b) {
+      lam <- sapply(split_labels, function(lbl) {
+        c1 <- b[paste0("c1_iv9_", lbl)]; c2 <- b[paste0("c2_iv9_", lbl)]
+        2 * c1 * (c1 + c2) * sigma_g_local[lbl]
+      })
+      sapply(2:N_grp, function(i) lam[i] - lam[1])
+    }
+  }
+  p_lambda_round <- wald_test(make_H_lambda_round(sigma_round_g), res_r$beta_iv9, res_r$V_iv9)
+
+  for (i in seq_along(split_labels)) {
+    lbl <- split_labels[i]
+    results_round <- rbind(results_round, data.frame(
+      label             = lbl, split = split, is_first = (i == 1),
+      c1_iv9            = res_r$c1_iv9[[lbl]],    se_c1_iv9 = res_r$se_c1_iv9[[lbl]],
+      p_c1_iv9          = if (i == 1) res_r$p_c1_iv9 else NA_real_,
+      c2_iv9            = res_r$c2_iv9[[lbl]],    se_c2_iv9 = res_r$se_c2_iv9[[lbl]],
+      p_c2_iv9          = if (i == 1) res_r$p_c2_iv9 else NA_real_,
+      f_stat_iv9        = res_r$f_stat_iv9[[lbl]],
+      gamma_iv9         = res_r$gamma_iv9[[lbl]], se_iv9    = res_r$se_iv9[[lbl]],
+      p_gamma_iv9       = if (i == 1) res_r$p_gamma_iv9 else NA_real_,
+      rho_iv9           = res_r$rho_iv9[[lbl]],   se_rho_iv9 = res_r$se_rho_iv9[[lbl]],
+      p_rho_iv9         = if (i == 1) res_r$p_rho_iv9 else NA_real_,
+      sigma_round_sq    = sigma_round_g[[lbl]],   se_sigma_round_sq = se_sigma_round_g[[lbl]],
+      p_sigma_round_sq  = if (i == 1) p_sigma_round else NA_real_,
+      lambda_round      = lambda_round[[lbl]],    se_lambda_round   = se_lambda_round[[lbl]],
+      p_lambda_round    = if (i == 1) p_lambda_round else NA_real_,
+      n                 = res_r$n[[lbl]],         individuals       = res_r$individuals[[lbl]],
+      stringsAsFactors  = FALSE
+    ))
+  }
+
+  rm(res_r, sigma_round_g, se_sigma_round_g, lambda_round, se_lambda_round,
+     p_lambda_round, df_sigma_round_test, p_sigma_round)
+}
+
+make_rounding_robustness_tex_table(
+  results_round,
+  caption = paste0("Estimation Results -- Rounding-Based Prior Uncertainty $\\sigma_\\pi^2$ (",
+                   full_sample_label, ")"),
+  file    = file.path(base_output_path, "revealed_attention_iv9_rounding.tex")
+)
+
+cat("Rounding-robustness table written to output/\n")
+
+plot_gamma_differences(
+  results_round, base_output_path,
+  filename   = "gamma_differences_rounding.png",
+  sigma_col  = "sigma_round_sq",
+  lambda_col = "lambda_round"
+)
+
+cat("Rounding-based gamma differences plot written to output/\n")
 
 
 #### Time-window population estimates (quick-and-dirty) ####
@@ -670,12 +1174,75 @@ tw_full_windows <- list(
   w2 = c(49,  Inf)
 )
 
+w1_lo_wave <- min(df$a0030[df$a0030 <= tw_full_windows$w1[2]])
+w1_hi_wave <- tw_full_windows$w1[2]
+w2_lo_wave <- tw_full_windows$w2[1]
+w2_hi_wave <- max(df$a0030[df$a0030 >= tw_full_windows$w2[1]])
+
+w1_label      <- paste0(wave_to_label(w1_lo_wave), "--",  wave_to_label(w1_hi_wave))
+w2_label      <- paste0(wave_to_label(w2_lo_wave), "--",  wave_to_label(w2_hi_wave))
+w1_label_plot <- paste0(wave_to_label(w1_lo_wave), " – ", wave_to_label(w1_hi_wave))
+w2_label_plot <- paste0(wave_to_label(w2_lo_wave), " – ", wave_to_label(w2_hi_wave))
+
 run_tw_full <- function(df_all, wave_lo, wave_hi, splits, all_var_labels, cov_labels_map) {
   df_tw <- df_all %>% filter(a0030 >= wave_lo, a0030 <= wave_hi)
   cat(sprintf("  Window [%s, %s]: %d obs, %d individuals\n",
               wave_lo, wave_hi, nrow(df_tw), n_distinct(df_tw$a0010)))
 
   res_tw <- data.frame()
+
+  #### Population-level row (iv9 only, over all groups) ####
+  m_pop <- feols(
+    d_E_t ~ 0 + d_infl_tm1 | d_E_tm3 ~ 0 + E_tm9,
+    data = df_tw, cluster = ~a0010, warn = FALSE, notes = FALSE
+  )
+  c1_p <- as.numeric(coef(m_pop)["fit_d_E_tm3"])
+  c2_p <- as.numeric(coef(m_pop)["d_infl_tm1"])
+  V_p  <- vcov(m_pop)[c("fit_d_E_tm3", "d_infl_tm1"), c("fit_d_E_tm3", "d_infl_tm1")]
+  grad_p   <- c(-c2_p / (c1_p + c2_p)^2, c1_p / (c1_p + c2_p)^2)
+  f_stat_p <- tryCatch({
+    val <- fitstat(m_pop, "ivf")[[1L]][["stat"]]
+    if (is.null(val) || !length(val)) NA_real_ else as.numeric(val)
+  }, error = function(e) NA_real_)
+
+  df_sigma_p <- df_tw %>%
+    filter(!is.na(sigma_pi_sq_tm3)) %>%
+    group_by(a0010) %>%
+    summarise(sigma_i = median(sigma_pi_sq_tm3), .groups = "drop")
+  sigma_p    <- mean(df_sigma_p$sigma_i)
+  se_sigma_p <- sd(df_sigma_p$sigma_i) / sqrt(nrow(df_sigma_p))
+
+  lam_p      <- 2 * c1_p * (c1_p + c2_p) * sigma_p
+  grad_lam_p <- c(2 * (2 * c1_p + c2_p) * sigma_p, 2 * c1_p * sigma_p)
+  se_lam_p   <- sqrt(as.numeric(t(grad_lam_p) %*% V_p %*% grad_lam_p))
+
+  res_tw <- rbind(res_tw, data.frame(
+    label          = "combined",
+    split          = "population",
+    is_first       = TRUE,
+    gamma_iv6      = NA_real_, se_iv6         = NA_real_,
+    rho_iv6        = NA_real_, se_rho_iv6     = NA_real_,
+    p_gamma_iv6    = NA_real_, p_rho_iv6      = NA_real_,
+    c1_iv6         = NA_real_, se_c1_iv6      = NA_real_, p_c1_iv6 = NA_real_,
+    c2_iv6         = NA_real_, se_c2_iv6      = NA_real_, p_c2_iv6 = NA_real_,
+    f_stat_iv6     = NA_real_,
+    gamma_iv9      = c2_p / (c1_p + c2_p),
+    se_iv9         = as.numeric(sqrt(t(grad_p) %*% V_p %*% grad_p)),
+    rho_iv9        = c1_p + c2_p,
+    se_rho_iv9     = sqrt(sum(V_p)),
+    p_gamma_iv9    = NA_real_, p_rho_iv9      = NA_real_,
+    c1_iv9         = c1_p, se_c1_iv9 = sqrt(V_p[1, 1]), p_c1_iv9 = NA_real_,
+    c2_iv9         = c2_p, se_c2_iv9 = sqrt(V_p[2, 2]), p_c2_iv9 = NA_real_,
+    f_stat_iv9     = f_stat_p,
+    sigma_pi_sq    = sigma_p,   se_sigma_pi_sq = se_sigma_p,   p_sigma_pi_sq = NA_real_,
+    lambda_iv6     = NA_real_,  se_lambda_iv6  = NA_real_,     p_lambda_iv6  = NA_real_,
+    lambda_iv9     = lam_p,     se_lambda_iv9  = se_lam_p,     p_lambda_iv9  = NA_real_,
+    n              = nrow(df_tw),
+    individuals    = n_distinct(df_tw$a0010),
+    stringsAsFactors = FALSE
+  ))
+  rm(m_pop, c1_p, c2_p, V_p, grad_p, f_stat_p, df_sigma_p, sigma_p, se_sigma_p,
+     lam_p, grad_lam_p, se_lam_p)
 
   for (split in splits) {
     split_var    <- paste0(split, "_var")
@@ -790,28 +1357,28 @@ results_w2 <- run_tw_full(df, tw_full_windows$w2[1], tw_full_windows$w2[2],
 make_revealed_attention_tex_table(
   results_w1,
   instrument   = "iv9",
-  sample_label = "2020--2023",
+  sample_label = w1_label,
   label        = "revealed_attention_iv9_w1",
-  file         = file.path(base_output_path, "revealed_attention_iv9_w1.tex")
+  file         = file.path(base_output_path, "revealed_attention_iv9_w1.tex"),
+  corner_label = "\\textbf{Sample Split}"
 )
 
 make_revealed_attention_tex_table(
   results_w2,
   instrument   = "iv9",
-  sample_label = "2024--2026",
+  sample_label = w2_label,
   label        = "revealed_attention_iv9_w2",
-  file         = file.path(base_output_path, "revealed_attention_iv9_w2.tex")
+  file         = file.path(base_output_path, "revealed_attention_iv9_w2.tex"),
+  corner_label = "\\textbf{Sample Split}"
 )
 
 cat("Time-window tables written to output/\n")
 
 plot_gamma_differences_multi(
-  results_list = list(
-    "Full sample"           = results,
-    "Start – Dec 2023" = results_w1,
-    "Jan 2024 – end"  = results_w2
-  ),
+  results_list = setNames(list(results_w1, results_w2), c(w1_label_plot, w2_label_plot)),
   output_path = base_output_path,
-  filename    = "gamma_differences_windows.png"
+  filename    = "gamma_differences_windows.png",
+  bar_hw      = 0.20,
+  height      = 7.2
 )
 cat("Time-window gamma differences plot written to output/\n")
