@@ -63,58 +63,8 @@ cpi_data <- read.csv(file.path(input_data_path, "prc_hicp_minr_page_linear_2_0.c
 
 
 #### Sigma_pi^2 from probabilistic bin questions ####
-# C1150_1-8 (waves 1-30, bin 1 = ≥8%); C1152_1-10 (waves 31+, bin 1 = ≥12%).
-
-bin_var_from_probs <- function(probs, midpoints) {
-  if (all(is.na(probs))) return(NA_real_)
-  total <- sum(probs, na.rm = TRUE)
-  if (total < 50) return(NA_real_)
-  p  <- ifelse(is.na(probs), 0, probs / total)
-  mu <- sum(p * midpoints)
-  sum(p * (midpoints - mu)^2)
-}
-
-bin_mean_from_probs <- function(probs, midpoints) {
-  if (all(is.na(probs))) return(NA_real_)
-  total <- sum(probs, na.rm = TRUE)
-  if (total < 50) return(NA_real_)
-  p <- ifelse(is.na(probs), 0, probs / total)
-  sum(p * midpoints)
-}
-
-mp_c1150_ann <- c(10, 6, 3, 1, -1, -3, -6, -10)
-mp_c1152_ann <- c(14, 10, 6, 3, 1, -1, -3, -6, -10, -14)
-mp_c1150_qoq <- bring_to_qoq(mp_c1150_ann)
-mp_c1152_qoq <- bring_to_qoq(mp_c1152_ann)
-
-sigma_pi_sq_wave <- bind_rows(
-  core %>% filter(a0030 <= 30) %>%
-    transmute(a0010, a0030,
-              sigma_pi_sq_qoq = apply(select(., paste0("c1150_", 1:8)), 1,
-                                      bin_var_from_probs, midpoints = mp_c1150_qoq),
-              mu_pi_qoq       = apply(select(., paste0("c1150_", 1:8)), 1,
-                                      bin_mean_from_probs, midpoints = mp_c1150_qoq),
-              mu_pi_ann       = apply(select(., paste0("c1150_", 1:8)), 1,
-                                      bin_mean_from_probs, midpoints = mp_c1150_ann),
-              sd_pi_ann       = sqrt(apply(select(., paste0("c1150_", 1:8)), 1,
-                                           bin_var_from_probs, midpoints = mp_c1150_ann))),
-  core %>% filter(a0030 >= 31) %>%
-    mutate(
-      cb_1 = coalesce(c1152_1, 0) + coalesce(c1152_2, 0),
-      cb_2 = c1152_3, cb_3 = c1152_4, cb_4 = c1152_5,
-      cb_5 = c1152_6, cb_6 = c1152_7, cb_7 = c1152_8,
-      cb_8 = coalesce(c1152_9, 0) + coalesce(c1152_10, 0)
-    ) %>%
-    transmute(a0010, a0030,
-              sigma_pi_sq_qoq = apply(select(., paste0("cb_", 1:8)), 1,
-                                      bin_var_from_probs, midpoints = mp_c1150_qoq),
-              mu_pi_qoq       = apply(select(., paste0("cb_", 1:8)), 1,
-                                      bin_mean_from_probs, midpoints = mp_c1150_qoq),
-              mu_pi_ann       = apply(select(., paste0("cb_", 1:8)), 1,
-                                      bin_mean_from_probs, midpoints = mp_c1150_ann),
-              sd_pi_ann       = sqrt(apply(select(., paste0("cb_", 1:8)), 1,
-                                           bin_var_from_probs, midpoints = mp_c1150_ann)))
-)
+# Computed further below (section "Predictive variance sigma_pi^2"), once the AH-IV estimation
+# sample is defined. Helper functions: bin_* in hf_Conduct_Analysis.R.
 
 
 #### Build main panel ####
@@ -167,7 +117,8 @@ ah_lookup <- df_comb %>%
 # Exact-wave joins (no dplyr::lag) so gap individuals are not discarded
 df_fd <- ah_lookup %>%
   left_join(
-    ah_lookup %>% transmute(a0010, a0030_join = a0030 + 3L, E_tm3 = E_t, infl_tm4 = infl_tm1),
+    ah_lookup %>% transmute(a0010, a0030_join = a0030 + 3L, E_tm3 = E_t, infl_tm4 = infl_tm1,
+                            tenure_tm3 = tenure),
     by = c("a0010", "a0030" = "a0030_join")
   ) %>%
   left_join(
@@ -176,14 +127,6 @@ df_fd <- ah_lookup %>%
   ) %>%
   left_join(
     ah_lookup %>% transmute(a0010, a0030_join = a0030 + 9L, E_tm9 = E_t),
-    by = c("a0010", "a0030" = "a0030_join")
-  ) %>%
-  left_join(
-    sigma_pi_sq_wave %>% transmute(a0010, a0030_join = a0030 + 3L,
-                                   sigma_pi_sq_tm3 = sigma_pi_sq_qoq,
-                                   mu_pi_tm3       = mu_pi_qoq,
-                                   mu_pi_ann_tm3   = mu_pi_ann,
-                                   sd_pi_ann_tm3   = sd_pi_ann),
     by = c("a0010", "a0030" = "a0030_join")
   ) %>%
   mutate(
@@ -224,30 +167,99 @@ ah_ids <- unique(df_ah$a0010)
 
 cat("AH estimation sample:", nrow(df_ah), "obs,", n_distinct(df_ah$a0010), "individuals\n")
 
-# Raw survey responses for AH-sample individuals, not restricted to FD observations.
-# Only pull what is needed from df_comb; group vars come from ind_demog (modal assignment).
-df_desc <- df_comb %>%
-  select(a0010, a0030, exp_infl_1y_pf) %>%
-  filter(a0010 %in% ah_ids,
-         !is.na(exp_infl_1y_pf),
-         exp_infl_1y_pf >= lob, exp_infl_1y_pf <= upb) %>%
-  left_join(sigma_pi_sq_wave %>% select(a0010, a0030, mu_pi_ann, sd_pi_ann),
-            by = c("a0010", "a0030")) %>%
-  filter(!is.na(mu_pi_ann)) %>%
-  left_join(ind_demog %>% select(a0010, gender_var, age_var, quint_var, educ_var),
-            by = "a0010")
+#### Predictive variance sigma_pi^2 ####
+# Raw observations (i,t) entering the AH-IV estimation: for every retained AH observation (i,t)
+# the waves t, t-3, t-6, t-9 (E_t, E_tm3, E_tm6, E_tm9). Everything below (pooled cell moments,
+# individual variances) uses only these observations.
+ah_raw_obs <- bind_rows(lapply(c(0L, 3L, 6L, 9L), function(k)
+  df_ah %>% transmute(a0010, a0030 = a0030 - k))) %>%
+  distinct()
 
-sigma_pi_sq_ind <- sigma_pi_sq_wave %>%
-  filter(a0010 %in% ah_ids, !is.na(sigma_pi_sq_qoq)) %>%
+# Point forecasts (annual %, within bounds) of these observations, pooled across respondents
+pf_ah <- df_comb %>%
+  select(a0010, a0030, x = exp_infl_1y_pf) %>%
+  inner_join(ah_raw_obs, by = c("a0010", "a0030")) %>%
+  filter(!is.na(x), x >= lob, x <= upb)
+
+bins_ah <- core %>%
+  select(a0010, a0030, all_of(c(bin_spec$b8$cols, bin_spec$b10$cols))) %>%
+  inner_join(ah_raw_obs, by = c("a0010", "a0030"))
+
+# Within-bracket moments per regime x wave x bracket (qoq scale for the model, annual for descriptives)
+cells_qoq <- bin_cell_moments(pf_ah, "qoq", n_min_bin)
+cells_ann <- bin_cell_moments(pf_ah, "ann", n_min_bin)
+
+# Wave-level mean and predictive variance of every raw observation with a valid bin answer
+sigma_raw <- bin_variance_mixture(bins_ah, cells_qoq) %>%
+  rename(mu_pi_qoq = mu, sigma_pi_sq_qoq = v) %>%
+  left_join(bin_variance_mixture(bins_ah, cells_ann) %>%
+              transmute(a0010, a0030, mu_pi_ann = mu, sd_pi_ann = sqrt(v)),
+            by = c("a0010", "a0030")) %>%
+  filter(!is.na(sigma_pi_sq_qoq))
+
+# Plain midpoint variance on the same observations (comparison only, not used in any output)
+sigma_mid_raw <- bin_variance_mixture(bins_ah, bin_cells_midpoint(cells_qoq, "qoq")) %>%
+  filter(!is.na(v)) %>%
+  rename(sigma_mid_qoq = v)
+
+# Individual statistic: median over the individual's waves
+sigma_pi_sq_ind <- sigma_raw %>%
   group_by(a0010) %>%
   summarise(sigma_pi_sq_i = median(sigma_pi_sq_qoq), n_bin_obs = n(), .groups = "drop")
 
-rm(sigma_pi_sq_wave)
+sigma_mid_ind <- sigma_mid_raw %>%
+  group_by(a0010) %>%
+  summarise(sigma_mid_i = median(sigma_mid_qoq), .groups = "drop")
 
-cat("sigma_pi_sq_ind: median bin variance for", nrow(sigma_pi_sq_ind), "of",
-    length(ah_ids), "AH individuals (all valid bin waves)\n")
-cat("Bin variance (sigma_pi_sq_tm3): available for",
-    sum(!is.na(df_ah$sigma_pi_sq_tm3)), "of", nrow(df_ah), "AH observations\n")
+# Same statistic restricted to raw waves in [lo, hi] (time-window robustness)
+sigma_ind_window <- function(ids, lo = -Inf, hi = Inf) {
+  sigma_raw %>%
+    filter(a0010 %in% ids, a0030 >= lo, a0030 <= hi) %>%
+    group_by(a0010) %>%
+    summarise(sigma_i = median(sigma_pi_sq_qoq), .groups = "drop")
+}
+
+# Raw responses behind the descriptive statistics: AH-sample observations with a valid bin answer.
+# Group vars come from ind_demog (modal assignment).
+df_desc <- df_comb %>%
+  select(a0010, a0030, exp_infl_1y_pf) %>%
+  inner_join(sigma_raw %>% select(a0010, a0030, mu_pi_ann, sd_pi_ann),
+             by = c("a0010", "a0030")) %>%
+  filter(!is.na(exp_infl_1y_pf),
+         exp_infl_1y_pf >= lob, exp_infl_1y_pf <= upb) %>%
+  left_join(ind_demog %>% select(a0010, gender_var, age_var, quint_var, educ_var),
+            by = "a0010")
+
+cat("\n=== sigma_pi^2 (pooled within-bracket moments, n_min =", n_min_bin, ") ===\n")
+cat("AH raw observations:", nrow(ah_raw_obs), "| with valid bin answer:", nrow(sigma_raw),
+    "| individuals:", nrow(sigma_pi_sq_ind), "of", length(ah_ids), "\n")
+for (nm in names(cells_qoq)) {
+  cat("Share of waves in which bracket falls back to midpoint (", nm, ", bracket 1..",
+      ncol(cells_qoq[[nm]]$fb), "):\n", sep = "")
+  print(round(colMeans(cells_qoq[[nm]]$fb), 2))
+}
+cat(sprintf("Share of waves with V == 0: new %.4f | midpoint %.4f\n",
+            mean(sigma_raw$sigma_pi_sq_qoq == 0), mean(sigma_mid_raw$sigma_mid_qoq == 0)))
+cat(sprintf("Mean V (qoq): new %.5f | midpoint %.5f\n",
+            mean(sigma_raw$sigma_pi_sq_qoq), mean(sigma_mid_raw$sigma_mid_qoq)))
+cat("Group means of individual medians, new vs. midpoint:\n")
+for (sv in c("gender_var", "age_var", "quint_var", "educ_var")) {
+  print(as.data.frame(
+    ind_demog %>% select(a0010, g = all_of(sv)) %>%
+      inner_join(sigma_pi_sq_ind, by = "a0010") %>%
+      inner_join(sigma_mid_ind, by = "a0010") %>%
+      group_by(g) %>%
+      summarise(new = mean(sigma_pi_sq_i), mid = mean(sigma_mid_i), n = n(), .groups = "drop")),
+    digits = 4)
+}
+cat("Regime break (mean V by wave):\n")
+print(as.data.frame(
+  sigma_raw %>% filter(a0030 %in% 27:34) %>% group_by(a0030) %>%
+    summarise(new = mean(sigma_pi_sq_qoq), .groups = "drop") %>%
+    left_join(sigma_mid_raw %>% filter(a0030 %in% 27:34) %>% group_by(a0030) %>%
+                summarise(mid = mean(sigma_mid_qoq), .groups = "drop"), by = "a0030")),
+  digits = 4)
+cat("\n")
 
 
 #### Diagnostic plots ####
@@ -613,9 +625,10 @@ make_revealed_attention_tex_table(
 
 make_revealed_attention_tex_table(
   results,
-  instrument = "iv6",
-  caption    = paste0("Estimation Results -- Measurement-Error-Biased Instrument (", full_sample_label, ")"),
-  file       = file.path(base_output_path, "revealed_attention_iv6.tex")
+  instrument      = "iv6",
+  caption         = paste0("Measurement-Error-Biased Estimation Results (", full_sample_label, ")"),
+  file            = file.path(base_output_path, "revealed_attention_iv6.tex"),
+  sigma_unchanged = TRUE
 )
 
 cat("Tables written to output/\n")
@@ -692,8 +705,7 @@ rm(df_pop, pop_iv9_c, df_sigma_c, sigma_c, se_sigma_c, lam_c, cc)
 
 make_country_robustness_tex_table(
   results_country,
-  caption = paste0("Estimation Results by Country -- Population-Level, No Demographic Split (",
-                   full_sample_label, ")"),
+  caption = paste0("Estimation Results by Country (", full_sample_label, ")"),
   file = file.path(base_output_path, "revealed_attention_iv9_country.tex")
 )
 
@@ -701,12 +713,19 @@ cat("Country-robustness table written to output/\n")
 
 
 #### Tenure robustness (iv9 only) ####
-# Adds d_log_tenure = log(tau_t) - log(tau_{t-1}) to the AH-IV FD equation
+# Adds d_log_tenure = log(tau_t) - log(tau_{t-3}) to the AH-IV FD equation
 # (Gautier et al. 2025 tenure-decay functional form) and re-estimates the
 # iv9 (ME-free) spec to check that per-group gamma is not an artifact of
-# differential survey-tenure composition across groups. sigma_pi_sq is
-# unaffected by the tenure control (bin-based), so it is recomputed
-# identically to the main loop.
+# differential survey-tenure composition across groups. tau_{t-3} (not
+# tau_t - 1) matches the Delta_3 spacing of every other regressor in the
+# equation: f(tau) = alpha*log(tau) enters the E_t level equation, so
+# Delta_3 f = alpha*[log(tau_t) - log(tau_{t-3})]. tau_{t-3} is looked up
+# via the same exact-wave join used for E_tm3, so it genuinely varies both
+# across individuals (a quarterly-frequency respondent's t-3 observation is
+# only 1 completed survey back, vs. 3 for a monthly respondent) and within
+# an individual over time if their response frequency changes.
+# sigma_pi_sq is unaffected by the tenure control (bin-based), so it is
+# recomputed identically to the main loop.
 
 results_tenure <- data.frame(
   label          = character(), split         = character(), is_first      = logical(),
@@ -724,7 +743,7 @@ results_tenure <- data.frame(
 
 # Population-level tenure-robust estimate
 {
-  df_pop_t <- df %>% mutate(d_log_tenure = log(tenure) - log(tenure - 1L))
+  df_pop_t <- df %>% mutate(d_log_tenure = log(tenure) - log(tenure_tm3))
   m_pop_t  <- feols(
     d_E_t ~ 0 + d_infl_tm1 + d_log_tenure | d_E_tm3 ~ 0 + E_tm9,
     data = df_pop_t, cluster = ~a0010, warn = FALSE, notes = FALSE
@@ -858,10 +877,11 @@ for (split in splits) {
 
 make_revealed_attention_tex_table(
   results_tenure,
-  instrument = "iv9",
-  caption    = paste0("Estimation Results -- Robust to Survey-Tenure Effects (", full_sample_label, ")"),
-  label      = "revealed_attention_iv9_tenure",
-  file       = file.path(base_output_path, "revealed_attention_iv9_tenure.tex")
+  instrument      = "iv9",
+  caption         = paste0("Estimation Results -- Robust to Survey-Tenure Effects (", full_sample_label, ")"),
+  label           = "revealed_attention_iv9_tenure",
+  file            = file.path(base_output_path, "revealed_attention_iv9_tenure.tex"),
+  sigma_unchanged = TRUE
 )
 
 cat("Tenure-robustness table written to output/\n")
@@ -975,6 +995,12 @@ for (split in splits) {
     ))
   }
 }
+
+# Scaling factor of the rounding-based sigma^2 stand-in relative to the
+# bin-based sigma_pi^2 (from the main `results` table), for the same group.
+rounding_desc <- rounding_desc %>%
+  left_join(results %>% select(label, split, sigma_pi_sq), by = c("label", "split")) %>%
+  mutate(sigma_round_ratio = sigma_round_sq / sigma_pi_sq)
 
 make_rounding_prop_tex_table(
   rounding_desc,
@@ -1157,9 +1183,7 @@ for (nm in names(tw_windows)) {
   df_w <- df_tw_base %>% filter(a0030 >= lo, a0030 <= hi)
   if (nrow(df_w) < 30) { cat(sprintf("%-22s  too few obs (%d)\n", nm, nrow(df_w))); next }
   sp      <- run_pop_tw(df_w, "E_tm9")
-  sig_w   <- df_w %>% filter(!is.na(sigma_pi_sq_tm3)) %>%
-    group_by(a0010) %>% summarise(s = median(sigma_pi_sq_tm3), .groups = "drop") %>%
-    pull(s) %>% mean()
+  sig_w   <- mean(sigma_ind_window(unique(df_w$a0010), lo, hi)$sigma_i)
   lam_w   <- 2 * sp$c1 * (sp$c1 + sp$c2) * sig_w
   cat(sprintf("%-22s  %7.3f  %7.3f  %7.3f  %7.3f  %10.4f  %8.4f  %7.1f  %6d\n",
               nm, sp$c1, sp$c2, sp$gamma, sp$rho, sig_w, lam_w, sp$f_stat, nrow(df_w)))
@@ -1205,10 +1229,7 @@ run_tw_full <- function(df_all, wave_lo, wave_hi, splits, all_var_labels, cov_la
     if (is.null(val) || !length(val)) NA_real_ else as.numeric(val)
   }, error = function(e) NA_real_)
 
-  df_sigma_p <- df_tw %>%
-    filter(!is.na(sigma_pi_sq_tm3)) %>%
-    group_by(a0010) %>%
-    summarise(sigma_i = median(sigma_pi_sq_tm3), .groups = "drop")
+  df_sigma_p <- sigma_ind_window(unique(df_tw$a0010), wave_lo, wave_hi)
   sigma_p    <- mean(df_sigma_p$sigma_i)
   se_sigma_p <- sd(df_sigma_p$sigma_i) / sqrt(nrow(df_sigma_p))
 
@@ -1256,9 +1277,8 @@ run_tw_full <- function(df_all, wave_lo, wave_hi, splits, all_var_labels, cov_la
 
     # Group-level sigma_pi_sq (unweighted)
     df_sigma <- df_for_split %>%
-      filter(!is.na(sigma_pi_sq_tm3)) %>%
-      group_by(a0010, !!sym(split_var)) %>%
-      summarise(sigma_i = median(sigma_pi_sq_tm3), .groups = "drop")
+      distinct(a0010, !!sym(split_var)) %>%
+      inner_join(sigma_ind_window(unique(df_for_split$a0010), wave_lo, wave_hi), by = "a0010")
 
     sigma_g    <- setNames(numeric(N_grp), split_labels)
     se_sigma_g <- setNames(numeric(N_grp), split_labels)
@@ -1358,6 +1378,7 @@ make_revealed_attention_tex_table(
   results_w1,
   instrument   = "iv9",
   sample_label = w1_label,
+  caption      = paste0("Estimation Results Sample Window: ", w1_label),
   label        = "revealed_attention_iv9_w1",
   file         = file.path(base_output_path, "revealed_attention_iv9_w1.tex"),
   corner_label = "\\textbf{Sample Split}"
@@ -1367,6 +1388,7 @@ make_revealed_attention_tex_table(
   results_w2,
   instrument   = "iv9",
   sample_label = w2_label,
+  caption      = paste0("Estimation Results Sample Window: ", w2_label),
   label        = "revealed_attention_iv9_w2",
   file         = file.path(base_output_path, "revealed_attention_iv9_w2.tex"),
   corner_label = "\\textbf{Sample Split}"
@@ -1382,3 +1404,21 @@ plot_gamma_differences_multi(
   height      = 7.2
 )
 cat("Time-window gamma differences plot written to output/\n")
+
+plot_gamma_differences_multi(
+  results_list = setNames(list(results_w1, results_w2), c(w1_label_plot, w2_label_plot)),
+  output_path = base_output_path,
+  filename    = "gamma_differences_windows_shares.png",
+  bar_hw      = 0.20,
+  height      = 7.2,
+  mode        = "shares"
+)
+cat("Time-window gamma differences shares plot written to output/\n")
+
+plot_gamma_differences_multi_combined(
+  results_list = setNames(list(results_w1, results_w2), c(w1_label_plot, w2_label_plot)),
+  output_path = base_output_path,
+  filename    = "gamma_differences_windows_combined.png",
+  bar_hw      = 0.20
+)
+cat("Time-window gamma differences combined plot written to output/\n")

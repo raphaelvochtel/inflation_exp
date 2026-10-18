@@ -85,7 +85,7 @@ For time-varying characteristics (age, income quintile), each respondent is assi
 - `wb_wgt` — within-bin ceteris paribus weight; NA for individuals in bins with insufficient overlap
 
 **Sigma_pi^2 variables** (in `sigma_pi_sq_ind`):
-- `sigma_pi_sq_i` — individual-level prior variance estimate: bin-variance from C1150 or C1152 (annual yoy, divided by 4 for qoq), averaged over the individual's AH sample waves
+- `sigma_pi_sq_i` — individual-level prior variance estimate: median over the individual's raw observations (i,t) in the AH-IV sample (waves t, t-3, t-6, t-9 of every retained AH obs) of the wave-level predictive variance `sigma_pi_sq_qoq` in `sigma_raw`. Wave-level variance = law-of-total-variance mixture of the bin probabilities (C1150 for waves ≤30, C1152 from wave 31, both used as is, no collapsing) with bracket locations/spreads replaced by pooled per-wave point-forecast moments (mean/variance; median/(IQR/1.349)² for the open brackets; cells with n < `n_min_bin` = 50 fall back to the midpoint with w²/12). All on the qoq scale (`bring_to_qoq` applied to the forecasts first). Helpers `bin_spec`, `assign_bracket`, `bin_cell_moments`, `bin_variance_mixture` in `hf_Conduct_Analysis.R`; see `latex/notes_for_later/predictive_uncertainty_pipeline.md`.
 
 ---
 
@@ -109,7 +109,7 @@ From the rational-inattention LQG optimum:
 
 $$\tilde\lambda^g = (1-\gamma^g)\cdot 2(\rho_\pi^g)^2\cdot\sigma_\pi^{2,g} = 2\hat{c}_1^g(\hat{c}_1^g+\hat{c}_2^g)\cdot\hat\sigma_\pi^{2,g}$$
 
-$\sigma_\pi^{2,g}$ is identified from CP-weighted group means of individual bin variances (C1150/C1152). This separates two channels why groups differ in γ: groups with higher σ²_π face more volatile inflation (attention is more valuable, so lower λ̃ is needed to rationalize the same γ), while groups with higher λ̃ have genuinely higher information costs.
+$\sigma_\pi^{2,g}$ is identified from unweighted group means of individual median predictive variances derived from the bin questions (C1150/C1152; see Sigma_pi^2 variables above; CP weights are no longer used). This separates two channels why groups differ in γ: groups with higher σ²_π face more volatile inflation (attention is more valuable, so lower λ̃ is needed to rationalize the same γ), while groups with higher λ̃ have genuinely higher information costs.
 
 **Specifications estimated:**
 
@@ -160,7 +160,7 @@ code/
 **Key intermediate objects:**
 - `df_fd` — all valid AH first-difference observations; built from `ah_lookup` via exact-wave joins
 - `df_ah` — estimation sample: `df_fd` plus demographics, capped at 18 AH obs per individual
-- `sigma_pi_sq_ind` — one row per individual: `sigma_pi_sq_i` (average bin variance over AH waves, qoq scale), `n_bin_obs`
+- `sigma_pi_sq_ind` — one row per individual: `sigma_pi_sq_i` (median predictive variance over the individual's AH-sample raw waves, qoq scale), `n_bin_obs`; `sigma_raw` — one row per raw observation with `sigma_pi_sq_qoq`, `mu_pi_ann`, `sd_pi_ann`; `sigma_ind_window(ids, lo, hi)` — same individual median restricted to a wave window
 - `results` — accumulated results dataframe; one row per group; columns for both iv6 and iv9 quantities
 
 **Ignore — not part of the active analysis:**

@@ -14,7 +14,8 @@ packages <- c(
   "seasonal",   # seas() — X-13ARIMA-SEATS for CPI seasonal adjustment
   "kableExtra", # LaTeX table construction
   "numDeriv",   # jacobian() — delta method in Wald tests
-  "showtext"    # LM Roman font for plots
+  "showtext",   # LM Roman font for plots
+  "patchwork"   # combining ggplot panels side by side
 )
 
 for (pkg in packages) {
@@ -51,5 +52,6 @@ base_output_path <- paste0(my_dir, "/output")
 lob <- -40   # annual lower bound for exp_infl_1y_pf
 upb <-  60   # annual upper bound for exp_infl_1y_pf
 swt <-  20   # swing threshold: max |Δ₃E| within individual
+n_min_bin <- 50   # min. point forecasts per bracket-wave cell; below: midpoint + w^2/12 fallback
 
 set.seed(42)

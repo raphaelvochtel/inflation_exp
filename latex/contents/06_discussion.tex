@@ -1,37 +1,48 @@
 \section{Discussion}\label{sec:discussion}
 
-\subsection{Limitations}
-
 \subsection{Robustness}
+survey tenure, country, sample split, rounding based uncertainty
 
-% \textbf{Survey-tenure effects.}\quad \textcite{gautier_measuring_2025} find, for the CES, tenure effects in inflation expectations: respondents tend to state lower inflation expectations, relative to their own first answer, the longer they have been in the survey. Because these tenure effects are non-linear I model them as $f(\tau) = \alpha \log(\tau)$, so that the first-difference equation \ref{eq:FD_structural} gains the additional regressor $d\_log\_tenure = \log(\tau_{i,t}) - \log(\tau_{i,t-1})$, where $\tau_{i,t}$ is respondent $i$'s raw survey tenure (number of waves observed) at time $t$. Results, presented in Table \ref{tab:revealed_attention_iv9_tenure}, show $\hat\gamma^g$ shifting by only a few thousandths for every group relative to the main iv9 table, with the ranking and statistical-significance pattern across groups unchanged -- the tenure control leaves the attention estimates, and hence the decomposition, unaffected.
+\textbf{Sample Split.}\quad The overall sample period of six years is fairly short but the two halves differ distinctively: the first half 2021-2023 was dominated by very high inflation rates whereas the second half, 2024-2026, exhibited lower inflation. To account for this change, I reestimate $\rho,\gamma, \sigma_\pi^2$ and $\tilde\lambda$ separately for the two periods and report results in Appendix \ref{sec:robustness_sample_split}. Note that due to the lag instrument used in the measurement error robust estimation, that the observations entering each sample window share some overlap.
 
-% \textbf{Rounding-based uncertainty proxy.}\quad As a robustness check on the bin-based $\hat\sigma_\pi^2$, I construct an alternative, model-free stand-in following the rounding logic of \textcite{binder_measuring_2017}: because there are for each respondent a sufficiently large number of observations, one can compute individual shares of responses rounded to multiples of 0.5\%, 1\%, 2\%, 2.5\%, 5\%, 10\% and 20\% (zero-answers excluded, as they result automatically from respondents' answers to the previous general inflation/deflation question). If a respondent were to always round to the nearest multiple of $k$, the implied variance of a uniform distribution over $[-k/2, k/2]$ is $k^2/12$. Aggregating each individual's corrected rounding propensities $\tilde p_{k,i}$ (which remove double-counting across grid levels, e.g.\ a value divisible by 10 is trivially also divisible by 5, 2, 1 and 0.5) gives $\hat\sigma^2_{\text{round},i} = \sum_k \tilde p_{k,i}\cdot k^2/12$, averaged -- unweighted, unlike the CP-weighted machinery this computation was originally built for -- to the group level. Raw and corrected propensities together with $\hat\sigma^2_{\text{round}}$ are reported in Table \ref{tab:rounding_propensities}; the resulting stand-in attention decomposition, with $\hat\sigma_\pi^2$ replaced by $\hat\sigma^2_{\text{round}}$ and $\hat{\tilde\lambda}$ recomputed accordingly, is in Table \ref{tab:revealed_attention_iv9_rounding}.
-%
-% This machinery is a direct port of code originally built (\texttt{code/old\_code/before\_me\_revolution/EA\_analysis.R}, lines 22--76) to estimate a measurement-error variance $\sigma_{\xi,g}^2$ for AH-IV bias correction, not as a proxy for $\sigma_\pi^2$ -- reusing it here as $\hat\sigma^2_{\text{round}}$ is a reinterpretation, not a straight port. One important caveat: rounding propensity is also known to correlate with numeracy/financial literacy, which in this paper's framework is exactly the kind of channel that could instead be driving $\tilde\lambda_g$ (information costs) rather than $\sigma_\pi^2$ (uncertainty). A rounding-based group difference is therefore not unambiguous evidence about uncertainty specifically -- agreement or disagreement in group rankings between $\hat\sigma^2_{\text{round}}$ and the bin-based $\hat\sigma_\pi^2$ should be read with this caveat in mind, not treated as a clean verdict either way.
+The smaller sample sizes lead to a somewhat weaker instrument and higher esitmation uncertainty. For the overall population, attention was surprisingly a bit lower in the first high-inflation half than in the second (0.055 vs. 0.073). The more important finding for this paper's question is that signs and relative shares of determinants for cross-group attention differences are stable over time (see Figure \ref{fig:decomp_attention_differences_across_time}). Only for the comparison between higher and higher secondary education determinants flip into their opposite.
 
-% --- Historical text describing the computation (pre-decomposition draft; kept here for reference when rewriting the paragraphs above) ---
-% From equation (\ref{eq:ME_bias}) a bias corrected estimator $\hat c^*$ can be derived if (i) $\hat c_1^{AH}\approx \plim(\hat c_1^{AH})$ and (ii) if one can identify $\sigma_{\xi,g}^2$ by other means. Since $m_g$ is a covariance of observable regressors, it can be estimated without further assumptions. The bias corrected estimator for $c_1$ is then
-% \begin{equation*}
-%     \hat c_1^* = \hat c_1^{AH} \frac{\hat m_g}{\hat m_g + \hat \sigma_{\xi,g}^2}.
-% \end{equation*}
-% Given that the estimation sample has more than 600,000 observations, assumption (i) is easily fulfilled. Identifying group-specific measurement error variances, $\sigma_{\xi,g}^2$, is the more challenging task. To quantify rounding behavior, I follow the approach of \textcite{binder_measuring_2017}. Because there is for each respondent a sufficiently large number of observations, one can compute individual shares of responses that he or she rounded to multiples of 0.5\%, 1\%, 2\%, 2.5\%, 5\%, 10\% and 20\%. If a respondent were to always round to the nearest multiple of $k$, his measurement error would be uniformly distributed on the interval $[-k/2, k/2]$ with variance $\sigma_{\xi,i}^2=k^2/12$. One can then estimate that individual's measurement error variance by
-% \begin{equation*}
-%     \hat\sigma_{\xi,i}^2 = \sum_{k} \tilde p_{k,i} \cdot \frac{k^2}{12},
-% \end{equation*}
-% where $\tilde p_{k,i}$ denotes the corrected propensity to round to the nearest multiple of $k$ which accounts for doubles. Using the within-bin-weights, the individual variances are then aggregated to his or her group's average variance. (Adapted from \texttt{latex/contents/99\_old\_contents.tex}, lines 189--193.)
-%
-% \paragraph{Corrected Rounding Propensities (verbatim from commit 56b4e3f).} The intuition for the computation is that one subtracts the rounding-share that is already accounted for by another, bigger $k$. Also, if one subtracts a set twice one has to add one back. Formally:
-% \begin{align*}
-% \tilde p_{20}   &= p_{20} &\quad &\text{for } (-40, -20, 20, 40, 60) \\
-% \tilde p_{10}   &= p_{10} - p_{20} &\quad &\text{for } (-30, -10, 10, 30, 50) \\
-% \tilde p_{5}    &= p_{5} - p_{10} &\quad &\text{for } (\dots, 5, 15, 25, 35, \dots) \\
-% \tilde p_{2.5}  &= p_{2.5} - p_{5} &\quad &\text{for } (\dots, 2.5, 7.5, 12.5, \dots) \\
-% \tilde p_{2}    &= p_{2} - p_{10} &\quad &\text{for } (\dots, 2, 4, 6, 8, 12, \dots) \\
-% \tilde p_{1}    &= p_{1} - p_{2} - p_{5} + p_{10} &\quad &\text{for } (\dots, 1, 3, 7, 9, 11, \dots) \\
-% \tilde p_{0.5}  &= p_{0.5} - p_{1} - p_{2.5} + p_{5} &\quad &\text{for } (\dots, 0.5, 1.5, 3.5, 4.5, \dots)
-% \end{align*}
-% An implicit assumption is that a respondent who rounded to e.g.\ multiples of 20\% did so consciously and not just that they actually wanted to round to the nearest multiple of 5\% which then coincided with a multiple of 20\%. While this can in principle lead to overestimation of the rounding-induced measurement error, the problem is limited as there are at least 15 observations per respondent, implying that the probability of many answers falling on multiples of a larger denominator by chance is low.
+
+\textbf{Rounding Based Prior Uncertainty.} \quad So far I used uncertainty implied by probabilistic bin questions as proxies for steady state prior uncertainty in Kalman updating. \textcite{binder_mismeasuring_2026} argue specifically for the ECB's Consumer Expecation Survey that degenerate responses in these kind of questions overstate certainty. A more agnostic approach is to use rounding propensities and to assume that the rounding variance scales homogenously with the true prior uncertainty $\sigma_\pi^2$ across groups such that the common scaling factor cancels out in the respective pair-wise comparisons.\footnote{This critical assumption could for example be violated if the scaling factor differs between highly and poorly educated or high and low income respondents, such that the same prior uncertainty leads to a different rounding variance.} Importantly, using a different variance measure does not affect attention $\gamma$ or persistence $\rho$ estimates, but only the relative role of $\sigma_\pi^2$ and $\tilde\lambda$ in explaining group-differences.
+
+The actual computation of $\sigma_\text{round}^2$ follows the logic of \textcite{binder_measuring_2017}: for each respondent one can compute individual shares $p_{k,i}$ of responses rounded to multiples of $k\in [0.5\%, 1\%, 2\%, 2.5\%, 5\%, 10\%, 20\%]$. These raw rounding propensities are then averaged within the respective group and a correction for double-counting is applied.\footnote{For example a stated expectation of 5\% is a multiple of 0.5\%, 1\%, 2.5\% and 5\%. To get corrected rounding propensities one substracts the rounding-share that is already accounted for by another, bigger $k$. If one substracts elements twice one has to add one back. Formally:
+\begin{align}
+\tilde p_{20}   &= p_{20}
+\nonumber\\
+\tilde p_{10}   &= p_{10} - p_{20}
+\nonumber\\
+\tilde p_{5}    &= p_{5} - p_{10}
+\nonumber\\
+\tilde p_{2.5}  &= p_{2.5} - p_{5}
+\nonumber\\
+\tilde p_{2}    &= p_{2} - p_{10}
+\nonumber\\
+\tilde p_{1}    &= p_{1} - p_{2} - p_{5} + p_{10}
+\nonumber\\
+\tilde p_{0.5}  &= p_{0.5} - p_{1} - p_{2.5} + p_{5}
+\nonumber
+\end{align}
+For example $\tilde p_5$ is the share of answers that were $-5, 5, 15, 25, \dots$. An implicit assumption is that a respondent which rounded to e.g. multiples of 20\% did so conciously and not just that he actually wanted to round to the nearest multiple of 5\% which then coincided with a multiple of 20\%.
+} Note that a respondent who is always rounding to the nearest multiple of $k$, exhibits a rounding error that is uniformly distributed on the interval $[-k/2, k/2]$ with variance $\sigma_\text{round}^2=k^2/12$. A group's rounding error variance is therefore given by
+\begin{equation}
+    \sigma_{\text{round},g}^2 = \sum_{k} \tilde p_{k,g} \cdot \frac{k^2}{12},
+\end{equation}
+where $\tilde p_{k,g}$ denotes the group's corrected propensity to round to the nearest multiple of $k$. Both raw and corrected rounding propensities as well as the resulting $\sigma_{\text{round},g}^2$ are reported in Table \ref{tab:rounding_propensities} in Appendix \ref{sec:robustness_rounding}.
+
+The rounding variance is higher among women and decreasing in income which aligns with the probability bin based variance. In both age and education the rounding variance is hump-shaped contrasting the monotonicly decreasing pattern found in probabilistic bin variances. On the determinants of attention differences we see some smaller shifts in the relative importance of uncertainty in priors and information costs: for the gender-split the rounding based results indicate no role for information cost differences and instead show only higher prior uncertainty opposing lower perceived persistence among women. Moreover, younger respondent's low inflation attention compared to those of medium age is here driven by both, higher information costs \emph{and} lower prior uncertainty (compared to information costs only in the baseline). The income split results are mostly unchanged but in the case of the education split one also sees for those with lower secondary education that lower information costs are the single determinant offsetting the other two opposing determinants. Overall, these results are harder to reconcile with ex-ante expectations according to which both younger and less educated respondents plausibly exhibit higher prior uncertainty than the respective comparison group.
+
+
+\textbf{Survey Tenure.}\quad \textcite{gautier_measuring_2025} find, for the CES, tenure effects in inflation expectations: independent of actual inflation rates, respondents tend to state lower inflation expectations, relative to their own first answer, the longer they have been in the survey. Because these tenure effects are non-linear I model them as $f(\tau_{i,t}) = \alpha \log(\tau_{i,t})$, where $\tau_{i,t}$ is respondent $i$'s raw survey tenure (number of waves observed) at time $t$. The first-difference equation \ref{eq:FD_structural} gains the additional regressor $\Delta_q\log(\tau_{i,t}) = \log(\tau_{i,t}) - \log(\tau_{i,t-3})$ which exhibits both cross-sectional and within variation.\footnote{The value of $\Delta_q\log(\tau_{i,t})$ depends on individual tenure at $t$ and the response frequency: if a respondent answers on a monthly frequency its value is $\log(\tau/ \tau-3)$; if he/ she responds on a quarterly frequency its value is $\log(\tau/ \tau-1)$.} Results, presented in Appendix \ref{sec:robustness_tenure}, are almost indistinguishable from the baseline estimates.
+
+
+\textbf{Attention Determinants across Countries.}\quad Lastly, I want to provide estimates for inflation attention and its determinants across Euro Area countries instead of demographic groups. Table \ref{tab:revealed_attention_iv9_country} in Appendix \ref{sec:robustness_country} shows results for Germany, Italy, France, Spain and the remaining countries pooled together. Spain has the highest inflation attention (0.108), followed by Italy (0.081), Germany (0.071) and France (0.038). Perceived inflation persistency, which drives optimal attention up, is with 0.975 in Germany, 0.941 in France and to a lesser extent 0.738 in Spain significantly higher than in Italy (0.409) and the rest of the EA (0.590). Prior uncertainty, on the other hand, is lowest in Germany (0.238) and France (0.249) and more elevated in Spain (0.470), Italy (0.518) and the rest of the EA (0.412). The implied information costs, to reconcile these estimates with the optimal attention formula, lay very close to one another for Germany, France and Spain (0.422, 0.424, 0.457) but are exceptionally low for Italy (0.159).
+
+\subsection{Limitations}
 
 \subsection{Policy Implications}
 

@@ -11,6 +11,103 @@ wald_test <- function(H_fun, beta, V) {
 }
 
 
+#### Predictive variance from probabilistic bins ####
+# Each bracket's mass is placed at the pooled (cross-sectional, per wave) mean/median of the point
+# forecasts that fall into that bracket; the variance is then the law-of-total-variance mixture
+#   V_i = sum_b p_b (mu_b - mubar)^2 + sum_b p_b s2_b.
+# See latex/notes_for_later/predictive_uncertainty_pipeline.md.
+
+# Bracket systems of the CES bin questions (annual %, wording in Appendix). Brackets are defined on
+# the magnitude |x|, closed at the lower magnitude edge; exact 0 belongs to [0,2).
+#   8 brackets (waves <= 30):  >=8 | [4,8) | [2,4) | [0,2) | (-2,0) | (-4,-2] | (-8,-4] | <=-8
+#   10 brackets (waves >= 31): >=12 | [8,12) | [4,8) | [2,4) | [0,2) | (-2,0) | (-4,-2] | (-8,-4] | (-12,-8] | <=-12
+# mid/width are annual-% fallback values; open brackets use the width of the adjacent bracket.
+bin_spec <- list(
+  b8  = list(wave_min = 0L,  wave_max = 30L,   cols = paste0("c1150_", 1:8),
+             mag = c(0, 2, 4, 8),
+             mid = c(10, 6, 3, 1, -1, -3, -6, -10),
+             width = c(4, 4, 2, 2, 2, 2, 4, 4)),
+  b10 = list(wave_min = 31L, wave_max = 1000L, cols = paste0("c1152_", 1:10),
+             mag = c(0, 2, 4, 8, 12),
+             mid = c(14, 10, 6, 3, 1, -1, -3, -6, -10, -14),
+             width = c(4, 4, 4, 2, 2, 2, 2, 4, 4, 4))
+)
+
+assign_bracket <- function(x, mag) {
+  nh <- length(mag)
+  m  <- findInterval(abs(x), mag)
+  ifelse(x >= 0, nh + 1L - m, nh + m)
+}
+
+# Per regime: matrices (rows = waves, cols = brackets) of the within-bracket location and spread
+# that replace midpoints. `pf` has columns a0030 and x (annual point forecast, in bounds).
+# Cells with fewer than n_min forecasts fall back to the (transformed) midpoint with a uniform
+# within-bracket variance w^2/12. Open brackets: median and (IQR/1.349)^2 instead of mean/variance.
+bin_cell_moments <- function(pf, scale = c("qoq", "ann"), n_min = 50) {
+  scale <- match.arg(scale)
+  tr    <- if (scale == "qoq") bring_to_qoq else identity
+  lapply(bin_spec, function(sp) {
+    nb <- length(sp$mid)
+    d  <- pf[pf$a0030 >= sp$wave_min & pf$a0030 <= sp$wave_max, ]
+    waves <- sort(unique(d$a0030))
+    d$br <- assign_bracket(d$x, sp$mag)
+    d$v  <- tr(d$x)
+    cells <- d %>%
+      group_by(a0030, br) %>%
+      summarise(n = n(), m = mean(v), md = median(v), s2 = var(v), iqr = IQR(v), .groups = "drop")
+    cells <- expand.grid(a0030 = waves, br = seq_len(nb)) %>%
+      left_join(cells, by = c("a0030", "br")) %>%
+      mutate(
+        n   = coalesce(n, 0L),
+        fb  = n < n_min,
+        opn = br %in% c(1L, nb),
+        loc = ifelse(opn, md, m),
+        spr = ifelse(opn, (iqr / 1.349)^2, s2),
+        mid = sp$mid[br],
+        w   = sp$width[br],
+        loc = ifelse(fb, tr(mid), loc),
+        spr = ifelse(fb, (tr(mid + w / 2) - tr(mid - w / 2))^2 / 12, spr)
+      )
+    mk <- function(col) matrix(cells[[col]], nrow = length(waves), ncol = nb)
+    list(waves = waves, loc = mk("loc"), spr = mk("spr"), fb = mk("fb"), n = mk("n"))
+  })
+}
+
+# Cell object that reproduces the plain midpoint method (no within term), for comparison.
+bin_cells_midpoint <- function(cells, scale = c("qoq", "ann")) {
+  scale <- match.arg(scale)
+  tr    <- if (scale == "qoq") bring_to_qoq else identity
+  setNames(lapply(names(bin_spec), function(nm) {
+    ce <- cells[[nm]]
+    nw <- length(ce$waves)
+    list(waves = ce$waves,
+         loc   = matrix(tr(bin_spec[[nm]]$mid), nrow = nw, ncol = length(bin_spec[[nm]]$mid), byrow = TRUE),
+         spr   = matrix(0, nrow = nw, ncol = length(bin_spec[[nm]]$mid)))
+  }), names(bin_spec))
+}
+
+# Wave-level mean and predictive variance for each row of `bins` (a0010, a0030, bin columns).
+# Waves with all-NA bins or less than 50 points of total mass are dropped.
+bin_variance_mixture <- function(bins, cells) {
+  bind_rows(lapply(names(bin_spec), function(nm) {
+    sp <- bin_spec[[nm]]; ce <- cells[[nm]]
+    d  <- bins[bins$a0030 >= sp$wave_min & bins$a0030 <= sp$wave_max, ]
+    if (!nrow(d)) return(NULL)
+    P   <- as.matrix(d[, sp$cols])
+    tot <- rowSums(P, na.rm = TRUE)
+    ok  <- rowSums(!is.na(P)) > 0 & tot >= 50
+    P[is.na(P)] <- 0
+    P   <- P / ifelse(ok, tot, NA_real_)
+    wi  <- match(d$a0030, ce$waves)
+    L   <- ce$loc[wi, , drop = FALSE]
+    S   <- ce$spr[wi, , drop = FALSE]
+    mu  <- rowSums(P * L)
+    data.frame(a0010 = d$a0010, a0030 = d$a0030, mu = mu,
+               v = rowSums(P * (L - mu)^2) + rowSums(P * S))
+  }))
+}
+
+
 #### Diagnostic plots ####
 
 plot_panel_depth <- function(core, df, output_path) {
@@ -277,35 +374,35 @@ plot_gamma_differences <- function(results, output_path,
 
 #### Multi-results gamma differences plot ####
 
-plot_gamma_differences_multi <- function(results_list, output_path,
-                                         filename = "gamma_differences_multi.png",
-                                         instrument = "iv9",
-                                         comparisons = NULL,
-                                         bar_hw = 0.25,
-                                         width = 8, height = 9) {
-  # results_list: named list of results dataframes (e.g. list("Full" = r1, "W1" = r2, "W2" = r3))
-  # Draws multiple bars per comparison, one per element of results_list.
+.gamma_diff_multi_comparisons_default <- function() {
+  list(
+    list(a = "male",            b = "female",          split = "gender"),
+    list(a = "18-34",           b = "35-49",           split = "age"),
+    list(a = "50-70",           b = "35-49",           split = "age"),
+    list(a = "71+",             b = "35-49",           split = "age"),
+    list(a = "Q1",              b = "Q3",              split = "quint"),
+    list(a = "Q2",              b = "Q3",              split = "quint"),
+    list(a = "Q4",              b = "Q3",              split = "quint"),
+    list(a = "Q5",              b = "Q3",              split = "quint"),
+    list(a = "lower sec.", b = "higher sec.", split = "educ"),
+    list(a = "higher",          b = "higher sec.", split = "educ")
+  )
+}
 
-  if (is.null(comparisons)) {
-    comparisons <- list(
-      list(a = "male",            b = "female",          split = "gender"),
-      list(a = "18-34",           b = "35-49",           split = "age"),
-      list(a = "50-70",           b = "35-49",           split = "age"),
-      list(a = "71+",             b = "35-49",           split = "age"),
-      list(a = "Q1",              b = "Q3",              split = "quint"),
-      list(a = "Q2",              b = "Q3",              split = "quint"),
-      list(a = "Q4",              b = "Q3",              split = "quint"),
-      list(a = "Q5",              b = "Q3",              split = "quint"),
-      list(a = "lower sec.", b = "higher sec.", split = "educ"),
-      list(a = "higher",          b = "higher sec.", split = "educ")
-    )
-  }
+.gamma_diff_multi_chan_order  <- c("lambda", "rho_pi", "sigma_pi_sq")
+.gamma_diff_multi_chan_colors <- c(sigma_pi_sq = "#006FB4", rho_pi = "#467A39", lambda = "#DA2131")
 
+# Builds the rect/point/label data frames behind one gamma-differences-multi panel.
+# mode = "levels": raw log-difference channel decomposition (net = sum of the three).
+# mode = "shares": each side of zero rescaled so the positive channels sum to +1 and the
+#   negative channels sum to -1, i.e. each channel's SHARE of the right-side
+#   (attention-increasing) and left-side (attention-decreasing) determinants, independent
+#   of the overall magnitude of the net difference. No net point in this mode, since the
+#   net of rescaled shares no longer corresponds to the actual log-difference.
+.gamma_diff_multi_data <- function(results_list, comparisons, instrument, bar_hw, mode) {
+  chan_order <- .gamma_diff_multi_chan_order
   rho_col    <- paste0("rho_", instrument)
   lambda_col <- paste0("lambda_", instrument)
-
-  chan_order  <- c("lambda", "rho_pi", "sigma_pi_sq")
-  chan_colors <- c(sigma_pi_sq = "#006FB4", rho_pi = "#467A39", lambda = "#DA2131")
 
   n_sets   <- length(results_list)
   set_names <- names(results_list)
@@ -352,6 +449,14 @@ plot_gamma_differences_multi <- function(results_list, output_path,
       y_bar <- y_cur - (s - 1) * bar_gap
 
       ch_vals <- setNames(c(lambda_ch, rho_ch, sigma_ch), chan_order)
+
+      if (mode == "shares") {
+        pos_sum <- sum(ch_vals[ch_vals > 0])
+        neg_sum <- sum(-ch_vals[ch_vals < 0])
+        if (pos_sum > 0) ch_vals[ch_vals > 0] <- ch_vals[ch_vals > 0] / pos_sum
+        if (neg_sum > 0) ch_vals[ch_vals < 0] <- ch_vals[ch_vals < 0] / neg_sum
+      }
+
       xmin <- numeric(3); xmax <- numeric(3)
       pos_cum <- 0; neg_cum <- 0
       for (j in seq_along(ch_vals)) {
@@ -372,48 +477,136 @@ plot_gamma_differences_multi <- function(results_list, output_path,
         channel = chan_order, xmin = xmin, xmax = xmax,
         ymin = y_bar - bar_hw, ymax = y_bar + bar_hw,
         stringsAsFactors = FALSE)
-      net_list[[length(net_list) + 1]] <- data.frame(x = net, y = y_bar)
+      if (mode == "levels")
+        net_list[[length(net_list) + 1]] <- data.frame(x = net, y = y_bar)
     }
   }
 
   rect_df <- do.call(rbind, rect_list)
-  net_df  <- do.call(rbind, net_list)
-  if (is.null(rect_df) || nrow(rect_df) == 0) return(invisible(NULL))
-
+  if (is.null(rect_df) || nrow(rect_df) == 0) return(NULL)
   rect_df$channel <- factor(rect_df$channel, levels = chan_order)
 
-  # Set labels, placed just to the right of each of the top group's bars
-  set_label_df <- data.frame(x = set_x_pos, y = set_y_pos, label = set_lab, stringsAsFactors = FALSE)
+  list(
+    rect_df       = rect_df,
+    net_df        = do.call(rbind, net_list),
+    set_label_df  = data.frame(x = set_x_pos, y = set_y_pos, label = set_lab, stringsAsFactors = FALSE),
+    comp_label_df = data.frame(y = y_positions, label = y_labels, stringsAsFactors = FALSE)
+  )
+}
 
-  # Comparison labels at the top bar position of each group
-  comp_label_df <- data.frame(y = y_positions, label = y_labels, stringsAsFactors = FALSE)
+# Builds one ggplot panel from the data list returned by .gamma_diff_multi_data().
+# show_y_axis: draw the comparison labels on the y-axis (left-most panel only, when
+#   combining several panels side by side).
+# show_set_labels: draw the per-set text labels (e.g. "W1"/"W2") past the bar ends;
+#   suppressed on secondary panels of a combined figure to avoid redundant clutter.
+.gamma_diff_multi_panel <- function(dat, mode, show_y_axis = TRUE, show_set_labels = TRUE) {
+  chan_order  <- .gamma_diff_multi_chan_order
+  chan_colors <- .gamma_diff_multi_chan_colors
+
+  x_scale <- if (mode == "shares") {
+    # Shares are pinned to [-1, 1] regardless of the comparison, unlike the raw
+    # log-difference scale below, so the usual multiplicative right-expansion leaves
+    # far too little room for the (potentially long) set labels drawn past x = 1;
+    # a fixed additive buffer is used instead, only when those labels are shown.
+    right_expand <- if (show_set_labels) expansion(mult = c(0, 0), add = c(0, 2.6))
+                     else expansion(mult = c(0, 0.08))
+    scale_x_continuous(labels = scales::percent_format(accuracy = 1),
+                        breaks = seq(-1, 1, 0.5),
+                        expand = expansion(mult = c(0.22, 0)) + right_expand)
+  } else {
+    scale_x_continuous(expand = expansion(mult = c(0.22, 0.08)))
+  }
 
   p <- ggplot() +
     geom_vline(xintercept = 0, linewidth = 0.45, color = "grey20") +
-    geom_rect(data = rect_df,
-              aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax, fill = channel)) +
-    geom_point(data = net_df, aes(x = x, y = y),
-               shape = 23, size = 3.0,
-               fill = "white", color = "black", stroke = 0.9) +
-    geom_text(data = set_label_df,
-              aes(x = x, y = y, label = label),
-              hjust = 0, nudge_x = 0.1, size = 4.2, fontface = "bold", color = "grey20") +
+    geom_rect(data = dat$rect_df,
+              aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax, fill = channel))
+
+  if (mode == "levels") {
+    p <- p + geom_point(data = dat$net_df, aes(x = x, y = y),
+                         shape = 23, size = 3.0,
+                         fill = "white", color = "black", stroke = 0.9)
+  }
+
+  if (show_set_labels) {
+    p <- p + geom_text(data = dat$set_label_df,
+                        aes(x = x, y = y, label = label),
+                        hjust = 0, nudge_x = 0.1, size = 4.2, fontface = "bold", color = "grey20")
+  }
+
+  p <- p +
     scale_fill_manual(values = chan_colors) +
-    scale_y_continuous(breaks = comp_label_df$y, labels = comp_label_df$label) +
-    scale_x_continuous(expand = expansion(mult = c(0.22, 0.08))) +
+    scale_y_continuous(breaks = dat$comp_label_df$y,
+                        labels = if (show_y_axis) dat$comp_label_df$label else NULL) +
+    x_scale +
     labs(x = NULL, y = NULL, fill = NULL) +
     theme_minimal(base_family = "LM Roman") +
     theme(
       legend.position    = "none",
       panel.grid.major.y = element_blank(),
       axis.text.x        = element_text(size = 11),
-      axis.text.y        = element_text(size = 12, face = "bold"),
+      axis.text.y        = if (show_y_axis) element_text(size = 12, face = "bold") else element_blank(),
+      axis.ticks.y       = if (show_y_axis) element_line() else element_blank(),
       plot.margin        = margin(5, 10, 5, 5)
     )
+
+  p
+}
+
+plot_gamma_differences_multi <- function(results_list, output_path,
+                                         filename = "gamma_differences_multi.png",
+                                         instrument = "iv9",
+                                         comparisons = NULL,
+                                         bar_hw = 0.25,
+                                         width = 8, height = 9,
+                                         mode = c("levels", "shares")) {
+  # results_list: named list of results dataframes (e.g. list("Full" = r1, "W1" = r2, "W2" = r3))
+  # Draws multiple bars per comparison, one per element of results_list.
+  # See .gamma_diff_multi_data() for what "levels" vs "shares" mode means.
+
+  mode <- match.arg(mode)
+  if (is.null(comparisons)) comparisons <- .gamma_diff_multi_comparisons_default()
+
+  dat <- .gamma_diff_multi_data(results_list, comparisons, instrument, bar_hw, mode)
+  if (is.null(dat)) return(invisible(NULL))
+
+  p <- .gamma_diff_multi_panel(dat, mode)
 
   ggsave(filename = file.path(output_path, filename),
          plot = p, device = "png", width = width, height = height, dpi = 300)
   invisible(p)
+}
+
+# Combines the "levels" and "shares" panels for the same results_list side by side
+# (labels + raw log-difference decomposition on the left, rescaled share-of-determinants
+# version on the right), sized for a landscape page.
+plot_gamma_differences_multi_combined <- function(results_list, output_path,
+                                                  filename = "gamma_differences_multi_combined.png",
+                                                  instrument = "iv9",
+                                                  comparisons = NULL,
+                                                  bar_hw = 0.25,
+                                                  width = 16, height = 7.2,
+                                                  panel_titles = c("Log-difference decomposition",
+                                                                    "Share of determinants")) {
+  if (is.null(comparisons)) comparisons <- .gamma_diff_multi_comparisons_default()
+
+  dat_levels <- .gamma_diff_multi_data(results_list, comparisons, instrument, bar_hw, mode = "levels")
+  dat_shares <- .gamma_diff_multi_data(results_list, comparisons, instrument, bar_hw, mode = "shares")
+  if (is.null(dat_levels) || is.null(dat_shares)) return(invisible(NULL))
+
+  p_levels <- .gamma_diff_multi_panel(dat_levels, mode = "levels",
+                                       show_y_axis = TRUE,  show_set_labels = TRUE) +
+    labs(title = panel_titles[1])
+  p_shares <- .gamma_diff_multi_panel(dat_shares, mode = "shares",
+                                       show_y_axis = FALSE, show_set_labels = FALSE) +
+    labs(title = panel_titles[2])
+
+  combined <- patchwork::wrap_plots(p_levels, p_shares, widths = c(1, 1)) &
+    theme(plot.title = element_text(size = 13, face = "bold", family = "LM Roman", hjust = 0.5))
+
+  ggsave(filename = file.path(output_path, filename),
+         plot = combined, device = "png", width = width, height = height, dpi = 300)
+  invisible(combined)
 }
 
 
@@ -571,22 +764,27 @@ conduct_rev_att <- function(split, split_labels, data) {
 
 conduct_rev_att_tenure <- function(split, split_labels, data) {
   # Robustness check: adds a within-individual survey-tenure control
-  # d_log_tenure = log(tau_t) - log(tau_{t-1}) to the AH-IV FD equation,
+  # d_log_tenure = log(tau_t) - log(tau_{t-3}) to the AH-IV FD equation,
   # following the non-linear tenure-decay functional form documented for the
   # CES by Gautier et al. (2025) (respondents state lower expectations the
-  # longer they have been in the survey). f(tau) = alpha*log(tau) implies
-  # Delta_3 f = alpha*[log(tau_t) - log(tau_{t-3})]; using raw tenure tau_{t-1}
-  # as the lagged value captures the step-size of each AH observation's
-  # advancement in the panel. No intercept: under the log spec no constant
-  # survives first-differencing. Single spec (E_tm9 instrument, ME-free) --
-  # this is a robustness check against the main iv9 table, not a second
-  # full decomposition table.
+  # longer they have been in the survey). f(tau) = alpha*log(tau) enters the
+  # E_t level equation, so Delta_3 f = alpha*[log(tau_t) - log(tau_{t-3})],
+  # matching the Delta_3 spacing of every other regressor (E_t - E_tm3,
+  # infl_tm1 - infl_tm4). tau_{t-3} is looked up via the same exact-wave
+  # join used for E_tm3 (see df_fd in EA_analysis.R), so it is not a
+  # deterministic function of tau_t alone: it varies across individuals by
+  # response frequency (a quarterly respondent's t-3 observation is only 1
+  # completed survey back, vs. 3 for a monthly respondent) and within an
+  # individual if their response frequency changes over time. No intercept:
+  # under the log spec no constant survives first-differencing. Single spec
+  # (E_tm9 instrument, ME-free) -- this is a robustness check against the
+  # main iv9 table, not a second full decomposition table.
 
   N         <- length(split_labels)
   splits    <- seq_along(split_labels)
   split_var <- paste0(split, "_var")
 
-  df_est <- data %>% mutate(d_log_tenure = log(tenure) - log(tenure - 1L))
+  df_est <- data %>% mutate(d_log_tenure = log(tenure) - log(tenure_tm3))
 
   n_obs <- setNames(
     sapply(splits, function(i) sum(df_est[[split_var]] == i, na.rm = TRUE)),

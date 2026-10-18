@@ -126,13 +126,14 @@ make_desc_stats_tex_table <- function(
 
 make_revealed_attention_tex_table <- function(
   results,
-  instrument   = "iv9",
-  sample_label = "2020--2026",
-  caption      = NULL,
-  label        = NULL,
-  file         = NULL,
-  digits_coef  = 3,
-  corner_label = ""
+  instrument      = "iv9",
+  sample_label    = "2020--2026",
+  caption         = NULL,
+  label           = NULL,
+  file            = NULL,
+  digits_coef     = 3,
+  corner_label    = "",
+  sigma_unchanged = FALSE
 ) {
   # Produces a table wrapped in \resizebox so it auto-scales to \linewidth.
   # Wrap the \input{} in \begin{landscape}...\end{landscape} in the main .tex.
@@ -274,7 +275,7 @@ make_revealed_attention_tex_table <- function(
     )
   )
   sigma_row <- make_row(
-    "$\\hat{\\sigma}_\\pi^2$",
+    if (sigma_unchanged) "$\\hat{\\sigma}_\\pi^2$ (unchanged)" else "$\\hat{\\sigma}_\\pi^2$",
     build_cells(
       fn_pop  = function(r) make_coef(r$sigma_pi_sq, r$se_sigma_pi_sq),
       fn_grp  = function(r) make_coef(r$sigma_pi_sq, r$se_sigma_pi_sq),
@@ -334,6 +335,12 @@ make_revealed_attention_tex_table <- function(
     " $\\hat{\\rho}_\\pi = \\hat{c}_1+\\hat{c}_2$ is perceived inflation persistence.",
     " $\\hat{\\sigma}_\\pi^2$ is the group-average uncertainty in the inflation prior",
     " estimated from respondents' probabilistic bin distributions.",
+    if (sigma_unchanged) paste0(
+      " The label ``(unchanged)'' indicates that $\\hat{\\sigma}_\\pi^2$ is bin-based and",
+      " estimated independently of the specification used in this table,",
+      " so it is identical to the corresponding entry in the main iv9 table",
+      " (Table \\ref{tab:revealed_attention_iv9})."
+    ) else "",
     " $\\hat{\\tilde{\\lambda}} = 2\\hat{c}_1(\\hat{c}_1+\\hat{c}_2)\\hat{\\sigma}_\\pi^2$",
     " is the implied structural information cost.",
     " \\textit{p-val}: Wald test of equality across groups within each split",
@@ -396,7 +403,7 @@ make_revealed_attention_tex_table <- function(
 
 make_country_robustness_tex_table <- function(
   results_country,
-  caption     = "Estimation Results by Country -- Population-Level, No Demographic Split (2020--2026)",
+  caption     = "Estimation Results by Country (2020--2026)",
   label       = "revealed_attention_iv9_country",
   file        = NULL,
   digits_coef = 3
@@ -465,7 +472,9 @@ make_country_robustness_tex_table <- function(
     "$\\hat{\\tilde{\\lambda}} = 2\\hat{c}_1(\\hat{c}_1+\\hat{c}_2)\\hat{\\sigma}_\\pi^2$ ",
     "is the implied structural information cost. ",
     "Standard errors in parentheses, clustered at individual level (delta method for derived quantities). ",
-    "No Wald equality tests are reported here (single estimate per country, not a group split)."
+    "No Wald equality tests are reported here (single estimate per country, not a group split). ",
+    "\\textit{Rest of EA} pools the remaining CES countries: BE and NL, surveyed since the survey's 2020 ",
+    "launch alongside DE, ES, FR and IT; and AT, EL, FI, IE and PT, added from January 2022."
   )
 
   lines <- c(
@@ -735,27 +744,30 @@ make_rounding_prop_tex_table <- function(
   file    = NULL
 ) {
   # data cols: label, split (population/gender/age/quint/educ),
-  #   raw_0_5..raw_20 (7), corr_0_5..corr_20 (7), sigma_round_sq, se_sigma_round_sq, n_ind
+  #   raw_0_5..raw_20 (7), corr_0_5..corr_20 (7), sigma_round_sq, se_sigma_round_sq,
+  #   sigma_round_ratio, n_ind
 
-  nc   <- 16L
+  nc   <- 17L
   fmt3 <- function(x) if (is.na(x)) "" else sprintf("%.3f", x)
 
   col_spec <- paste0(
     ">{\\raggedright\\arraybackslash}p{2.3cm}",
     paste(rep(">{\\centering\\arraybackslash}p{0.85cm}", 14), collapse = ""),
+    ">{\\centering\\arraybackslash}p{1.6cm}",
     ">{\\centering\\arraybackslash}p{1.6cm}"
   )
 
   hdr1 <- paste0(
     " & \\multicolumn{7}{c}{\\textbf{Raw Rounding Propensities}}",
     " & \\multicolumn{7}{c}{\\textbf{Corrected Rounding Propensities}}",
-    " & \\\\"
+    " & & \\\\"
   )
   cmidrules <- "\\cmidrule(lr){2-8}\\cmidrule(lr){9-15}"
   hdr2 <- paste0(
     " & 0.5 & 1 & 2 & 2.5 & 5 & 10 & 20",
     " & 0.5 & 1 & 2 & 2.5 & 5 & 10 & 20",
-    " & $\\hat{\\sigma}^2_{\\text{round}}$ \\\\"
+    " & $\\hat{\\sigma}^2_{\\text{round}}$",
+    " & $\\hat{\\sigma}^2_{\\text{round}}/\\hat{\\sigma}_\\pi^2$ \\\\"
   )
 
   make_data_row <- function(r, indent = FALSE) {
@@ -766,7 +778,7 @@ make_rounding_prop_tex_table <- function(
       fmt3(r$raw_5),    " & ", fmt3(r$raw_10), " & ", fmt3(r$raw_20), " & ",
       fmt3(r$corr_0_5), " & ", fmt3(r$corr_1), " & ", fmt3(r$corr_2), " & ", fmt3(r$corr_2_5), " & ",
       fmt3(r$corr_5),   " & ", fmt3(r$corr_10), " & ", fmt3(r$corr_20), " & ",
-      fmt3(r$sigma_round_sq), " \\\\"
+      fmt3(r$sigma_round_sq), " & ", fmt3(r$sigma_round_ratio), " \\\\"
     )
   }
 
@@ -800,6 +812,9 @@ make_rounding_prop_tex_table <- function(
     "$\\hat{\\sigma}^2_{\\text{round}} = \\sum_k \\tilde{p}_{k} \\cdot k^2/12$ is the group-average implied ",
     "variance of a uniform distribution over each respondent's typical rounding interval -- the ",
     "rounding-based stand-in for $\\hat{\\sigma}_\\pi^2$ used in Table \\ref{tab:revealed_attention_iv9_rounding}. ",
+    "$\\hat{\\sigma}^2_{\\text{round}}/\\hat{\\sigma}_\\pi^2$ is the ratio of the rounding-based stand-in to the ",
+    "bin-based $\\hat{\\sigma}_\\pi^2$ from Table \\ref{tab:revealed_attention_iv9} for the same group, i.e.\\ the ",
+    "implied scaling factor between the two variance proxies. ",
     "No within-bin or survey weighting is applied; all moments are simple (unweighted) group means over ",
     "AH-sample individuals."
   )
