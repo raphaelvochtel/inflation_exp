@@ -48,7 +48,8 @@ Estimating $\hat\gamma^g$ and $\hat\rho_\pi^g$ from the AH-IV regression (see Mo
 - **Files:** `input_data/ECB CES/`
   - `ecb.CES_data_{year}_monthly.en.csv` — monthly module, one file per year (2020–2026); loaded and row-bound in `EA_analysis.R`
   - `ecb.CES_data_background.en.csv` — background module; contains gender, education level, and financial literacy quiz answers
-  - `prc_hicp_minr_page_linear_2_0.csv` — Eurostat HICP (monthly, all EA countries); seasonally adjusted in R using the `seasonal` package (X-13ARIMA-SEATS) before use
+  - `prc_hicp_minr_page_linear_2_0.csv` — Eurostat HICP (monthly, the 11 CES countries); seasonally adjusted in R using the `seasonal` package (X-13ARIMA-SEATS) before use. DOI: https://doi.org/10.2908/PRC_HICP_MINR. **Customised dataset bookmark (for refreshing the vintage, user downloads manually):** https://ec.europa.eu/eurostat/databrowser/bookmark/b49f357e-dd11-4208-8e37-3533b38f236d?lang=en&createdAt=2026-10-23T08:41:13Z
+  - Vintage 2026-10-23: CES waves 4–81 (Apr 2020–Sep 2026), HICP through 2026-09. Previous HICP vintage kept as `prc_hicp_minr_page_linear_2_0_old.csv`.
 
 ### Key variable names (ECB CES codes)
 | Variable | Code | Description |
