@@ -1,0 +1,39 @@
+\begin{table}[h!]
+\centering
+\caption{\label{tab:rounding_propensities}Raw and Corrected Rounding Propensities by Group}
+\resizebox{\linewidth}{!}{%
+\fontsize{9}{11}\selectfont
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.3cm}>{\centering\arraybackslash}p{0.85cm}>{\centering\arraybackslash}p{0.85cm}>{\centering\arraybackslash}p{0.85cm}>{\centering\arraybackslash}p{0.85cm}>{\centering\arraybackslash}p{0.85cm}>{\centering\arraybackslash}p{0.85cm}>{\centering\arraybackslash}p{0.85cm}>{\centering\arraybackslash}p{0.85cm}>{\centering\arraybackslash}p{0.85cm}>{\centering\arraybackslash}p{0.85cm}>{\centering\arraybackslash}p{0.85cm}>{\centering\arraybackslash}p{0.85cm}>{\centering\arraybackslash}p{0.85cm}>{\centering\arraybackslash}p{0.85cm}>{\centering\arraybackslash}p{1.6cm}>{\centering\arraybackslash}p{1.6cm}}
+\toprule
+ & \multicolumn{7}{c}{\textbf{Raw Rounding Propensities}} & \multicolumn{7}{c}{\textbf{Corrected Rounding Propensities}} & & \\
+\cmidrule(lr){2-8}\cmidrule(lr){9-15}
+ & 0.5 & 1 & 2 & 2.5 & 5 & 10 & 20 & 0.5 & 1 & 2 & 2.5 & 5 & 10 & 20 & $\hat{\sigma}^2_{\text{round}}$ & $\hat{\sigma}^2_{\text{round}}/\hat{\sigma}_\pi^2$ \\
+\midrule
+combined & 0.976 & 0.936 & 0.485 & 0.356 & 0.340 & 0.140 & 0.037 & 0.024 & 0.251 & 0.345 & 0.016 & 0.201 & 0.103 & 0.037 & 0.150 & 0.127 \\
+\addlinespace[0.5em]
+\multicolumn{17}{l}{\textit{Gender}} \\[-0.1em]
+\quad male & 0.972 & 0.918 & 0.467 & 0.278 & 0.257 & 0.087 & 0.020 & 0.033 & 0.281 & 0.380 & 0.022 & 0.170 & 0.067 & 0.020 & 0.101 & 0.112 \\
+\quad female & 0.980 & 0.957 & 0.505 & 0.442 & 0.432 & 0.198 & 0.054 & 0.014 & 0.217 & 0.307 & 0.009 & 0.234 & 0.144 & 0.054 & 0.205 & 0.136 \\
+\addlinespace[0.5em]
+\multicolumn{17}{l}{\textit{Age}} \\[-0.1em]
+\quad 18-34 & 0.966 & 0.928 & 0.470 & 0.307 & 0.294 & 0.109 & 0.029 & 0.026 & 0.273 & 0.361 & 0.012 & 0.186 & 0.080 & 0.029 & 0.123 & 0.100 \\
+\quad 35-49 & 0.976 & 0.938 & 0.481 & 0.353 & 0.338 & 0.138 & 0.037 & 0.023 & 0.256 & 0.343 & 0.015 & 0.200 & 0.101 & 0.037 & 0.150 & 0.120 \\
+\quad 50-70 & 0.979 & 0.939 & 0.493 & 0.373 & 0.357 & 0.152 & 0.040 & 0.023 & 0.241 & 0.341 & 0.016 & 0.205 & 0.112 & 0.040 & 0.161 & 0.139 \\
+\quad 71+ & 0.984 & 0.936 & 0.492 & 0.383 & 0.361 & 0.153 & 0.036 & 0.025 & 0.236 & 0.339 & 0.022 & 0.208 & 0.118 & 0.036 & 0.157 & 0.145 \\
+\addlinespace[0.5em]
+\multicolumn{17}{l}{\textit{Income}} \\[-0.1em]
+\quad Q1 & 0.979 & 0.957 & 0.525 & 0.490 & 0.482 & 0.239 & 0.072 & 0.014 & 0.189 & 0.286 & 0.009 & 0.243 & 0.167 & 0.072 & 0.249 & 0.116 \\
+\quad Q2 & 0.980 & 0.949 & 0.492 & 0.408 & 0.396 & 0.173 & 0.047 & 0.019 & 0.234 & 0.319 & 0.012 & 0.223 & 0.127 & 0.047 & 0.182 & 0.132 \\
+\quad Q3 & 0.977 & 0.937 & 0.474 & 0.354 & 0.339 & 0.131 & 0.031 & 0.025 & 0.254 & 0.344 & 0.015 & 0.209 & 0.099 & 0.031 & 0.140 & 0.138 \\
+\quad Q4 & 0.976 & 0.931 & 0.473 & 0.298 & 0.280 & 0.097 & 0.021 & 0.027 & 0.275 & 0.376 & 0.018 & 0.183 & 0.076 & 0.021 & 0.107 & 0.133 \\
+\quad Q5 & 0.968 & 0.911 & 0.462 & 0.238 & 0.214 & 0.065 & 0.014 & 0.033 & 0.301 & 0.396 & 0.024 & 0.149 & 0.051 & 0.014 & 0.080 & 0.119 \\
+\addlinespace[0.5em]
+\multicolumn{17}{l}{\textit{Education}} \\[-0.1em]
+\quad HS or less & 0.984 & 0.966 & 0.529 & 0.537 & 0.529 & 0.270 & 0.082 & 0.011 & 0.178 & 0.259 & 0.008 & 0.260 & 0.188 & 0.082 & 0.278 & 0.127 \\
+\quad some college & 0.980 & 0.953 & 0.500 & 0.422 & 0.413 & 0.180 & 0.049 & 0.017 & 0.220 & 0.320 & 0.010 & 0.233 & 0.131 & 0.049 & 0.189 & 0.128 \\
+\quad college & 0.972 & 0.922 & 0.468 & 0.285 & 0.264 & 0.093 & 0.021 & 0.030 & 0.282 & 0.376 & 0.020 & 0.171 & 0.072 & 0.021 & 0.104 & 0.125 \\
+\bottomrule
+\end{tabular}}
+\vspace{0.5ex}
+\parbox{\linewidth}{\footnotesize \textit{Note:} Raw rounding propensities are the share of non-zero 12-month-ahead point-forecast responses (Q8v2part2) divisible by the given grid value. Corrected propensities remove double-counting across grid levels, e.g.\ a response divisible by 10 is trivially also divisible by 5, 2, 1 and 0.5 (see \textcite{binder_measuring_2017}). $\hat{\sigma}^2_{\text{round}} = \sum_k \tilde{p}_{k} \cdot k^2/12$ is the group-average implied variance of a uniform distribution over each respondent's typical rounding interval -- the rounding-based stand-in for $\hat{\sigma}_\pi^2$ used in Table \ref{tab:revealed_attention_iv9_rounding}. $\hat{\sigma}^2_{\text{round}}/\hat{\sigma}_\pi^2$ is the ratio of the rounding-based stand-in to the bin-based $\hat{\sigma}_\pi^2$ from Table \ref{tab:revealed_attention_iv9} for the same group, i.e.\ the implied scaling factor between the two variance proxies. No within-bin or survey weighting is applied; all moments are simple (unweighted) group means over AH-sample individuals.}
+\end{table}

@@ -1,0 +1,31 @@
+\begin{table}[H]
+\centering
+\caption{\label{tab:revealed_attention_iv9_region}Estimation Results by Census Region (Mar. 2014--Oct. 2025)}
+\resizebox{\linewidth}{!}{%
+\fontsize{9}{11}\selectfont
+\begin{tabular}{>{\raggedright\arraybackslash}p{3.2cm}>{\centering\arraybackslash}p{1.9cm}>{\centering\arraybackslash}p{1.9cm}>{\centering\arraybackslash}p{1.9cm}>{\centering\arraybackslash}p{1.9cm}}
+\toprule
+ & Northeast & Midwest & South & West \\
+\midrule
+$\hat{c}_1$ & \makecell{0.142 \\ (0.250)} & \makecell{0.421 \\ (0.334)} & \makecell{0.962 \\ (0.350)} & \makecell{0.781 \\ (0.385)} \\
+\addlinespace[0.4em]
+$\hat{c}_2$ & \makecell{0.062 \\ (0.032)} & \makecell{0.058 \\ (0.028)} & \makecell{-0.031 \\ (0.043)} & \makecell{0.074 \\ (0.047)} \\
+\addlinespace[0.4em]
+First-stage $F$ & 48.6 & 38.6 & 71.3 & 40.0 \\
+\addlinespace[0.4em]
+$n$ & 6,086 & 7,528 & 10,518 & 6,946 \\
+\addlinespace[0.4em]
+Individuals & 2,444 & 3,016 & 4,253 & 2,756 \\
+\midrule
+$\hat{\gamma} = \hat{c}_2/(\hat{c}_1{+}\hat{c}_2)$ & \makecell{0.304 \\ (0.404)} & \makecell{0.121 \\ (0.102)} & \makecell{-0.033 \\ (0.046)} & \makecell{0.086 \\ (0.069)} \\
+\addlinespace[0.4em]
+$\hat{\rho}_\pi = \hat{c}_1{+}\hat{c}_2$ & \makecell{0.205 \\ (0.246)} & \makecell{0.479 \\ (0.333)} & \makecell{0.932 \\ (0.343)} & \makecell{0.855 \\ (0.379)} \\
+\midrule
+$\hat{\sigma}_\pi^2$ & \makecell{1.051 \\ (0.036)} & \makecell{1.141 \\ (0.032)} & \makecell{1.393 \\ (0.032)} & \makecell{1.048 \\ (0.030)} \\
+\midrule
+$\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1{+}\hat{c}_2)\hat{\sigma}_\pi^2$ & \makecell{0.061 \\ (0.181)} & \makecell{0.459 \\ (0.685)} & \makecell{2.498 \\ (1.822)} & \makecell{1.400 \\ (1.309)} \\
+\bottomrule
+\end{tabular}}
+\vspace{0.5ex}
+\parbox{\linewidth}{\footnotesize \textit{Note:} Population-level (non-demographic-split) AH-IV estimates, each column estimated separately within that region, on the same specification as the main table (Table \ref{tab:revealed_attention_iv9}); $\pi_{i,t-7|t-9}$ used as instrument (measurement error and Nickell-Bias robust). $\hat{c}_1$ and $\hat{c}_2$ are the structural coefficients. First-stage $F$ is the $F$ statistic of regressing $\Delta_q \pi_{i,t-1|t-3}$ on $\pi_{i,t-7|t-9}$. $\hat{\gamma} = \hat{c}_2/(\hat{c}_1+\hat{c}_2)$ is the Kalman attention parameter. $\hat{\rho}_\pi = \hat{c}_1+\hat{c}_2$ is perceived inflation persistence. $\hat{\sigma}_\pi^2$ is the region-average uncertainty in the inflation prior, estimated from respondents' probabilistic bin distributions. $\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1+\hat{c}_2)\hat{\sigma}_\pi^2$ is the implied structural information cost. Standard errors in parentheses, clustered at individual level (delta method for derived quantities). No Wald equality tests are reported here (single estimate per region, not a group split). Regions are the four Census regions reported in the SCE (Northeast, Midwest, South, West); respondents reporting more than one region are excluded.}
+\end{table}

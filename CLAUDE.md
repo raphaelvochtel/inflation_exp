@@ -62,15 +62,18 @@ Estimating $\hat\gamma^g$ and $\hat\rho_\pi^g$ from the AH-IV regression (see Mo
 | `exp_infl_3y_pf` | `c1220` | 3-year ahead expected inflation |
 | `quint_var` | `b7040_quintile` | income quintile (1–5) |
 | `gender_var` | `a1020_prec` | gender (factor) |
-| `age_var` | `a1010_age_prec` | age group (collapsed to 3 groups, see below) |
-| `educ_var` | `b2100_prec` | education level (collapsed to 2 groups, see below) |
+| `age_var` | `a1010_age_prec` | age group (4 groups, see below) |
+| `educ_var` | `b2100_prec` | education level (3 groups, see below) |
 | `quiz_score` | derived from `b5020`–`b5050` | financial literacy score (0–4 correct answers) |
 | `c1150_1`–`c1150_8` | C1150_1–8 | probabilistic bin distribution, 8 bins (waves 1–30) |
 | `c1152_1`–`c1152_10` | C1152_1–10 | probabilistic bin distribution, 10 bins (waves 31+) |
 
-### Group consolidation
-- **Age:** 71+ (code 4) collapsed into 50+ (code 3) → **3 groups: 18–34, 35–49, 50+**
-- **Education:** higher secondary (code 2) collapsed into secondary (code 1); higher education recoded 3→2 → **2 groups: secondary, higher**
+### Groups (EA)
+No collapsing is applied (the earlier 3-age / 2-education consolidation was dropped together with the within-bin weighting; verified against `EA_analysis.R` and `output/EA/desc_stats.tex` on 2026-10-23):
+- **Gender:** 2 groups (1 = male, 2 = female)
+- **Age:** **4 groups: 18–34, 35–49, 50–70, 71+**
+- **Income:** 5 quintiles
+- **Education:** **3 groups: lower secondary, higher secondary, higher**
 
 For time-varying characteristics (age, income quintile), each respondent is assigned to the group they belonged to *most frequently* across their observed waves.
 
@@ -132,17 +135,20 @@ Both tables report: γ̂, ρ̂_π, σ̂²_π, λ̃̂, n, individuals — each wi
 **Active code:**
 ```
 code/
-  00_master.R             # package loading, global params, sources hf files
+  00_master.R             # package loading, global params, sources hf files; output -> output/EA
   EA_analysis.R           # data loading, AH dataset, sigma_pi_sq, all analyses
   hf_Conduct_Analysis.R   # estimation and plotting functions
   hf_Make_Tex_Table.R     # LaTeX table function
+  US/
+    US_master.R           # sources 00_master.R, then overrides paths (input FED SCE, output -> output/US)
+    US_analysis.R         # SCE: data loading, AH dataset, sigma_pi_sq, all analyses (mirror of EA_analysis.R)
 ```
 
 **Functions in `hf_Conduct_Analysis.R`:**
 - `wald_test(H_fun, beta, V)` — utility; chi-squared Wald test via numDeriv::jacobian; also used directly in EA_analysis.R for lambda tests
 - `plot_panel_depth(core, df, output_path)` — histogram of respondent panel depth; `df` should be `df_fd`
-- `plot_obs_per_wave(df, split_var, var_labels, legend_title, split_name, output_path)` — bar chart of estimation-sample obs per wave, one file per split
-- `plot_attrition_by_split(df_comb, split_var, var_labels, legend_title, split_name, output_path, ah_ids)` — attrition curves; solid = all individuals, dashed = AH estimation sample
+- `plot_obs_per_wave(df, split_var, var_labels, legend_title, split_name, output_path, origin = "2020-01", y_max = 15000, x_break_by = "6 months")` — bar chart of estimation-sample obs per wave, one file per split; `origin` = calendar month of wave 1 (defaults = EA; the US passes its own)
+- `plot_attrition_by_split(df_comb, split_var, var_labels, legend_title, split_name, output_path, ah_ids, x_max = 24, x_by = 6, legend_pos = c(0.97, 0.97), legend_just = c("right", "top"))` — attrition curves; solid = all individuals, dashed = AH estimation sample; x-axis tenure 1..`x_max` (the US uses `x_max = 12` and a bottom-left legend)
 - `conduct_rev_att(split, split_labels, data)` — runs IFE-IV with E_tm6 and E_tm9 per group on CP-reweighted sample; returns gamma, rho, SEs, Wald p-values, and raw betas/VCVs for downstream lambda computation
 
 **Function in `hf_Make_Tex_Table.R`:**
@@ -168,13 +174,32 @@ code/
 - `code/old_code/` — archived code; `before_decomp_revolution/` contains the pre-rewrite versions
 - `code/dynare_model/` — Dynare model files, not used in the paper
 
-All analyses run by sourcing `00_master.R` then `EA_analysis.R`.
+All EA analyses run by sourcing `00_master.R` then `EA_analysis.R`. The US analysis runs by sourcing `code/US/US_master.R` then `code/US/US_analysis.R` (the raw SCE data are cached in the session as `core_us`, the EA data as `core`; `00_master.R` keeps both across its initial `rm()`).
+
+---
+
+## US extension (FRBNY Survey of Consumer Expectations) — in progress
+
+Parallel to the EA pipeline, same sample requirements (winsorization bounds, swing filter, exact-wave lags t-3/t-6/t-9, cap at 18 AH obs). Status (2026-10-23): **the whole EA procedure is ported** — σ²_π from bins, descriptive stats, population + per-group AH-IV (iv9 main, iv6), λ̃, tables, γ-difference plots, and the robustness checks (region instead of country, tenure, rounding stand-in, time windows). **All four splits are built, including income (see below).** `US_analysis.R` was assembled from the EA sections with guarded replacements, so EA and US stay line-by-line comparable; US-specific lines: loading/background/CPI, `bin_spec_us`, groups, region robustness, window cut.
+
+- **Data** (`input_data/FED SCE/`): four non-overlapping xlsx files (Jun 2013–Oct 2025, 186,660 obs, 24,592 respondents), read with `readxl` (header row = row 2, `skip = 1`; ~25 s).
+- **CPI = regional** (BLS CPI-U all items by Census region, `cpi_data_{Northeast,Midwest,South,West}.csv`, not seasonally adjusted, 1996-01 to 2026-09). Seasonally adjusted in R with X-13 (`seas()`, default settings) on the data from 1996-01 on, exactly as the HICP in EA; then qoq-style `infl_t` / `infl_tm1` as in EA. Oct 2025 is missing at the source in all four series: `seas(..., na.action = na.x13)` estimates the factors with it treated as missing, and the adjusted value is set back to NA (affects only 3-month changes ending Oct 2025 and Jan 2026, nothing the SCE sample uses). `cpi_data_US.csv` (FRED CPIAUCSL, national, already SA) is used only as a sanity benchmark in the diagnostics.
+- **Region assignment (`a0020`, household level):** the `_REGION_CAT` a respondent reports in all of their waves. **Respondents reporting more than one region (movers: 165 of 24,592 = 0.67%) or none (2) are dropped from the US sample altogether** (user decision, 2026-10-23; before the drop, 120 of the AH individuals / 287 AH obs were movers, and only 0.36% of AH obs had a reported region at t or t-3 that differed from the modal one, with corr 0.9997 between the two versions of `d_infl_tm1`). Resulting AH sample: **31,078 obs / 12,469 individuals** (AH obs per individual: 1: 2,103 / 2: 2,903 / 3: 6,777 / 4: 603 / 5+: 83). 15.9% of the variance of `d_infl_tm1` is cross-regional within a wave. Regional X-13 3-month inflation vs. national: corr 0.86 (Northeast) to 0.98 (South), mean abs diff 0.15–0.25 pp (printed by `US_analysis.R`).
+- **Variable mapping:** `a0010` = `userid`; `a0030` = months since Jun 2013 + 1 (wave 1 = Jun 2013); `exp_infl_1y_pf` = `Q8v2part2` (signed: deflation answers are negative); `tenure` = row number within respondent (the SCE's own `tenure` column is not used).
+- **Panel structure:** respondents stay at most 12 months (max 16 waves observed), so an individual has at most 3 AH obs (t = months 10–12) — the cap of 18 is never binding. The "attrition" curves show the rotating-panel design (drop at tenure 12), not only non-response.
+- **Demographics are asked once, at entry** (Q32 age, Q33 gender, Q36 education) and sit in the respondent's first row only; they are carried over to all waves.
+- **Groups (US):** gender 2 (Q33; coding 1 = female, 2 = male is *inferred* from the inflation-expectations gap, not from the codebook — recoded to the EA convention 1 = male, 2 = female); age 4 groups as in EA (exact age Q32 at entry; values < 18 or > 110 → NA); education 3 groups from the NY Fed's `_EDU_CAT` (labels "HS or less" / "some college" incl. associate / "college" = BA or more; reference group in the γ-difference plots = some college); income quintiles Q1–Q5 (Q1 = lowest) built from `Q47` (see next bullet).
+- **Income quintiles (US):** household income `Q47` is reported in 11 brackets (<10k, 10–20k, …, 100–150k, 150–200k, 200k+), asked once at entry (24,350 of 24,592 respondents). `_HH_INC_CAT` (3 groups: <50k / 50–100k / >100k) is the NY Fed's collapse of these. Exact quintiles do not exist, so (user decision 2026-10-23, `assign_income_quintiles()` in `US_analysis.R`): each respondent is placed among the entrants of a **trailing 12-month window** (entry waves m-11..m; wave 1 also holds the stock of Jun 2013 panelists), the window's bracket distribution is cut at 20/40/60/80%, and respondents in the bracket straddling a cut are **randomly assigned to the adjacent quintiles** in the proportions that give each quintile 20% (seed `inc_seed`, default 42; set `inc_seed` before sourcing `US_analysis.R` to change it). Window members = all respondents with a bracket, not only the AH sample. The window removes the nominal drift of the fixed brackets. Realized shares Q1..Q5: 20.3 / 19.6 / 19.9 / 20.0 / 20.3%; 48% of respondents sit in a straddling bracket (randomly assigned); expected share ending up one quintile away from their true quintile ≈ 16% on average (max 22% across windows; never more than one quintile off because no bracket exceeds 20% of mass). This noise pulls adjacent quintiles together (conservative for the heterogeneity claim). Entrants: ~155/month (median), ~1,900 per 12-month window. Fractional weights were rejected (a person would appear in two groups, breaking the mutual-exclusivity assumption of the Wald tests). **Seed robustness check (10 seeds) is still to be run** — first attempt interrupted; scratch scripts were `seedrun.R` (sets `inc_seed`, redirects `base_output_path`, saves `results`).
+- **σ²_π (US):** same bracket-mixture pipeline as EA (`bin_cell_moments`, `bin_variance_mixture`, now with a `spec` argument), applied to the SCE density question Q9 (`Q9_bin1`–`Q9_bin10`, probabilities in %, 99.3% of rows sum to 100). `bin_spec_us` = the same ten brackets as the CES C1152 question (>=12 | [8,12) | … | [-12,-8) | < -12) but with its **own bracket-assignment rule, lower edge closed for negative values too** ([-2,0), [-4,-2), …) — verified on the data (point forecasts of exactly -2 put their mass on the [-2,0) bin; 2.9% of forecasts sit on a negative edge). Orientation/brackets validated: mass concentrates on the diagonal of (point-forecast bracket × bin), cor(bin mean, NY Fed `Q9_mean`) = 0.95. Fallback to midpoint (n < 50 per wave-bracket cell) hits the deflation brackets almost always and [0,2) in 42% of waves. **Edge effect (also visible in EA):** in the first/last ~5 waves the AH-restricted raw observations thin out (190–300 per wave vs 700–900 mid-sample), most cells fall back to midpoints, and `bin_variance_ts_*.png` dips at the end; the individual medians behind σ̂²_π are robust to this.
+- **Robustness (US analogues):** region instead of country (`revealed_attention_iv9_region.tex`, via `make_country_robustness_tex_table(unit = "region", note_tail = ...)`); tenure (unchanged); rounding stand-in on `Q8v2part2` (`core_us$exp_infl_1y_pf`); time windows split **before / after Dec 2019 / Jan 2020** (waves ≤ 79 / ≥ 80; this cut is my choice, not from the EA code — change `tw_windows` / `tw_full_windows` in `US_analysis.R`).
+- **Results (run 2026-10-23, iv9, population):** ĉ₁ 0.668 (0.176), ĉ₂ 0.031 (0.019), γ̂ 0.044 (0.030), ρ̂ 0.699 (0.174), σ̂²_π 1.19, λ̃̂ 1.11 (0.57); EA: γ̂ 0.060, ρ̂ 0.698, σ̂²_π 1.04, λ̃̂ 0.95. Standard errors are ~5x (γ̂) and ~3.5x (ρ̂) larger than in EA (31k obs, ≤ 3 AH obs per individual, first-stage F 199 vs 1,431; for 18–34 and 71+ F = 36 and 14). **No Wald equality test rejects for γ, ρ, c1, c2 or λ̃ (all p > 0.2)**; only σ̂²_π differs significantly across groups (female 1.50 vs male 0.90; HS or less 2.20 vs college 0.83; age p = 0.02). The 18–34 group is essentially unidentified (ĉ₁ 0.084, SE 0.31; ρ̂ 0.11), which blows up the 18-34 panel of `gamma_differences.png` (log-ratio channels of ±4.5). Time windows: γ̂ 0.10 / ρ̂ 0.55 (Mar 2014–Dec 2019) vs γ̂ 0.018 / ρ̂ 0.84 (Jan 2020–Oct 2025).
+- **Output:** `output/US/` has the same file set as `output/EA/` with `revealed_attention_iv9_region.tex` instead of `..._country.tex`: `panel_depth.png`, `obs_per_wave_*`, `attrition_*`, `bin_variance_ts_*`, `desc_stats.tex`, `revealed_attention_iv9/iv6/_region/_tenure/_rounding/_w1/_w2.tex`, `rounding_propensities.tex`, `gamma_differences*.png` (attrition x-axis cut at tenure 12, the rotation horizon, like EA is cut at 24; the "removed rows" warnings are expected). LaTeX labels of the US tables are identical to the EA ones (`tab:revealed_attention_iv9` etc.) — rename before including both in one document.
 
 ---
 
 ## Output
 
-All output written to `output/`:
+EA output is written to `output/EA/`, US output to `output/US/` (`LaTeX` includes point to `../output/EA/...`):
 - `revealed_attention_iv9.tex` — **main table**: γ̂, ρ̂_π, σ̂²_π, λ̃̂ with equality p-values; IFE-IV E_{t-9} (ME-free); all splits
 - `revealed_attention_iv6.tex` — comparison table: same structure, IFE-IV E_{t-6} (ME-biased)
 - `panel_depth.png` — histogram of individual tenure; blue = at least one AH obs

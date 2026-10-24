@@ -43,14 +43,16 @@ assign_bracket <- function(x, mag) {
 # that replace midpoints. `pf` has columns a0030 and x (annual point forecast, in bounds).
 # Cells with fewer than n_min forecasts fall back to the (transformed) midpoint with a uniform
 # within-bracket variance w^2/12. Open brackets: median and (IQR/1.349)^2 instead of mean/variance.
-bin_cell_moments <- function(pf, scale = c("qoq", "ann"), n_min = 50) {
+# `spec` is a bracket system like `bin_spec`; a spec may carry its own `assign` function
+# (x -> bracket index) instead of the magnitude rule of assign_bracket().
+bin_cell_moments <- function(pf, scale = c("qoq", "ann"), n_min = 50, spec = bin_spec) {
   scale <- match.arg(scale)
   tr    <- if (scale == "qoq") bring_to_qoq else identity
-  lapply(bin_spec, function(sp) {
+  lapply(spec, function(sp) {
     nb <- length(sp$mid)
     d  <- pf[pf$a0030 >= sp$wave_min & pf$a0030 <= sp$wave_max, ]
     waves <- sort(unique(d$a0030))
-    d$br <- assign_bracket(d$x, sp$mag)
+    d$br <- if (is.null(sp$assign)) assign_bracket(d$x, sp$mag) else sp$assign(d$x)
     d$v  <- tr(d$x)
     cells <- d %>%
       group_by(a0030, br) %>%
@@ -74,23 +76,23 @@ bin_cell_moments <- function(pf, scale = c("qoq", "ann"), n_min = 50) {
 }
 
 # Cell object that reproduces the plain midpoint method (no within term), for comparison.
-bin_cells_midpoint <- function(cells, scale = c("qoq", "ann")) {
+bin_cells_midpoint <- function(cells, scale = c("qoq", "ann"), spec = bin_spec) {
   scale <- match.arg(scale)
   tr    <- if (scale == "qoq") bring_to_qoq else identity
-  setNames(lapply(names(bin_spec), function(nm) {
+  setNames(lapply(names(spec), function(nm) {
     ce <- cells[[nm]]
     nw <- length(ce$waves)
     list(waves = ce$waves,
-         loc   = matrix(tr(bin_spec[[nm]]$mid), nrow = nw, ncol = length(bin_spec[[nm]]$mid), byrow = TRUE),
-         spr   = matrix(0, nrow = nw, ncol = length(bin_spec[[nm]]$mid)))
-  }), names(bin_spec))
+         loc   = matrix(tr(spec[[nm]]$mid), nrow = nw, ncol = length(spec[[nm]]$mid), byrow = TRUE),
+         spr   = matrix(0, nrow = nw, ncol = length(spec[[nm]]$mid)))
+  }), names(spec))
 }
 
 # Wave-level mean and predictive variance for each row of `bins` (a0010, a0030, bin columns).
 # Waves with all-NA bins or less than 50 points of total mass are dropped.
-bin_variance_mixture <- function(bins, cells) {
-  bind_rows(lapply(names(bin_spec), function(nm) {
-    sp <- bin_spec[[nm]]; ce <- cells[[nm]]
+bin_variance_mixture <- function(bins, cells, spec = bin_spec) {
+  bind_rows(lapply(names(spec), function(nm) {
+    sp <- spec[[nm]]; ce <- cells[[nm]]
     d  <- bins[bins$a0030 >= sp$wave_min & bins$a0030 <= sp$wave_max, ]
     if (!nrow(d)) return(NULL)
     P   <- as.matrix(d[, sp$cols])
@@ -151,12 +153,14 @@ plot_panel_depth <- function(core, df, output_path) {
 }
 
 
-plot_obs_per_wave <- function(df, split_var, var_labels, legend_title, split_name, output_path) {
+plot_obs_per_wave <- function(df, split_var, var_labels, legend_title, split_name, output_path,
+                              origin = "2020-01", y_max = 15000, x_break_by = "6 months") {
+  # origin: calendar month of wave 1 (a0030 == 1)
   obs_per_wave <- df %>%
     filter(!is.na(!!sym(split_var))) %>%
     count(!!sym(split_var), a0030) %>%
     mutate(
-      date        = ym("2020-01") + months(a0030 - 1),
+      date        = ym(origin) + months(a0030 - 1),
       group_label = factor(var_labels[as.character(!!sym(split_var))], levels = unname(var_labels))
     )
 
@@ -165,9 +169,9 @@ plot_obs_per_wave <- function(df, split_var, var_labels, legend_title, split_nam
 
   p <- ggplot(obs_per_wave, aes(x = date, y = n, fill = group_label)) +
     geom_col(width = 20) +
-    scale_x_date(breaks = seq(ym("2020-07"), max(obs_per_wave$date), by = "6 months"),
+    scale_x_date(breaks = seq(ym(origin) + months(6), max(obs_per_wave$date), by = x_break_by),
                  date_labels = "%b %Y") +
-    scale_y_continuous(limits = c(0, 15000), labels = scales::comma) +
+    scale_y_continuous(limits = c(0, y_max), labels = scales::comma) +
     scale_fill_manual(values = grp_colors) +
     labs(x = NULL, y = "observations", fill = NULL) +
     theme_minimal(base_family = "LM Roman") +
@@ -182,7 +186,8 @@ plot_obs_per_wave <- function(df, split_var, var_labels, legend_title, split_nam
 
 
 plot_attrition_by_split <- function(df_comb, split_var, var_labels, legend_title, split_name,
-                                    output_path, ah_ids) {
+                                    output_path, ah_ids, x_max = 24, x_by = 6,
+                                    legend_pos = c(0.97, 0.97), legend_just = c("right", "top")) {
   # Solid lines: all individuals. Dashed: AH estimation sample.
   ind_comb <- df_comb %>%
     filter(!is.na(!!sym(split_var))) %>%
@@ -212,13 +217,13 @@ plot_attrition_by_split <- function(df_comb, split_var, var_labels, legend_title
               linetype = "solid",  linewidth = 0.8) +
     geom_line(data = att_filtered, aes(x = tenure, y = pct, color = group),
               linetype = "dashed", linewidth = 0.6) +
-    scale_x_continuous(limits = c(1, 24), breaks = seq(0, 24, by = 6),
+    scale_x_continuous(limits = c(1, x_max), breaks = seq(0, x_max, by = x_by),
                        expand = expansion(0)) +
     scale_y_continuous(limits = c(0, 100), labels = function(x) paste0(x, "%")) +
     scale_color_manual(values = grp_colors) +
     labs(x = "Tenure", y = "Attrition", color = NULL) +
     theme_minimal(base_family = "LM Roman") +
-    theme(legend.position = c(0.97, 0.97), legend.justification = c("right", "top"),
+    theme(legend.position = legend_pos, legend.justification = legend_just,
           legend.background = element_rect(fill = "white", colour = NA),
           axis.text = element_text(size = 11), axis.title = element_text(size = 12))
 
@@ -228,12 +233,13 @@ plot_attrition_by_split <- function(df_comb, split_var, var_labels, legend_title
 
 
 plot_bin_variance_ts <- function(df_desc, split_var, var_labels, legend_title,
-                                split_name, output_path) {
+                                split_name, output_path,
+                                origin = "2020-01", x_break_by = "6 months") {
   plot_df <- df_desc %>%
     filter(!is.na(!!sym(split_var)), !is.na(sd_pi_ann)) %>%
     mutate(
       var_pi_ann  = sd_pi_ann^2,
-      date        = ym("2020-01") + months(a0030 - 1),
+      date        = ym(origin) + months(a0030 - 1),
       group_label = factor(var_labels[as.character(!!sym(split_var))],
                            levels = unname(var_labels))
     ) %>%
@@ -245,7 +251,7 @@ plot_bin_variance_ts <- function(df_desc, split_var, var_labels, legend_title,
 
   p <- ggplot(plot_df, aes(x = date, y = mean_var, color = group_label)) +
     geom_line(linewidth = 0.8) +
-    scale_x_date(breaks = seq(ym("2020-07"), max(plot_df$date), by = "6 months"),
+    scale_x_date(breaks = seq(ym(origin) + months(6), max(plot_df$date), by = x_break_by),
                  date_labels = "%b %Y") +
     scale_color_manual(values = grp_colors) +
     labs(x = NULL, y = NULL, color = NULL) +

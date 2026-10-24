@@ -1,7 +1,14 @@
 {
   "permissions": {
     "allow": [
-      "WebSearch"
+      "WebSearch",
+      "Bash(Rscript -e 'for \\(p in c\\(\"readxl\",\"openxlsx\",\"data.table\",\"dplyr\",\"fixest\",\"seasonal\",\"lubridate\",\"ggplot2\",\"showtext\",\"patchwork\",\"kableExtra\",\"numDeriv\",\"scales\"\\)\\) cat\\(p, requireNamespace\\(p, quietly=TRUE\\), \"\\\\n\"\\)')",
+      "Bash(Rscript /private/tmp/claude-501/-Users-raphaelvochtel-Documents-inflation-exp/99e14025-40ef-42ec-809e-d3570b16a909/scratchpad/explore2.R)",
+      "Bash(cp -R output /private/tmp/claude-501/-Users-raphaelvochtel-Documents-inflation-exp/99e14025-40ef-42ec-809e-d3570b16a909/scratchpad/output_baseline)",
+      "Bash(mv output/*.png output/*.tex output/EA/)",
+      "Bash(Rscript /private/tmp/claude-501/-Users-raphaelvochtel-Documents-inflation-exp/99e14025-40ef-42ec-809e-d3570b16a909/scratchpad/run_us.R)",
+      "Bash(python3 -)",
+      "Bash(Rscript /private/tmp/claude-501/-Users-raphaelvochtel-Documents-inflation-exp/99e14025-40ef-42ec-809e-d3570b16a909/scratchpad/assemble_us.R)"
     ]
   }
 }

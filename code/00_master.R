@@ -1,4 +1,4 @@
-rm(list = ls()[!(ls() %in% c("core"))])
+rm(list = ls()[!(ls() %in% c("core", "core_us"))])
 
 setwd("/Users/raphaelvochtel/Documents/inflation_exp")
 my_dir <- getwd()
@@ -44,7 +44,7 @@ source("code/hf_Make_Tex_Table.R")
 #### Paths ####
 
 input_data_path  <- paste0(my_dir, "/input_data/ECB CES")
-base_output_path <- paste0(my_dir, "/output")
+base_output_path <- paste0(my_dir, "/output/EA")
 
 
 #### Global parameters ####

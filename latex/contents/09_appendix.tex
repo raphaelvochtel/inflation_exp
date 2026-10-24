@@ -61,7 +61,7 @@ Now we would like you to think about how much prices in general in the country y
 
 \begin{figure}[ht]
 \centering
-\includegraphics[width=\linewidth]{../output/panel_depth.png}
+\includegraphics[width=\linewidth]{../output/EA/panel_depth.png}
 \caption{\textbf{Panel Depth.} Distribution of the number of monthly waves per respondent. Blue bars indicate respondents with at least one valid AH estimation observation.}
 \label{fig:panel_depth}
 \end{figure}
@@ -72,24 +72,24 @@ Now we would like you to think about how much prices in general in the country y
 \begin{figure}[ht]
 \centering
 \begin{subfigure}[t]{0.47\linewidth}
-    \includegraphics[width=\linewidth]{../output/attrition_gender.png}
+    \includegraphics[width=\linewidth]{../output/EA/attrition_gender.png}
     \caption{Gender}
 \end{subfigure}
 \hfill
 \begin{subfigure}[t]{0.47\linewidth}
-    \includegraphics[width=\linewidth]{../output/attrition_age.png}
+    \includegraphics[width=\linewidth]{../output/EA/attrition_age.png}
     \caption{Age}
 \end{subfigure}
 
 \medskip
 
 \begin{subfigure}[t]{0.47\linewidth}
-    \includegraphics[width=\linewidth]{../output/attrition_quint.png}
+    \includegraphics[width=\linewidth]{../output/EA/attrition_quint.png}
     \caption{Income quintile}
 \end{subfigure}
 \hfill
 \begin{subfigure}[t]{0.47\linewidth}
-    \includegraphics[width=\linewidth]{../output/attrition_educ.png}
+    \includegraphics[width=\linewidth]{../output/EA/attrition_educ.png}
     \caption{Education}
 \end{subfigure}
 \caption{\textbf{Survey Attrition by Demographic Group.} Each panel shows the share of a group's initial sample still present in the survey after $x$ waves. Dashed lines plot the attrition among members of the estimation sample.}
@@ -103,24 +103,24 @@ Now we would like you to think about how much prices in general in the country y
 \begin{figure}[ht]
 \centering
 \begin{subfigure}[t]{0.47\linewidth}
-    \includegraphics[width=\linewidth]{../output/obs_per_wave_gender.png}
+    \includegraphics[width=\linewidth]{../output/EA/obs_per_wave_gender.png}
     \caption{Gender}
 \end{subfigure}
 \hfill
 \begin{subfigure}[t]{0.47\linewidth}
-    \includegraphics[width=\linewidth]{../output/obs_per_wave_age.png}
+    \includegraphics[width=\linewidth]{../output/EA/obs_per_wave_age.png}
     \caption{Age}
 \end{subfigure}
 
 \medskip
 
 \begin{subfigure}[t]{0.47\linewidth}
-    \includegraphics[width=\linewidth]{../output/obs_per_wave_quint.png}
+    \includegraphics[width=\linewidth]{../output/EA/obs_per_wave_quint.png}
     \caption{Income quintile}
 \end{subfigure}
 \hfill
 \begin{subfigure}[t]{0.47\linewidth}
-    \includegraphics[width=\linewidth]{../output/obs_per_wave_educ.png}
+    \includegraphics[width=\linewidth]{../output/EA/obs_per_wave_educ.png}
     \caption{Education}
 \end{subfigure}
 \caption{\textbf{Sample Composition by Wave and Group.} Each panel shows for the respective split how many observations are available in total for a given survey wave and how the observations are distributed across that split's groups. The visible observation drop in 2022 is a result of restricting the sample to the first 24 observations for respondents with more observations as this limit was introduced later on.}
@@ -133,24 +133,24 @@ Now we would like you to think about how much prices in general in the country y
 \begin{figure}[ht]
 \centering
 \begin{subfigure}[t]{0.47\linewidth}
-    \includegraphics[width=\linewidth]{../output/bin_variance_ts_gender.png}
+    \includegraphics[width=\linewidth]{../output/EA/bin_variance_ts_gender.png}
     \caption{Gender}
 \end{subfigure}
 \hfill
 \begin{subfigure}[t]{0.47\linewidth}
-    \includegraphics[width=\linewidth]{../output/bin_variance_ts_age.png}
+    \includegraphics[width=\linewidth]{../output/EA/bin_variance_ts_age.png}
     \caption{Age}
 \end{subfigure}
 
 \medskip
 
 \begin{subfigure}[t]{0.47\linewidth}
-    \includegraphics[width=\linewidth]{../output/bin_variance_ts_quint.png}
+    \includegraphics[width=\linewidth]{../output/EA/bin_variance_ts_quint.png}
     \caption{Income quintile}
 \end{subfigure}
 \hfill
 \begin{subfigure}[t]{0.47\linewidth}
-    \includegraphics[width=\linewidth]{../output/bin_variance_ts_educ.png}
+    \includegraphics[width=\linewidth]{../output/EA/bin_variance_ts_educ.png}
     \caption{Education}
 \end{subfigure}
 \caption{\textbf{Predictive Variance from Probabilistic Bins by Wave and Group.} The $y$-axis displays the cross-sectional mean of individual predictive variances (annual yoy scale) in the AH-IV estimation sample. Each individual's variance is computed from the respondent's bin probabilities, with every bracket located at the pooled mean (median for the open outer brackets) of all respondents' point forecasts falling into that bracket in that wave, and the within-bracket variance of these point forecasts added to the between-bracket variance. The 8-bracket (until June 2022) and 10-bracket (from July 2022) versions of the question are each evaluated on their own grid; brackets with fewer than 50 point forecasts fall back to their midpoint.}
@@ -282,26 +282,26 @@ Since $m_g < 0$ and $c_1\sigma_{\xi,g}^2 > 0$, the bias $c_1\sigma_{\xi,g}^2/m_g
 
 % \clearpage
 % \section{Dropped Bins}\label{sec:dropped_bins}
-% \input{../output/dropped_bins.tex}
+% \input{../output/EA/dropped_bins.tex}
 
 \clearpage
 \begin{landscape}
 \section{Robustness Checks}\label{sec:robustness_checks}
 \subsection{Instrument Choice}\label{sec:robustness_instrument}
-    \input{../output/revealed_attention_iv6.tex}
+    \input{../output/EA/revealed_attention_iv6.tex}
 \end{landscape}
 
 \begin{landscape}
 \subsection{Sample Split}\label{sec:robustness_sample_split}
-    \input{../output/revealed_attention_iv9_w1.tex}
-    \input{../output/revealed_attention_iv9_w2.tex}
+    \input{../output/EA/revealed_attention_iv9_w1.tex}
+    \input{../output/EA/revealed_attention_iv9_w2.tex}
 \end{landscape}
 
 \clearpage
 \begin{landscape}
 \begin{figure}[p]
 \centering
-\includegraphics[width=\linewidth]{../output/gamma_differences_windows_combined.png}
+\includegraphics[width=\linewidth]{../output/EA/gamma_differences_windows_combined.png}
 \caption{\textbf{Decomposition of Inflation Attention Differences across Time.} As in Figure~\ref{fig:decomp_attention_differences}, one bar per comparison for each sample sub-window (Jan.\ 2021--Dec.\ 2023; Jan.\ 2024--Jun.\ 2026; Table \ref{tab:revealed_attention_iv9_w1}, Table \ref{tab:revealed_attention_iv9_w2}). The \textbf{\blue{uncertainty $\sigma_{g,\pi}^2$}}, \textbf{\green{persistence $\rho_{g,\pi}$}}, and (sign-flipped) \textbf{\red{cost $\tilde\lambda_g$}} channels; rightward (leftward) bars raise (lower) the first group's attention relative to the second. \textit{Left:} $\log\frac{\sigma_{g1,\pi}^2}{\sigma_{g2,\pi}^2} + 2\log\frac{\rho_{g1,\pi}}{\rho_{g2,\pi}} - \log\frac{\tilde\lambda_{g1}}{\tilde\lambda_{g2}} \approx \gamma_{g1}-\gamma_{g2}$, with the diamond marking the sum. \textit{Right:} the same three terms rescaled to sum to $\pm100\%$, showing each channel's share of the determinants.}
 \label{fig:decomp_attention_differences_across_time}
 \end{figure}
@@ -309,24 +309,24 @@ Since $m_g < 0$ and $c_1\sigma_{\xi,g}^2 > 0$, the bias $c_1\sigma_{\xi,g}^2/m_g
 
 \begin{landscape}
 \subsection{Rounding-Based Prior Uncertainty}\label{sec:robustness_rounding}
-    \input{../output/rounding_propensities.tex}
+    \input{../output/EA/rounding_propensities.tex}
     \clearpage
-    \input{../output/revealed_attention_iv9_rounding.tex}
+    \input{../output/EA/revealed_attention_iv9_rounding.tex}
 \end{landscape}
 
 \clearpage
 \begin{figure}[p]
 \centering
-\includegraphics[width=\linewidth]{../output/gamma_differences_rounding.png}
+\includegraphics[width=\linewidth]{../output/EA/gamma_differences_rounding.png}
 \caption{\textbf{Decomposition of Inflation Attention Differences -- Rounding-Based Stand-In.} As in Figure~\ref{fig:decomp_attention_differences}, but with $\hat\sigma_\pi^2$ replaced by the rounding-based stand-in $\hat\sigma^2_{\text{round}}$ (Table \ref{tab:revealed_attention_iv9_rounding}) and $\hat{\tilde\lambda}$ recomputed accordingly. The \textbf{\blue{uncertainty $\sigma^2_{g,\text{round}}$}}, \textbf{\green{persistence $\rho_{g,\pi}$}}, and (sign-flipped) \textbf{\red{cost $\tilde\lambda_{g,\text{round}}$}} channels; rightward (leftward) bars raise (lower) the first group's attention relative to the second, with the diamond marking their sum ($\approx \gamma_{g1}-\gamma_{g2}$).}
 \label{fig:decomp_attention_differences_rounding}
 \end{figure}
 
 \begin{landscape}
 \subsection{Survey Tenure}\label{sec:robustness_tenure}
-    \input{../output/revealed_attention_iv9_tenure.tex}
+    \input{../output/EA/revealed_attention_iv9_tenure.tex}
 \end{landscape}
 
 \subsection{Attention Determinants across Countries}\label{sec:robustness_country}
 
-\input{../output/revealed_attention_iv9_country.tex}
+\input{../output/EA/revealed_attention_iv9_country.tex}

@@ -1,9 +1,11 @@
 
 make_desc_stats_tex_table <- function(
   data,
-  caption = NULL,
-  label   = NULL,
-  file    = NULL
+  caption      = NULL,
+  label        = NULL,
+  file         = NULL,
+  splits_order = NULL,   # list(title, split_val) per panel; default = the four EA splits
+  note_text    = NULL    # footnote; default = the EA (CES) wording
 ) {
   # Combined descriptive stats table (annual yoy throughout).
   # data cols: group_label, split,
@@ -41,7 +43,7 @@ make_desc_stats_tex_table <- function(
     " & $\\mu_\\pi$ & $\\sigma_\\pi$ & w/in-Std in $\\sigma_\\pi$ \\\\"
   )
 
-  splits_order <- list(
+  if (is.null(splits_order)) splits_order <- list(
     list(title = "Gender",    split_val = "Gender"),
     list(title = "Age",       split_val = "Age"),
     list(title = "Income",    split_val = "Income"),
@@ -86,7 +88,7 @@ make_desc_stats_tex_table <- function(
     }
   }
 
-  note_text <- paste0(
+  if (is.null(note_text)) note_text <- paste0(
     "\\textit{Note:} Filtered estimation sample.",
     " $N$: individual-wave observations; Ind.: distinct respondents.",
     " \\textit{Point Forecast}: 12-month-ahead inflation expectation (point forecast, C1120).",
@@ -133,7 +135,8 @@ make_revealed_attention_tex_table <- function(
   file            = NULL,
   digits_coef     = 3,
   corner_label    = "",
-  sigma_unchanged = FALSE
+  sigma_unchanged = FALSE,
+  splits_info     = NULL   # list(name, title, groups) per split; default = the four EA splits
 ) {
   # Produces a table wrapped in \resizebox so it auto-scales to \linewidth.
   # Wrap the \input{} in \begin{landscape}...\end{landscape} in the main .tex.
@@ -187,7 +190,7 @@ make_revealed_attention_tex_table <- function(
   pl_col  <- paste0("p_lambda_",  instrument)
 
   # ── split definitions ────────────────────────────────────────────────────────
-  splits_info <- list(
+  if (is.null(splits_info)) splits_info <- list(
     list(name = "gender", title = "Gender",    groups = c("male", "female")),
     list(name = "age",    title = "Age",        groups = c("18-34", "35-49", "50-70", "71+")),
     list(name = "quint",  title = "Income",     groups = c("Q1", "Q2", "Q3", "Q4", "Q5")),
@@ -406,7 +409,12 @@ make_country_robustness_tex_table <- function(
   caption     = "Estimation Results by Country (2020--2026)",
   label       = "revealed_attention_iv9_country",
   file        = NULL,
-  digits_coef = 3
+  digits_coef = 3,
+  unit        = "country",   # what the columns are ("country", "region", ...)
+  note_tail   = paste0(
+    "\\textit{Rest of EA} pools the remaining CES countries: BE and NL, surveyed since the survey's 2020 ",
+    "launch alongside DE, ES, FR and IT; and AT, EL, FI, IE and PT, added from January 2022."
+  )
 ) {
   # One column per country, same row block as the main iv9 table
   # (c1, c2, F-stat, n, individuals, gamma, rho, sigma, lambda), but no
@@ -460,21 +468,20 @@ make_country_robustness_tex_table <- function(
 
   note_text <- paste0(
     "\\textit{Note:} Population-level (non-demographic-split) AH-IV estimates, ",
-    "each column estimated separately within that country, on the same specification ",
+    "each column estimated separately within that ", unit, ", on the same specification ",
     "as the main table (Table \\ref{tab:revealed_attention_iv9}); ",
     "$\\pi_{i,t-7|t-9}$ used as instrument (measurement error and Nickell-Bias robust). ",
     "$\\hat{c}_1$ and $\\hat{c}_2$ are the structural coefficients. ",
     "First-stage $F$ is the $F$ statistic of regressing $\\Delta_q \\pi_{i,t-1|t-3}$ on $\\pi_{i,t-7|t-9}$. ",
     "$\\hat{\\gamma} = \\hat{c}_2/(\\hat{c}_1+\\hat{c}_2)$ is the Kalman attention parameter. ",
     "$\\hat{\\rho}_\\pi = \\hat{c}_1+\\hat{c}_2$ is perceived inflation persistence. ",
-    "$\\hat{\\sigma}_\\pi^2$ is the country-average uncertainty in the inflation prior, ",
+    "$\\hat{\\sigma}_\\pi^2$ is the ", unit, "-average uncertainty in the inflation prior, ",
     "estimated from respondents' probabilistic bin distributions. ",
     "$\\hat{\\tilde{\\lambda}} = 2\\hat{c}_1(\\hat{c}_1+\\hat{c}_2)\\hat{\\sigma}_\\pi^2$ ",
     "is the implied structural information cost. ",
     "Standard errors in parentheses, clustered at individual level (delta method for derived quantities). ",
-    "No Wald equality tests are reported here (single estimate per country, not a group split). ",
-    "\\textit{Rest of EA} pools the remaining CES countries: BE and NL, surveyed since the survey's 2020 ",
-    "launch alongside DE, ES, FR and IT; and AT, EL, FI, IE and PT, added from January 2022."
+    "No Wald equality tests are reported here (single estimate per ", unit, ", not a group split). ",
+    note_tail
   )
 
   lines <- c(
@@ -518,7 +525,9 @@ make_rounding_robustness_tex_table <- function(
   caption      = NULL,
   label        = "revealed_attention_iv9_rounding",
   file         = NULL,
-  digits_coef  = 3
+  digits_coef  = 3,
+  splits_info  = NULL,    # list(name, title, groups) per split; default = the four EA splits
+  pf_name      = "C1120"  # name of the point-forecast question in the footnote
 ) {
   # Same layout as make_revealed_attention_tex_table(instrument = "iv9"), but
   # the sigma_pi^2 / lambda rows are replaced by the rounding-based stand-in
@@ -547,7 +556,7 @@ make_rounding_robustness_tex_table <- function(
     sprintf("%.1f", x)
   }
 
-  splits_info <- list(
+  if (is.null(splits_info)) splits_info <- list(
     list(name = "gender", title = "Gender",    groups = c("male", "female")),
     list(name = "age",    title = "Age",        groups = c("18-34", "35-49", "50-70", "71+")),
     list(name = "quint",  title = "Income",     groups = c("Q1", "Q2", "Q3", "Q4", "Q5")),
@@ -684,7 +693,7 @@ make_rounding_robustness_tex_table <- function(
     "measure and the resulting information cost differ. ",
     "$\\hat{\\sigma}^2_{\\text{round}}$ is a rounding-based stand-in for $\\hat{\\sigma}_\\pi^2$: the ",
     "group-average implied variance of a uniform distribution over each respondent's typical rounding ",
-    "interval in the 12-month-ahead point forecast (C1120), following the digit-preference logic of ",
+    "interval in the 12-month-ahead point forecast (", pf_name, "), following the digit-preference logic of ",
     "\\textcite{binder_measuring_2017}. ",
     "$\\hat{\\tilde{\\lambda}}_{\\text{round}} = 2\\hat{c}_1(\\hat{c}_1+\\hat{c}_2)\\hat{\\sigma}^2_{\\text{round}}$ ",
     "is the resulting stand-in structural information cost. ",
@@ -741,7 +750,9 @@ make_rounding_prop_tex_table <- function(
   data,
   caption = "Raw and Corrected Rounding Propensities by Group",
   label   = "rounding_propensities",
-  file    = NULL
+  file    = NULL,
+  splits_order = NULL,    # list(title, split_val) per panel; default = the four EA splits
+  pf_name      = "C1120"  # name of the point-forecast question in the footnote
 ) {
   # data cols: label, split (population/gender/age/quint/educ),
   #   raw_0_5..raw_20 (7), corr_0_5..corr_20 (7), sigma_round_sq, se_sigma_round_sq,
@@ -782,7 +793,7 @@ make_rounding_prop_tex_table <- function(
     )
   }
 
-  splits_order <- list(
+  if (is.null(splits_order)) splits_order <- list(
     list(title = "Gender",    split_val = "gender"),
     list(title = "Age",       split_val = "age"),
     list(title = "Income",    split_val = "quint"),
@@ -806,7 +817,7 @@ make_rounding_prop_tex_table <- function(
 
   note_text <- paste0(
     "\\textit{Note:} Raw rounding propensities are the share of non-zero 12-month-ahead point-forecast ",
-    "responses (C1120) divisible by the given grid value. Corrected propensities remove double-counting ",
+    "responses (", pf_name, ") divisible by the given grid value. Corrected propensities remove double-counting ",
     "across grid levels, e.g.\\ a response divisible by 10 is trivially also divisible by 5, 2, 1 and 0.5 ",
     "(see \\textcite{binder_measuring_2017}). ",
     "$\\hat{\\sigma}^2_{\\text{round}} = \\sum_k \\tilde{p}_{k} \\cdot k^2/12$ is the group-average implied ",
