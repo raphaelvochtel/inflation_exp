@@ -1,0 +1,37 @@
+\begin{table}[H]
+\centering
+\caption{\label{tab:window_w1_quint}Estimation Results, Sample Window w1: Income}
+\begingroup
+\setlength{\tabcolsep}{5pt}
+\small
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{2}{c}{\textbf{EA}} & \multicolumn{2}{c}{\textbf{US}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & low income & high income & low income & high income \\
+\midrule
+$\hat{c}_1$ & \makecell{0.638 \\ (0.085)} & \makecell{0.914 \\ (0.111)} & \makecell{0.397 \\ (0.214)} & \makecell{0.729 \\ (0.442)} \\
+\addlinespace[0.4em]
+$\hat{c}_2$ & \makecell{0.047 \\ (0.006)} & \makecell{0.038 \\ (0.006)} & \makecell{0.107 \\ (0.048)} & \makecell{0.035 \\ (0.033)} \\
+\addlinespace[0.4em]
+First-stage $F$ & 438.5 & 319.8 & 76.4 & 44.9 \\
+\addlinespace[0.4em]
+$n$ & 127,483 & 137,247 & 7,590 & 7,655 \\
+\addlinespace[0.4em]
+Individuals & 12,030 & 12,475 & 3,244 & 3,289 \\
+\midrule
+$\hat{\gamma} = \hat{c}_2/(\hat{c}_1{+}\hat{c}_2)$ & \makecell{0.068 \\ (0.012)} & \makecell{0.040 \\ (0.008)} & \makecell{0.211 \\ (0.115)} & \makecell{0.045 \\ (0.048)} \\
+\addlinespace[0.4em]
+$\hat{\rho}_\pi = \hat{c}_1{+}\hat{c}_2$ & \makecell{0.684 \\ (0.085)} & \makecell{0.952 \\ (0.111)} & \makecell{0.504 \\ (0.221)} & \makecell{0.763 \\ (0.445)} \\
+\midrule
+$\hat{\sigma}_\pi^2$ & \makecell{1.443 \\ (0.017)} & \makecell{1.050 \\ (0.013)} & \makecell{1.367 \\ (0.037)} & \makecell{0.598 \\ (0.019)} \\
+\midrule
+$\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1{+}\hat{c}_2)\hat{\sigma}_\pi^2$ & \makecell{1.259 \\ (0.323)} & \makecell{1.828 \\ (0.435)} & \makecell{0.548 \\ (0.532)} & \makecell{0.666 \\ (0.791)} \\
+\midrule
+Sample period & \makecell{Jan. 2021-- \\ Dec. 2023} & \makecell{Jan. 2021-- \\ Dec. 2023} & \makecell{Mar. 2014-- \\ Dec. 2019} & \makecell{Mar. 2014-- \\ Dec. 2019} \\
+\bottomrule
+\end{tabular}
+\endgroup
+\vspace{0.5em}
+\parbox{\linewidth}{\footnotesize \textit{Note:} Main specification estimated on one sample window (waves of the dependent observation); instrument $E_{t-9}$. The model is quarterly, estimated with monthly observations. $\hat{c}_1$, $\hat{c}_2$: coefficients of the first-differenced equation; first-stage $F$ of the instrument; $n$: observations; Individuals: distinct respondents. $\hat{\gamma} = \hat{c}_2/(\hat{c}_1+\hat{c}_2)$ is the Kalman attention parameter, $\hat{\rho}_\pi = \hat{c}_1+\hat{c}_2$ the perceived persistence of inflation. $\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1+\hat{c}_2)\hat{\sigma}^2$ is the implied structural information cost. The uncertainty $\hat{\sigma}^2_\pi$ is the group average of individual prior variances from the probabilistic bin questions (EA: C1150/C1152, US: Q9). Standard errors in parentheses, clustered at the individual level (delta method for derived quantities). Income: below/above the median (EA: the middle quintile is assigned to the two halves at random, US: the bracket at the median); age: below/above 50; education: college = tertiary education (EA) / bachelor's degree or more (US). US (EA period): US sample restricted to the EA sample period.}
+\end{table}

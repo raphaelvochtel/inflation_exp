@@ -1,0 +1,37 @@
+\begin{table}[H]
+\centering
+\caption{\label{tab:main_gender}Estimation Results: Gender}
+\begingroup
+\setlength{\tabcolsep}{5pt}
+\small
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{2}{c}{\textbf{EA}} & \multicolumn{2}{c}{\textbf{US}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & male & female & male & female \\
+\midrule
+$\hat{c}_1$ & \makecell{0.753 \\ (0.084)} & \makecell{0.602 \\ (0.063)} & \makecell{0.593 \\ (0.203)} & \makecell{0.712 \\ (0.262)} \\
+\addlinespace[0.4em]
+$\hat{c}_2$ & \makecell{0.039 \\ (0.004)} & \makecell{0.045 \\ (0.005)} & \makecell{0.050 \\ (0.023)} & \makecell{0.069 \\ (0.041)} \\
+\addlinespace[0.4em]
+First-stage $F$ & 593.8 & 781.8 & 168.0 & 72.6 \\
+\addlinespace[0.4em]
+$n$ & 284,645 & 253,854 & 16,636 & 14,442 \\
+\addlinespace[0.4em]
+Individuals & 25,532 & 23,493 & 6,527 & 5,942 \\
+\midrule
+$\hat{\gamma} = \hat{c}_2/(\hat{c}_1{+}\hat{c}_2)$ & \makecell{0.049 \\ (0.008)} & \makecell{0.070 \\ (0.010)} & \makecell{0.078 \\ (0.043)} & \makecell{0.089 \\ (0.058)} \\
+\addlinespace[0.4em]
+$\hat{\rho}_\pi = \hat{c}_1{+}\hat{c}_2$ & \makecell{0.792 \\ (0.084)} & \makecell{0.648 \\ (0.062)} & \makecell{0.643 \\ (0.202)} & \makecell{0.781 \\ (0.262)} \\
+\midrule
+$\hat{\sigma}_\pi^2$ & \makecell{0.905 \\ (0.009)} & \makecell{1.184 \\ (0.011)} & \makecell{0.901 \\ (0.019)} & \makecell{1.504 \\ (0.027)} \\
+\midrule
+$\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1{+}\hat{c}_2)\hat{\sigma}_\pi^2$ & \makecell{1.080 \\ (0.236)} & \makecell{0.924 \\ (0.185)} & \makecell{0.688 \\ (0.451)} & \makecell{1.674 \\ (1.174)} \\
+\midrule
+Sample period & \makecell{Jan. 2021-- \\ Sep. 2026} & \makecell{Jan. 2021-- \\ Sep. 2026} & \makecell{Mar. 2014-- \\ Oct. 2025} & \makecell{Mar. 2014-- \\ Oct. 2025} \\
+\bottomrule
+\end{tabular}
+\endgroup
+\vspace{0.5em}
+\parbox{\linewidth}{\footnotesize \textit{Note:} Individual fixed effects removed by first-differencing; $E_{t-9}$ is the instrument for $\Delta_3 E_{t-3}$ (robust to measurement error and Nickell bias). The model is quarterly, estimated with monthly observations. $\hat{c}_1$, $\hat{c}_2$: coefficients of the first-differenced equation; first-stage $F$ of the instrument; $n$: observations; Individuals: distinct respondents. $\hat{\gamma} = \hat{c}_2/(\hat{c}_1+\hat{c}_2)$ is the Kalman attention parameter, $\hat{\rho}_\pi = \hat{c}_1+\hat{c}_2$ the perceived persistence of inflation. $\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1+\hat{c}_2)\hat{\sigma}^2$ is the implied structural information cost. The uncertainty $\hat{\sigma}^2_\pi$ is the group average of individual prior variances from the probabilistic bin questions (EA: C1150/C1152, US: Q9). Standard errors in parentheses, clustered at the individual level (delta method for derived quantities). Income: below/above the median (EA: the middle quintile is assigned to the two halves at random, US: the bracket at the median); age: below/above 50; education: college = tertiary education (EA) / bachelor's degree or more (US). US (EA period): US sample restricted to the EA sample period.}
+\end{table}

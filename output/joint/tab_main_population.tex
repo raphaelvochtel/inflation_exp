@@ -1,0 +1,35 @@
+\begin{table}[H]
+\centering
+\caption{\label{tab:main_population}Estimation Results: Population}
+\begingroup
+\setlength{\tabcolsep}{5pt}
+\small
+\begin{tabular}{lccc}
+\toprule
+ & \textbf{EA} & \textbf{US} & \textbf{US (EA period)} \\
+\midrule
+$\hat{c}_1$ & \makecell{0.656 \\ (0.050)} & \makecell{0.665 \\ (0.176)} & \makecell{0.741 \\ (0.284)} \\
+\addlinespace[0.4em]
+$\hat{c}_2$ & \makecell{0.042 \\ (0.003)} & \makecell{0.059 \\ (0.023)} & \makecell{0.137 \\ (0.044)} \\
+\addlinespace[0.4em]
+First-stage $F$ & 1430.6 & 199.8 & 79.6 \\
+\addlinespace[0.4em]
+$n$ & 538,499 & 31,078 & 12,964 \\
+\addlinespace[0.4em]
+Individuals & 49,025 & 12,469 & 4,975 \\
+\midrule
+$\hat{\gamma} = \hat{c}_2/(\hat{c}_1{+}\hat{c}_2)$ & \makecell{0.060 \\ (0.006)} & \makecell{0.082 \\ (0.036)} & \makecell{0.156 \\ (0.064)} \\
+\addlinespace[0.4em]
+$\hat{\rho}_\pi = \hat{c}_1{+}\hat{c}_2$ & \makecell{0.698 \\ (0.050)} & \makecell{0.725 \\ (0.175)} & \makecell{0.878 \\ (0.289)} \\
+\midrule
+$\hat{\sigma}_\pi^2$ & \makecell{1.039 \\ (0.007)} & \makecell{1.189 \\ (0.016)} & \makecell{1.481 \\ (0.028)} \\
+\midrule
+$\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1{+}\hat{c}_2)\hat{\sigma}_\pi^2$ & \makecell{0.951 \\ (0.141)} & \makecell{1.146 \\ (0.579)} & \makecell{1.927 \\ (1.368)} \\
+\midrule
+Sample period & \makecell{Jan. 2021-- \\ Sep. 2026} & \makecell{Mar. 2014-- \\ Oct. 2025} & \makecell{Jan. 2021-- \\ Oct. 2025} \\
+\bottomrule
+\end{tabular}
+\endgroup
+\vspace{0.5em}
+\parbox{\linewidth}{\footnotesize \textit{Note:} Individual fixed effects removed by first-differencing; $E_{t-9}$ is the instrument for $\Delta_3 E_{t-3}$ (robust to measurement error and Nickell bias). The model is quarterly, estimated with monthly observations. $\hat{c}_1$, $\hat{c}_2$: coefficients of the first-differenced equation; first-stage $F$ of the instrument; $n$: observations; Individuals: distinct respondents. $\hat{\gamma} = \hat{c}_2/(\hat{c}_1+\hat{c}_2)$ is the Kalman attention parameter, $\hat{\rho}_\pi = \hat{c}_1+\hat{c}_2$ the perceived persistence of inflation. $\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1+\hat{c}_2)\hat{\sigma}^2$ is the implied structural information cost. The uncertainty $\hat{\sigma}^2_\pi$ is the group average of individual prior variances from the probabilistic bin questions (EA: C1150/C1152, US: Q9). Standard errors in parentheses, clustered at the individual level (delta method for derived quantities). Income: below/above the median (EA: the middle quintile is assigned to the two halves at random, US: the bracket at the median); age: below/above 50; education: college = tertiary education (EA) / bachelor's degree or more (US). US (EA period): US sample restricted to the EA sample period.}
+\end{table}

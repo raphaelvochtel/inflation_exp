@@ -1,7 +1,20 @@
+#### 00_master.R: set-up and run of the whole pipeline ####
+# Usage: source("code/00_master.R")   (runs 01_EA.R, 02_US.R and 03_assemble.R; plan and conventions: code/PLAN.md)
+# Results stay in the session as the objects `res_EA` and `res_US` (no saving unless save_results <- TRUE).
+
+# Raw survey data are cached across runs; everything else is cleared.
 rm(list = ls()[!(ls() %in% c("core", "core_us"))])
 
 setwd("/Users/raphaelvochtel/Documents/inflation_exp")
 my_dir <- getwd()
+
+
+#### Switches ####
+
+run_EA       <- TRUE
+run_US       <- TRUE
+run_assemble <- TRUE    # joint tables and plots (needs res_EA and res_US in the session)
+save_results <- FALSE   # TRUE: also write res_EA / res_US as .rds files into out_dir
 
 
 #### Packages ####
@@ -10,12 +23,10 @@ packages <- c(
   "ggplot2",    # plots
   "dplyr",      # data manipulation (also re-exports tibble, sym)
   "lubridate",  # date arithmetic (ym, interval, months)
-  "fixest",     # feols — AH-IV estimation
-  "seasonal",   # seas() — X-13ARIMA-SEATS for CPI seasonal adjustment
-  "kableExtra", # LaTeX table construction
-  "numDeriv",   # jacobian() — delta method in Wald tests
-  "showtext",   # LM Roman font for plots
-  "patchwork"   # combining ggplot panels side by side
+  "fixest",     # feols: AH-IV estimation
+  "seasonal",   # seas(): X-13ARIMA-SEATS for the HICP seasonal adjustment
+  "readxl",     # SCE microdata (xlsx)
+  "showtext"    # LM Roman font for plots
 )
 
 for (pkg in packages) {
@@ -35,23 +46,54 @@ showtext_auto()
 showtext_opts(dpi = 300)
 
 
-#### Helper functions ####
+#### Helper functions (one function per file) ####
 
-source("code/hf_Conduct_Analysis.R")
-source("code/hf_Make_Tex_Table.R")
+for (f in sort(list.files(file.path(my_dir, "code", "helper_functions"), pattern = "\\.R$", full.names = TRUE))) {
+  source(f)
+}
+rm(f)
 
 
 #### Paths ####
 
-input_data_path  <- paste0(my_dir, "/input_data/ECB CES")
-base_output_path <- paste0(my_dir, "/output/EA")
+input_ea <- file.path(my_dir, "input_data", "ECB CES")
+input_us <- file.path(my_dir, "input_data", "FED SCE")
+
+# ALL outputs of the pipeline (diagnostic plots, descriptive stats, joint tables, plots) go into this one folder;
+# files of the survey scripts carry the prefix "EA_" / "US_"
+out_dir <- file.path(my_dir, "output", "joint")
+dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
 
 
 #### Global parameters ####
 
-lob <- -40   # annual lower bound for exp_infl_1y_pf
-upb <-  60   # annual upper bound for exp_infl_1y_pf
-swt <-  20   # swing threshold: max |Δ₃E| within individual
-n_min_bin <- 50   # min. point forecasts per bracket-wave cell; below: midpoint + w^2/12 fallback
+lob          <- -40   # annual lower bound for the 12m-ahead point forecast (winsorization)
+upb          <-  60   # annual upper bound
+swt          <-  20   # swing threshold: individuals with a |d_E_t| above it (qoq) are dropped entirely
+n_min_bin    <-  50   # min. point forecasts per bracket-wave cell; below: midpoint + w^2/12 fallback
+max_ah_obs   <-  18   # cap on the number of AH observations per individual (first 18)
+inc_seed     <-  42   # seed of the stochastic income-half assignment
 
-set.seed(42)
+set.seed(inc_seed)
+
+
+#### Time windows (robustness; ADJUSTABLE) ####
+# Each window = c(from, to) as calendar months "YYYY-MM" of the dependent observation E_t (the wave of the current
+# expectation); NA = open end. Add / remove / rename windows freely; the estimation loops over all entries.
+
+tw_ea <- list(
+  w1 = c(NA,        "2023-12"),
+  w2 = c("2024-01", NA)
+)
+
+tw_us <- list(
+  w1 = c(NA,        "2019-12"),
+  w2 = c("2020-01", NA)
+)
+
+
+#### Surveys ####
+
+if (run_EA) source(file.path(my_dir, "code", "01_EA.R"))
+if (run_US) source(file.path(my_dir, "code", "02_US.R"))
+if (run_assemble) source(file.path(my_dir, "code", "03_assemble.R"))

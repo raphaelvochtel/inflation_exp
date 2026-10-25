@@ -130,36 +130,64 @@ n_reg_all  <- n_distinct(core_us$a0010)
 n_reg_none <- n_reg_all - n_distinct(region_cnt$a0010)
 n_reg_move <- n_distinct(region_cnt$a0010) - nrow(region_assign)
 
-# Monthly regional CPI (BLS CPI-U, all items, by Census region; not seasonally adjusted).
-# Seasonally adjusted with X-13ARIMA-SEATS on the data from 1996-01 on, as the HICP in EA (same
-# window, default seas() settings). Oct 2025 is missing at the source: X-13 treats it as missing
-# (na.x13) when estimating the seasonal factors, but the adjusted value is set back to NA. This
-# only affects the 3-month changes ending Oct 2025 and Jan 2026, i.e. nothing that enters a wave
-# <= Oct 2025.
-cpi_data <- bind_rows(lapply(c("Northeast", "Midwest", "South", "West"), function(r) {
-  z <- read.csv(file.path(input_data_path, paste0("cpi_data_", r, ".csv")))
-  data.frame(a0020 = r, date = ymd(z[[1]]), cpi = z[[2]])
-})) %>%
-  filter(date >= ymd("1996-01-01")) %>%
-  group_by(a0020) %>%
-  arrange(date) %>%
-  group_modify(~{
-    df      <- .x
-    ts_obj  <- ts(df$cpi, frequency = 12,
-                  start = c(year(min(df$date)), month(min(df$date))))
-    df$cpi_sa <- ifelse(is.na(df$cpi), NA_real_,
-                        as.numeric(final(seas(ts_obj, na.action = na.x13))))
-    df
-  }) %>%
-  mutate(
-    a0030    = interval(ym(sce_origin), date) %/% months(1) + 1,
-    infl_t   = (cpi_sa - dplyr::lag(cpi_sa, 3L)) / dplyr::lag(cpi_sa, 3L) * 100,
-    infl_tm1 = dplyr::lag(infl_t, 1L)
-  ) %>%
-  ungroup() %>%
-  filter(a0030 >= 1) %>%
-  select(a0020, a0030, infl_t, infl_tm1) %>%
-  arrange(a0020, a0030)
+# Monthly CPI. `us_cpi` (set before sourcing; default "national") selects the price index behind
+# d_infl_tm1:
+#  - "national" (default since 2026-10-24): national CPI-U, all items (FRED CPIAUCSL, already
+#    seasonally adjusted by BLS; cpi_data_US.csv), the same series for every household. Oct 2025 is
+#    missing at the source, so the 3-month changes ending Oct 2025 and Jan 2026 are NA (nothing
+#    that enters a wave <= Oct 2025). Reason for the switch: with the same samples, the regional
+#    series cut the c2 coefficient by 40-50% and lowered its t-stat (iv9 population: 1.6 vs. 2.6)
+#    while reducing its SE by only ~15%; c1 and rho are unaffected by the choice.
+#  - "regional": BLS CPI-U, all items, by Census region (not seasonally adjusted), seasonally
+#    adjusted with X-13ARIMA-SEATS on the data from 1996-01 on, as the HICP in EA (same window,
+#    default seas() settings). Oct 2025 is missing at the source: X-13 treats it as missing
+#    (na.x13) when estimating the seasonal factors, but the adjusted value is set back to NA.
+if (!exists("us_cpi")) us_cpi <- "national"
+stopifnot(us_cpi %in% c("national", "regional"))
+
+if (us_cpi == "national") {
+  z_nat    <- read.csv(file.path(input_data_path, "cpi_data_US.csv"))
+  cpi_data <- data.frame(date   = ymd(z_nat[[1]]),
+                         cpi_sa = suppressWarnings(as.numeric(z_nat[[2]]))) %>%
+    filter(date >= ymd("1996-01-01")) %>%
+    arrange(date) %>%
+    mutate(
+      a0030    = interval(ym(sce_origin), date) %/% months(1) + 1,
+      infl_t   = (cpi_sa - dplyr::lag(cpi_sa, 3L)) / dplyr::lag(cpi_sa, 3L) * 100,
+      infl_tm1 = dplyr::lag(infl_t, 1L)
+    ) %>%
+    filter(a0030 >= 1) %>%
+    select(a0030, infl_t, infl_tm1) %>%
+    arrange(a0030)
+  cpi_join_by <- "a0030"
+  rm(z_nat)
+} else {
+  cpi_data <- bind_rows(lapply(c("Northeast", "Midwest", "South", "West"), function(r) {
+    z <- read.csv(file.path(input_data_path, paste0("cpi_data_", r, ".csv")))
+    data.frame(a0020 = r, date = ymd(z[[1]]), cpi = z[[2]])
+  })) %>%
+    filter(date >= ymd("1996-01-01")) %>%
+    group_by(a0020) %>%
+    arrange(date) %>%
+    group_modify(~{
+      df      <- .x
+      ts_obj  <- ts(df$cpi, frequency = 12,
+                    start = c(year(min(df$date)), month(min(df$date))))
+      df$cpi_sa <- ifelse(is.na(df$cpi), NA_real_,
+                          as.numeric(final(seas(ts_obj, na.action = na.x13))))
+      df
+    }) %>%
+    mutate(
+      a0030    = interval(ym(sce_origin), date) %/% months(1) + 1,
+      infl_t   = (cpi_sa - dplyr::lag(cpi_sa, 3L)) / dplyr::lag(cpi_sa, 3L) * 100,
+      infl_tm1 = dplyr::lag(infl_t, 1L)
+    ) %>%
+    ungroup() %>%
+    filter(a0030 >= 1) %>%
+    select(a0020, a0030, infl_t, infl_tm1) %>%
+    arrange(a0020, a0030)
+  cpi_join_by <- c("a0020", "a0030")
+}
 
 
 #### Build main panel ####
@@ -175,7 +203,7 @@ df_udf <- core_us %>%
 df_comb <- df_udf %>%
   left_join(rec_backg,     by = "a0010") %>%
   left_join(region_assign, by = "a0010") %>%
-  left_join(cpi_data,      by = c("a0020", "a0030"))
+  left_join(cpi_data,      by = cpi_join_by)
 
 rm(df_udf, rec_backg)
 
@@ -252,33 +280,37 @@ cat("AH obs per individual:\n")
 print(table(df_ah %>% count(a0010) %>% pull(n)))
 
 
-#### Regional CPI: sample and identifying variation ####
+#### CPI: sample and identifying variation ####
 {
-  cat("\n=== Regional CPI ===\n")
+  cat("\n=== CPI (", us_cpi, ") ===\n", sep = "")
   cat(sprintf(paste0("Respondents dropped for their region: %d without region, %d reporting more ",
                      "than one region (%.2f%% of %d)\n"),
               n_reg_none, n_reg_move, 100 * (n_reg_none + n_reg_move) / n_reg_all, n_reg_all))
 
-  # Cross-region share of the variance of d_infl_tm1, and the regional seasonally adjusted
-  # 3-month inflation against the (BLS-adjusted) national series
-  cat(sprintf("Share of var(d_infl_tm1) that varies across regions within a wave: %.1f%%\n",
-              100 * var(df_ah$d_infl_tm1 - ave(df_ah$d_infl_tm1, df_ah$a0030)) /
-                var(df_ah$d_infl_tm1)))
-  nat <- read.csv(file.path(input_data_path, "cpi_data_US.csv")) %>%
-    transmute(a0030 = interval(ym(sce_origin), ymd(observation_date)) %/% months(1) + 1,
-              cpi_sa = CPIAUCSL_NBD19960101) %>%
-    arrange(a0030) %>%
-    mutate(infl_nat = (cpi_sa - dplyr::lag(cpi_sa, 3L)) / dplyr::lag(cpi_sa, 3L) * 100)
-  cat("Regional (X-13) vs. national 3-month CPI inflation, waves with both available:\n")
-  print(as.data.frame(
-    cpi_data %>% left_join(nat %>% select(a0030, infl_nat), by = "a0030") %>%
-      filter(!is.na(infl_t), !is.na(infl_nat)) %>%
-      group_by(region = a0020) %>%
-      summarise(corr = cor(infl_t, infl_nat), mean_abs_diff_pp = mean(abs(infl_t - infl_nat)),
-                .groups = "drop")), digits = 3)
+  if (us_cpi == "regional") {
+    # Cross-region share of the variance of d_infl_tm1, and the regional seasonally adjusted
+    # 3-month inflation against the (BLS-adjusted) national series
+    cat(sprintf("Share of var(d_infl_tm1) that varies across regions within a wave: %.1f%%\n",
+                100 * var(df_ah$d_infl_tm1 - ave(df_ah$d_infl_tm1, df_ah$a0030)) /
+                  var(df_ah$d_infl_tm1)))
+    nat <- read.csv(file.path(input_data_path, "cpi_data_US.csv")) %>%
+      transmute(a0030 = interval(ym(sce_origin), ymd(observation_date)) %/% months(1) + 1,
+                cpi_sa = CPIAUCSL_NBD19960101) %>%
+      arrange(a0030) %>%
+      mutate(infl_nat = (cpi_sa - dplyr::lag(cpi_sa, 3L)) / dplyr::lag(cpi_sa, 3L) * 100)
+    cat("Regional (X-13) vs. national 3-month CPI inflation, waves with both available:\n")
+    print(as.data.frame(
+      cpi_data %>% left_join(nat %>% select(a0030, infl_nat), by = "a0030") %>%
+        filter(!is.na(infl_t), !is.na(infl_nat)) %>%
+        group_by(region = a0020) %>%
+        summarise(corr = cor(infl_t, infl_nat), mean_abs_diff_pp = mean(abs(infl_t - infl_nat)),
+                  .groups = "drop")), digits = 3)
+    rm(nat)
+  } else {
+    cat(sprintf("d_infl_tm1 is the national series: sd %.3f over %d AH obs, %d distinct waves\n",
+                sd(df_ah$d_infl_tm1), nrow(df_ah), n_distinct(df_ah$a0030)))
+  }
   cat("\n")
-
-  rm(nat)
 }
 
 
@@ -804,7 +836,8 @@ cat("Gamma differences plot (iv6) written to output/US/\n")
 # Population-level AH-IV estimate (run_pop_spec / compute_lambda, reused from the population-level
 # block above) re-estimated separately within each Census region -- the analogue of the country
 # robustness in EA -- to check that the demographic decomposition isn't confounded by regional
-# composition. Each household has one region (movers are dropped), and the CPI is that region's.
+# composition. Each household has one region (movers are dropped); the CPI is that region's if
+# us_cpi == "regional" and the national series otherwise (then only time variation identifies c2).
 
 region_names <- c("Northeast", "Midwest", "South", "West")
 

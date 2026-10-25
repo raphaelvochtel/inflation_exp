@@ -1,0 +1,181 @@
+#### 01_EA.R: ECB Consumer Expectations Survey (euro area) ####
+# Needs the objects / functions of 00_master.R. Flow:
+#   1 data and panel -> 2 sample and groups -> 3 sigma_pi^2 -> 4 diagnostics and descriptive stats
+#   -> 5 main estimation (iv9, "false" iv6) -> 6 robustness -> 7 results object `res_EA`
+# No result tables are written here; estimates are collected in `res_EA` (schema: code/PLAN.md, section 4).
+
+origin_ea <- "2020-01"   # calendar month of wave 1 (a0030 == 1)
+
+
+#### 1. Data and panel ####
+
+if (!exists("core")) {
+  core_list <- list()
+  for (y in 2020:2026) {
+    core_list[[as.character(y)]] <- read.csv(file.path(input_ea, paste0("ecb.CES_data_", y, "_monthly.en.csv")))
+  }
+  core <- do.call(rbind, core_list)
+  rm(core_list, y)
+}
+
+# Background module (gender, education)
+rec_backg <- read.csv(file.path(input_ea, "ecb.CES_data_background.en.csv")) %>%
+  mutate(
+    gender_var = factor(a1020_prec),
+    educ_var   = b2100_prec
+  ) %>%
+  select(a0010, gender_var, educ_var)
+
+# Monthly HICP (Eurostat), seasonally adjusted with X-13ARIMA-SEATS; qoq-style 3-month inflation
+cpi_data <- read.csv(file.path(input_ea, "prc_hicp_minr_page_linear_2_0.csv")) %>%
+  rename(a0020 = "geo", cpi = "OBS_VALUE") %>%
+  group_by(a0020) %>%
+  mutate(date = ym(TIME_PERIOD)) %>%
+  arrange(date) %>%
+  group_modify(~{
+    df      <- .x
+    ts_obj  <- ts(df$cpi, frequency = 12,
+                  start = c(year(min(df$date)), month(min(df$date))))
+    df$cpi_sa <- as.numeric(final(seas(ts_obj)))
+    df
+  }) %>%
+  mutate(
+    a0030    = interval(ym(origin_ea), date) %/% months(1) + 1,
+    infl_t   = (cpi_sa - dplyr::lag(cpi_sa, 3L)) / dplyr::lag(cpi_sa, 3L) * 100,
+    infl_tm1 = dplyr::lag(infl_t, 1L)
+  ) %>%
+  ungroup() %>%
+  filter(a0030 >= 1) %>%
+  select(a0020, a0030, infl_t, infl_tm1) %>%
+  arrange(a0020, a0030)
+
+# Respondent-wave panel; time-varying characteristics (age group, income quintile) = modal value per respondent
+df_comb <- core %>%
+  arrange(a0020) %>%
+  mutate(age_var = factor(a1010_age_prec)) %>%
+  rename(
+    quint_var      = b7040_quintile,
+    exp_infl_1y_pf = c1120
+  ) %>%
+  select(a0010, a0020, a0030, age_var, quint_var, exp_infl_1y_pf) %>%
+  arrange(a0010, a0030) %>%
+  group_by(a0010) %>%
+  mutate(
+    tenure    = row_number(),
+    quint_var = as.numeric(names(which.max(table(quint_var)))),
+    age_var   = factor(names(which.max(table(age_var))), levels = levels(age_var))
+  ) %>%
+  ungroup() %>%
+  left_join(rec_backg, by = "a0010") %>%
+  left_join(cpi_data,  by = c("a0020", "a0030"))
+
+rm(rec_backg)
+
+
+#### 2. Sample and binary groups ####
+
+ah_lookup <- make_ah_lookup(df_comb)
+
+# One row per respondent (first observation): country, raw group variables
+ind_demog <- df_comb %>%
+  arrange(a0010, a0030) %>%
+  group_by(a0010) %>%
+  slice(1L) %>%
+  ungroup() %>%
+  select(a0010, a0020, gender_var, age_var, quint_var, educ_var)
+
+income_half   <- assign_income_halves_quintiles(ind_demog, inc_seed)
+ind_demog_bin <- make_binary_demog(ind_demog, income_half)
+
+smp <- build_ah_sample(ah_lookup, ind_demog_bin, instrument = "E_tm9")
+df  <- smp$ah   # estimation sample (iv9); the "false" iv6 uses the same observations
+
+sample_label_ea <- paste0(wave_to_label(min(df$a0030), origin_ea), "--", wave_to_label(max(df$a0030), origin_ea))
+
+
+#### 3. Predictive variance sigma_pi^2 from the probabilistic bins (C1150 / C1152) ####
+
+bin_cols_ea <- unname(unlist(lapply(bin_spec_ea, `[[`, "cols")))
+sig_ea <- compute_sigma_ind(
+  df_ah    = df,
+  pf_all   = df_comb %>% select(a0010, a0030, x = exp_infl_1y_pf),
+  bins_all = core %>% select(a0010, a0030, all_of(bin_cols_ea)),
+  spec     = bin_spec_ea
+)
+
+
+#### 4. Diagnostic plots and descriptive statistics (binary groups) ####
+
+plot_panel_depth(core, smp$fd, out_dir, prefix = "EA_")
+
+# panel with the binary group variables (for the attrition curves)
+panel_bin <- df_comb %>%
+  select(-any_of(c("gender_var", "age_var", "quint_var", "educ_var"))) %>%
+  left_join(ind_demog_bin %>% select(a0010, gender_var, age_var, quint_var, educ_var), by = "a0010")
+
+for (s in binary_splits) {
+  sv <- paste0(s, "_var")
+  plot_obs_per_wave(df, sv, binary_labels[[sv]], s, out_dir, origin = origin_ea, prefix = "EA_")
+  plot_attrition_by_split(panel_bin, sv, binary_labels[[sv]], s, out_dir, ah_ids = unique(df$a0010),
+                          prefix = "EA_")
+}
+rm(panel_bin, s, sv)
+
+# raw responses behind the descriptive statistics: AH-sample observations with a valid bin answer
+df_desc <- df_comb %>%
+  select(a0010, a0030, exp_infl_1y_pf) %>%
+  inner_join(sig_ea$raw %>% select(a0010, a0030, mu_pi_ann, sd_pi_ann), by = c("a0010", "a0030")) %>%
+  filter(!is.na(exp_infl_1y_pf), exp_infl_1y_pf >= lob, exp_infl_1y_pf <= upb) %>%
+  left_join(ind_demog_bin %>% select(a0010, gender_var, age_var, quint_var, educ_var), by = "a0010")
+
+desc_ea <- compute_desc_stats(df_desc)
+make_desc_stats_tex_table(desc_ea, file = file.path(out_dir, "EA_desc_stats.tex"))
+rm(df_desc)
+cat("EA diagnostics and descriptive statistics written to", out_dir, "\n")
+
+
+#### 5. Main estimation: iv9 (main) and E_{t-6} on the same sample ("false" iv6) ####
+
+main_ea <- estimate_spec(df, sig_ea$ind)
+
+
+#### 6. Robustness ####
+
+# (a) country: population-level estimates within DE, IT, FR, ES and the rest of the euro area
+unit_ea <- estimate_by_unit(df, sig_ea$ind, "a0020", c("DE", "IT", "FR", "ES"), rest = "Rest of EA")
+
+# (b) survey-tenure control
+tenure_ea <- estimate_tenure(df, sig_ea$ind)
+
+# (c) rounding-based stand-in for sigma_pi^2 (raw point forecasts of all waves of the sample's respondents)
+round_ind_ea <- compute_rounding_sigma(
+  core %>% filter(a0010 %in% unique(df$a0010)) %>% transmute(a0010, x = c1120)
+)
+rounding_ea <- estimate_spec(df, round_ind_ea, instruments = c(iv9 = "E_tm9"))
+rounding_ea$props <- rounding_props_by_group(round_ind_ea, ind_demog_bin)
+
+# (d) time windows (definitions: tw_ea in the master)
+cat("EA time windows:\n")
+windows_ea <- estimate_windows(df, sig_ea$raw, windows_to_waves(tw_ea, origin_ea), origin_ea)
+
+
+#### 7. Results object ####
+
+res_EA <- list(
+  meta = list(
+    survey = "EA", origin = origin_ea, sample_label = sample_label_ea,
+    # first / last calendar month ("YYYY-MM") of the estimation sample; the US script restricts its sample to this period
+    period = format(ym(origin_ea) + months(range(df$a0030) - 1L), "%Y-%m"),
+    n_obs = nrow(df), n_ind = n_distinct(df$a0010),
+    binary_labels = binary_labels, splits = binary_splits, windows = tw_ea
+  ),
+  main   = main_ea,
+  desc   = desc_ea,
+  sigma  = sig_ea$ind,
+  robust = list(unit = unit_ea, tenure = tenure_ea, rounding = rounding_ea, windows = windows_ea)
+)
+
+if (isTRUE(save_results)) saveRDS(res_EA, file.path(out_dir, "res_EA.rds"))
+
+cat(sprintf("\nEA done: %d obs, %d individuals (%s). Results in `res_EA`.\n",
+            res_EA$meta$n_obs, res_EA$meta$n_ind, sample_label_ea))
