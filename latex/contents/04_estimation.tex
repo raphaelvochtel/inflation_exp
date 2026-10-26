@@ -15,14 +15,23 @@ The \textcite{anderson_formulation_1982} estimator eliminates the Nickell-Bias b
 
 Because this analysis draws on micro survey data that is prone to rounding, lack of concentration or understanding, measurement error in survey-answers that respondents give is an important concern. Specifically, due to the AH-IV estimator structure, using $\pi_{i,t-4|t-6}$ as level lag would lead to a downward biased $c_1$ which translates to an upward bias in $\gamma$. The complete derivation is given in Appendix \ref{sec:ME_bias_derivation}. Importantly, the actual degree of bias is group-specific such that estimated cross-group differences do not only capture attention differences but also differences in measurement error contamination. As I show in Appendix \ref{sec:robustness_checks}, non-measurement-error-robust estimates of $\gamma$ are up to five-times higher than robust estimates, making it absolutely necessary to address it.
 
-The solution is to choose the higher order level-lag $\pi_{i,t-7|t-9}$ which is (under iid. measurement errors) completely uncorrelated with the observable models error term. While it is theoretically possible to use even higher order lags this would restrict the available sample further and could potentially introduce weak instruments. The same argument rules out more efficient alternatives to AH \parencite{arellano_tests_1991,blundell_initial_1998}.
+The solution is to choose the higher order level-lag $\pi_{i,t-7|t-9}$ which is (under iid. measurement errors) completely uncorrelated with the observable models error term. While it is theoretically possible to use even higher orders of lags this would restrict the available sample further and could potentially introduce weak instruments. The same argument rules out more efficient alternatives to AH \parencite{arellano_tests_1991,blundell_initial_1998}.
 
-Standard errors for $c_1$ and $c_2$ and the corresponding first-stage F-statistic are clustered two-way by individual and by country-wave \parencite{cameron_robust_2011}. Respondent clusters allow $\Delta_3 u_{i,t}$ to be arbitrarily correlated across the repeated observations of the same individual; country-wave clusters allow it to be correlated across individuals within a country and wave, which is particularly relevant for $\hat c_2$ as all respondents of a wave and country are exposed to the same realization of $\Delta_3\pi_{t-1}$. To obtain standard errors for $\gamma$ and $\rho$ I use the delta method. Let $\hat V$ denote the clustered covariance matrix of $(\hat c_1,\hat c_2)$ with entries $\hat V_{11}$, $\hat V_{12}$ and $\hat V_{22}$, then
+Standard errors for $c_1$ and $c_2$ and the corresponding first-stage F-statistic are clustered two-way by individual and by country-wave \parencite{cameron_robust_2011}. Respondent clusters allow $\Delta_3 u_{i,t}$ to be arbitrarily correlated across the repeated observations of the same individual; country-wave clusters allow it to be correlated across individuals within a country and wave, which is particularly relevant for $\hat c_2$ as all respondents of a wave and country are exposed to the same realization of $\Delta_3\pi_{t-1}$. Even though the two groups of a split are disjoint, the group-split models are therefore estimated jointly in a single, fully interacted model. Let $D_i^{(g)}$ equal one if respondent $i$ belongs to group $g\in\{1,2\}$ and zero otherwise. Then
+\begin{equation}\label{eq:stacked_model}
+    \Delta_q \pi_{i,t+2|t} = \sum_{g=1}^{2} D_i^{(g)}\Big[c_1^{(g)}\,\Delta_q \pi_{i,t-1|t-3} + c_2^{(g)}\,\Delta_q \pi_{t-1}\Big] + \Delta_q u_{i,t},
+\end{equation}
+where the two endogenous regressors $D_i^{(g)}\Delta_q \pi_{i,t-1|t-3}$, $g=1,2$, are instrumented by the two group-specific instruments $D_i^{(g)}\,\pi_{i,t-7|t-9}$, respectively. The first-stage F-statistic reported for each group is the cluster-robust Wald statistic of the group's own instrument in this system.\footnote{This is identical to the F-statistic of a first stage in an isolated estimations.}
+
+Since the groups are disjoint and every term is interacted, the point estimates and the covariance matrix within each group coincide with those of two separate group regressions. What the joint system adds is the covariance \emph{between} the estimates of the two groups. Respondents of both groups in the same country-wave cell are exposed to the same shocks, so $\Delta_q u_{i,t}$ is correlated across groups under the two-way clustering and the group estimates are positively correlated. Treating the group estimates as independent would therefore overstate the standard error of their difference and bias any test towards non-rejection.
+
+To obtain standard errors for $\gamma^{(g)}$ and $\rho^{(g)}$ I use the delta method. Let $\hat V^{(g)}$ denote the block of the clustered covariance matrix that belongs to $(\hat c_1^{(g)},\hat c_2^{(g)})$ with entries $\hat V^{(g)}_{11}$, $\hat V^{(g)}_{12}$ and $\hat V^{(g)}_{22}$, then
 \begin{equation*}
-    \widehat{SE}(\hat \gamma) = \frac{\sqrt{\hat c_2^{2}\,\hat V_{11} - 2\,\hat c_1\hat c_2\,\hat V_{12} + \hat c_1^{2}\,\hat V_{22}}}{(\hat c_1+\hat c_2)^{2}}
+    \widehat{SE}(\hat \gamma^{(g)}) = \frac{\sqrt{\big(\hat c_2^{(g)}\big)^{2}\,\hat V^{(g)}_{11} - 2\,\hat c_1^{(g)}\hat c_2^{(g)}\,\hat V^{(g)}_{12} + \big(\hat c_1^{(g)}\big)^{2}\,\hat V^{(g)}_{22}}}{\big(\hat c_1^{(g)}+\hat c_2^{(g)}\big)^{2}}
     \qquad \text{and} \qquad
-    \widehat{SE}(\hat \rho) = \sqrt{\hat V_{11} + 2\,\hat V_{12} + \hat V_{22}}.
+    \widehat{SE}(\hat \rho^{(g)}) = \sqrt{\hat V^{(g)}_{11} + 2\,\hat V^{(g)}_{12} + \hat V^{(g)}_{22}}.
 \end{equation*}
+
 
 
 \subsection{Predictive Variance Estimation}\label{sec:pred_variance_est}
@@ -43,3 +52,13 @@ Because $\hat{\tilde\lambda}=2\hat c_1(\hat c_1+\hat c_2)\hat\sigma^2_g$ follows
     \widehat{SE}(\hat{\tilde\lambda})^2 = 4\hat\sigma_g^{4}\Big[(2\hat c_1+\hat c_2)^2\hat V_{11}+2(2\hat c_1+\hat c_2)\hat c_1\hat V_{12}+\hat c_1^{2}\hat V_{22}\Big] + 4\hat c_1^{2}(\hat c_1+\hat c_2)^2\,\widehat{SE}(\hat\sigma_g^2)^2 .
 \end{equation}
 This assumes that the covariance in estimation uncertainty between $\hat\sigma^2_g$ and $(\hat c_1,\hat c_2)$ is 0, which is a harmless approximation here, because even perfect correlation would change the standard error only marginally.
+
+
+\subsection{Testing for Heterogeneity}
+To test whether the two groups differ in $x\in\{\gamma,\rho,\sigma^2,\tilde\lambda\}$, let $\hat\Omega$ denote the $4\times4$ clustered covariance matrix of $\hat\theta=(\hat c_1^{(1)},\hat c_2^{(1)},\hat c_1^{(2)},\hat c_2^{(2)})'$ from model (\ref{eq:stacked_model}). Its diagonal blocks are $\hat V^{(1)}$ and $\hat V^{(2)}$, its off-diagonal blocks contain the cross-group covariances. With $\hat\Delta_x=\hat x^{(1)}-\hat x^{(2)}$ the delta method gives
+\begin{equation*}
+    \widehat{SE}(\hat\Delta_x)=\sqrt{\nabla h_x'\,\hat\Sigma\,\nabla h_x},
+    \qquad
+    \hat\Sigma=\begin{pmatrix}\hat\Omega & 0\\ 0 & \hat\Sigma_{\sigma}\end{pmatrix},
+\end{equation*}
+where $\nabla h_x$ is the gradient of $\hat\Delta_x$ with respect to $(\hat\theta',\hat\sigma^{2(1)},\hat\sigma^{2(2)})'$ (for instance $\nabla h_\rho=(1,1,-1,-1,0,0)'$) and $\hat\Sigma_\sigma$ is the covariance matrix of the two group means $\hat\sigma^{2(1)}$ and $\hat\sigma^{2(2)}$ across the bootstrap draws. For $\gamma$ and $\rho$ only $\hat\Omega$ matters, for $\sigma^2$ only $\hat\Sigma_\sigma$, and for $\tilde\lambda$ both, where the covariance between $\hat\sigma^2$ and $(\hat c_1,\hat c_2)$ is again set to zero. The test statistic $z=\hat\Delta_x/\widehat{SE}(\hat\Delta_x)$ is compared to the standard normal distribution and the tables report the two-sided $p$-value.

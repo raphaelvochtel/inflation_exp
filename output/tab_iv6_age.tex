@@ -2,36 +2,36 @@
 \centering
 \caption{\label{tab:iv6_age}Estimation Results with $E_{t-6}$ as Instrument (Same Sample, Measurement-Error-Biased): Age}
 \begingroup
-\setlength{\tabcolsep}{5pt}
-\small
-\begin{tabular}{lccccc}
+\setlength{\tabcolsep}{3pt}
+\footnotesize
+\begin{tabular}{lccccccc}
 \toprule
- & \multicolumn{2}{c}{\textbf{EA}} & \multicolumn{2}{c}{\textbf{US}} & \textbf{Direction} \\
-\cmidrule(lr){2-3}\cmidrule(lr){4-5}
- & $<$50 & 50+ & $<$50 & 50+ & \textbf{agreement} \\
+ & \multicolumn{3}{c}{\textbf{EA}} & \multicolumn{3}{c}{\textbf{US}} & \textbf{Direction} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+ & $<$50 & 50+ & $p$-value & $<$50 & 50+ & $p$-value & \textbf{agreement} \\
 \midrule
-$\hat{c}_1$ & \makecell{0.113 \\ (0.018)} & \makecell{0.115 \\ (0.025)} & \makecell{0.083 \\ (0.032)} & \makecell{0.116 \\ (0.033)} &  \\
+$\hat{c}_1$ & \makecell{0.113 \\ (0.018)} & \makecell{0.115 \\ (0.025)} &  & \makecell{0.083 \\ (0.032)} & \makecell{0.116 \\ (0.033)} &  &  \\
 \addlinespace[0.4em]
-$\hat{c}_2$ & \makecell{0.042 \\ (0.009)} & \makecell{0.045 \\ (0.011)} & \makecell{0.058 \\ (0.031)} & \makecell{0.066 \\ (0.026)} &  \\
+$\hat{c}_2$ & \makecell{0.042 \\ (0.009)} & \makecell{0.045 \\ (0.011)} &  & \makecell{0.058 \\ (0.031)} & \makecell{0.066 \\ (0.026)} &  &  \\
 \addlinespace[0.4em]
-First-stage $F$ & 1873.1 & 1040.3 & 534.4 & 615.8 &  \\
+First-stage $F$ & 1873.1 & 1040.3 &  & 534.4 & 615.8 &  &  \\
 \addlinespace[0.4em]
-$n$ & 328,144 & 187,906 & 14,211 & 16,030 &  \\
+$n$ & 328,144 & 187,906 &  & 14,211 & 16,030 &  &  \\
 \addlinespace[0.4em]
-Individuals & 31,061 & 17,952 & 5,995 & 6,474 &  \\
+Individuals & 31,061 & 17,952 &  & 5,995 & 6,474 &  &  \\
 \midrule
-$\hat{\gamma} = \hat{c}_2/(\hat{c}_1{+}\hat{c}_2)$ & \makecell{0.270 \\ (0.063)} & \makecell{0.284 \\ (0.070)} & \makecell{0.411 \\ (0.146)} & \makecell{0.362 \\ (0.110)} &  \\
+$\hat{\gamma} = \hat{c}_2/(\hat{c}_1{+}\hat{c}_2)$ & \makecell{0.270 \\ (0.063)} & \makecell{0.284 \\ (0.070)} & 0.723 & \makecell{0.411 \\ (0.146)} & \makecell{0.362 \\ (0.110)} & 0.756 &  \\
 \addlinespace[0.4em]
-$\hat{\rho}_\pi = \hat{c}_1{+}\hat{c}_2$ & \makecell{0.155 \\ (0.017)} & \makecell{0.160 \\ (0.026)} & \makecell{0.141 \\ (0.048)} & \makecell{0.181 \\ (0.044)} & Y \\
+$\hat{\rho}_\pi = \hat{c}_1{+}\hat{c}_2$ & \makecell{0.155 \\ (0.017)} & \makecell{0.160 \\ (0.026)} & 0.776 & \makecell{0.141 \\ (0.048)} & \makecell{0.181 \\ (0.044)} & 0.412 & Y \\
 \midrule
-$\hat{\sigma}_\pi^2$ & \makecell{1.152 \\ (0.015)} & \makecell{0.830 \\ (0.015)} & \makecell{1.228 \\ (0.033)} & \makecell{1.139 \\ (0.031)} & Y \\
+$\hat{\sigma}_\pi^2$ & \makecell{1.152 \\ (0.015)} & \makecell{0.830 \\ (0.015)} & $<$0.001 & \makecell{1.228 \\ (0.033)} & \makecell{1.139 \\ (0.031)} & 0.014 & Y \\
 \midrule
-$\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1{+}\hat{c}_2)\hat{\sigma}_\pi^2$ & \makecell{0.041 \\ (0.010)} & \makecell{0.031 \\ (0.011)} & \makecell{0.029 \\ (0.020)} & \makecell{0.048 \\ (0.024)} &  \\
+$\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1{+}\hat{c}_2)\hat{\sigma}_\pi^2$ & \makecell{0.041 \\ (0.010)} & \makecell{0.031 \\ (0.011)} & 0.203 & \makecell{0.029 \\ (0.020)} & \makecell{0.048 \\ (0.024)} & 0.478 &  \\
 \midrule
-Sample period & 2020--2026 & 2020--2026 & 2013--2025 & 2013--2025 &  \\
+Sample period & 2020--2026 & 2020--2026 &  & 2013--2025 & 2013--2025 &  &  \\
 \bottomrule
 \end{tabular}
 \endgroup
 \vspace{0.5em}
-\parbox{\linewidth}{\footnotesize \textit{Note:} Same sample and specification as the main table, but $E_{t-6}$ is the instrument. It is contaminated by measurement error ($\hat{c}_1$ biased downward, $\hat{\gamma}$ upward). The model is quarterly, estimated with monthly observations. $\hat{c}_1$, $\hat{c}_2$: coefficients of the first-differenced equation; cluster-robust first-stage $F$ of the instrument; $n$: observations; Individuals: distinct respondents. $\hat{\gamma} = \hat{c}_2/(\hat{c}_1+\hat{c}_2)$ is the Kalman attention parameter, $\hat{\rho}_\pi = \hat{c}_1+\hat{c}_2$ the perceived persistence of inflation. $\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1+\hat{c}_2)\hat{\sigma}^2$ is the implied structural information cost. The uncertainty $\hat{\sigma}^2_\pi$ is the group average of individual prior variances from the probabilistic bin questions (EA: C1150/C1152, US: Q9). Standard errors in parentheses, clustered two-way by individual and survey wave (EA: country-wave cell, US: wave; delta method for derived quantities). Income: below/above the median (EA: the middle quintile is assigned to the two halves at random, US: the bracket at the median); age: below/above 50; education: college = tertiary education (EA) / bachelor's degree or more (US). Sample period: calendar years covered by the sample; the first year enters only through the lagged expectations. US (EA period): US sample restricted to the EA sample period. Direction agreement: Y if the EA and the US rank the two groups in the same direction (identical sign of the difference between the two group estimates).}
+\parbox{\linewidth}{\footnotesize \textit{Note:} Same sample and specification as the main table, but $E_{t-6}$ is the instrument. It is contaminated by measurement error ($\hat{c}_1$ biased downward, $\hat{\gamma}$ upward). The model is quarterly, estimated with monthly observations. $\hat{c}_1$, $\hat{c}_2$: coefficients of the first-differenced equation; cluster-robust first-stage $F$ of the instrument; $n$: observations; Individuals: distinct respondents. $\hat{\gamma} = \hat{c}_2/(\hat{c}_1+\hat{c}_2)$ is the Kalman attention parameter, $\hat{\rho}_\pi = \hat{c}_1+\hat{c}_2$ the perceived persistence of inflation. $\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1+\hat{c}_2)\hat{\sigma}^2$ is the implied structural information cost. The uncertainty $\hat{\sigma}^2_\pi$ is the group average of individual prior variances from the probabilistic bin questions (EA: C1150/C1152, US: Q9). Standard errors in parentheses, clustered two-way by individual and survey wave (EA: country-wave cell, US: wave; delta method for derived quantities). Income: below/above the median (EA: the middle quintile is assigned to the two halves at random, US: the bracket at the median); age: below/above 50; education: college = tertiary education (EA) / bachelor's degree or more (US). Sample period: calendar years covered by the sample; the first year enters only through the lagged expectations. US (EA period): US sample restricted to the EA sample period. Direction agreement: Y if the EA and the US rank the two groups in the same direction (identical sign of the difference between the two group estimates). $p$-value: test of equal estimates in the two groups (stacked IV regression with the joint clustered covariance matrix; for $\hat{\sigma}^2_\pi$ and $\hat{\tilde{\lambda}}$ with the bootstrap covariance of the group means).}
 \end{table}

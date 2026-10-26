@@ -1,17 +1,20 @@
-# Full estimation block: population row + every group of every (binary) split, for each instrument.
+# Full estimation block: population row + both groups of every binary split, for each instrument.
 #   df         estimation sample (AH variables + group variables with codes 1 / 2)
 #   sigma_ind  individual sigma_pi^2 (columns a0010, sigma_pi_sq_i); group sigma = mean over the group's individuals
 #   splits     split names (`<split>_var` must be a column of df); NULL / character(0): population row only
 #   instruments  named character vector, names = spec labels (iv9 = main, iv6 = "false" iv6 on the same sample)
 #   controls   additional exogenous regressors (e.g. "d_log_tenure")
 #   sigma_raw  raw observation-level variances with a `cl_wave` column; with sigma_se = "pigeonhole" (master) the SEs of the group
-#              means of sigma and of their differences come from the two-way pigeonhole bootstrap, otherwise sd / sqrt(n)
+#              means of sigma and their covariance come from the two-way pigeonhole bootstrap, otherwise sd / sqrt(n) (independent groups)
+# The population row is a single IV regression (estimate_cell()); the two groups of a split are estimated JOINTLY in one stacked,
+# fully interacted IV regression (estimate_stacked(): same estimates as two separate regressions, plus the cross-group covariance).
 # lambda = 2 * c1 * (c1 + c2) * sigma; delta-method SE from the clustered c1, c2 covariance plus the variance of sigma
 # (se_sigma), with zero covariance between sigma and (c1, c2) assumed.
 # Returns list(est = long data frame (spec, split, label, group, estimates ...),
-#              tests = per (spec, split): d_<x> = group 1 - group 2, x in gamma, rho, c1, c2, lambda, sigma, and p_sigma).
-# No p-values for the AH-IV quantities: with wave clustering the group estimates are correlated (common wave shocks), so the
-# zero-covariance difference test is invalid; a valid test needs a stacked, fully interacted IV system.
+#              tests = per (spec, split): d_<x> = group 1 - group 2 for x in gamma, rho, c1, c2, lambda, sigma, and for
+#                      x in gamma, rho, sigma, lambda the SE of the difference (se_d_<x>) and the two-sided normal p-value p_<x>.
+#              The SE of d_gamma, d_rho, d_lambda uses the joint clustered covariance matrix of (c1^1, c2^1, c1^2, c2^2) from the
+#              stacked fit (delta method); d_lambda and d_sigma add the covariance matrix of the two group means of sigma.)
 estimate_spec <- function(df, sigma_ind, splits = binary_splits, labels = binary_labels,
                           instruments = c(iv9 = "E_tm9", iv6 = "E_tm6"), controls = NULL,
                           population = TRUE, sigma_raw = NULL) {
@@ -21,6 +24,7 @@ estimate_spec <- function(df, sigma_ind, splits = binary_splits, labels = binary
   for (s in splits) {
     sv  <- paste0(s, "_var")
     lab <- unname(labels[[sv]])
+    stopifnot(length(lab) == 2L)   # binary splits only
     for (i in seq_along(lab))
       cells[[length(cells) + 1L]] <- list(split = s, label = lab[i], group = i,
                                           d = df[!is.na(df[[sv]]) & df[[sv]] == i, ])
@@ -29,10 +33,26 @@ estimate_spec <- function(df, sigma_ind, splits = binary_splits, labels = binary
   boot <- if (identical(sigma_se, "pigeonhole") && !is.null(sigma_raw))
     sigma_pigeonhole(sigma_raw, lapply(cells, function(cl) unique(cl$d$a0010))) else NULL
 
+  # AH-IV estimates of every cell (one row each) and, per split, the 4 x 4 joint covariance matrix of the stacked fit
+  fits <- lapply(instruments, function(ins) {
+    rows <- vector("list", length(cells))
+    Vs   <- list()
+    if (population) rows[[1L]] <- estimate_cell(df, ins, controls)
+    for (s in splits) {
+      sv <- paste0(s, "_var")
+      d2 <- df[!is.na(df[[sv]]), ]
+      st <- estimate_stacked(d2, d2[[sv]], ins, controls)
+      ci <- which(vapply(cells, function(cl) identical(cl$split, s), logical(1L)))
+      rows[ci] <- list(st$rows[1L, ], st$rows[2L, ])
+      Vs[[s]]  <- st$V
+    }
+    list(rows = rows, V = Vs)
+  })
+
   est <- bind_rows(lapply(names(instruments), function(sp) {
     bind_rows(lapply(seq_along(cells), function(ci) {
       cl    <- cells[[ci]]
-      r     <- estimate_cell(cl$d, instruments[[sp]], controls)
+      r     <- fits[[sp]]$rows[[ci]]
       sg    <- sigma_ind$sigma_pi_sq_i[sigma_ind$a0010 %in% cl$d$a0010]
       sigma <- mean(sg)
       se_sigma <- if (is.null(boot)) sd(sg) / sqrt(length(sg)) else boot$se[ci]
@@ -50,31 +70,34 @@ estimate_spec <- function(df, sigma_ind, splits = binary_splits, labels = binary
     }))
   }))
 
+  # Group 1 - group 2 differences. Parameter vector (c1^1, c2^1, c1^2, c2^2, sigma^1, sigma^2); covariance matrix =
+  # blockdiag(joint IV covariance of the stacked fit, covariance of the two group means of sigma); zero covariance between
+  # sigma and the IV coefficients assumed (as in se_lambda).
   tests <- bind_rows(lapply(names(instruments), function(sp) {
     bind_rows(lapply(splits, function(s) {
-      e <- est[est$spec == sp & est$split == s, ]
-      e <- e[order(e$group), ]
-      if (nrow(e) != 2L) return(NULL)
-      sv    <- paste0(s, "_var")
-      sig_g <- df %>%
-        distinct(a0010, g = .data[[sv]]) %>%
-        filter(!is.na(g)) %>%
-        inner_join(sigma_ind, by = "a0010")
-      p_sigma <- if (n_distinct(sig_g$g) == 2L)
-        anova(lm(sigma_pi_sq_i ~ factor(g), data = sig_g))[1, "Pr(>F)"] else NA_real_
+      ci <- which(vapply(cells, function(cl) identical(cl$split, s), logical(1L)))
+      e  <- est[est$spec == sp & est$split == s, ]
+      e  <- e[order(e$group), ]
+      a  <- e[1L, ]; b <- e[2L, ]
+      Vs <- if (is.null(boot)) diag(e$se_sigma^2, 2L) else cov(boot$draws[, ci], use = "pairwise.complete.obs")
+      Vf <- matrix(0, 6L, 6L)
+      Vf[1:4, 1:4] <- fits[[sp]]$V[[s]]
+      Vf[5:6, 5:6] <- Vs
+      dgam <- function(r) c(-r$c2, r$c1) / (r$c1 + r$c2)^2
+      dlam <- function(r) c(2 * (2 * r$c1 + r$c2) * r$sigma, 2 * r$c1 * r$sigma)
+      grad <- list(
+        gamma  = c(dgam(a), -dgam(b), 0, 0),
+        rho    = c(1, 1, -1, -1, 0, 0),
+        sigma  = c(0, 0, 0, 0, 1, -1),
+        lambda = c(dlam(a), -dlam(b), 2 * a$c1 * (a$c1 + a$c2), -2 * b$c1 * (b$c1 + b$c2))
+      )
       out <- data.frame(spec = sp, split = s, stringsAsFactors = FALSE)
-      for (x in list(c("gamma", "se_gamma"), c("rho", "se_rho"), c("c1", "se_c1"),
-                     c("c2", "se_c2"), c("lambda", "se_lambda"))) {
-        out[[paste0("d_", x[1L])]] <- e[[x[1L]]][1L] - e[[x[1L]]][2L]
+      for (x in c("gamma", "rho", "c1", "c2", "lambda", "sigma")) out[[paste0("d_", x)]] <- e[[x]][1L] - e[[x]][2L]
+      for (x in names(grad)) {
+        se_d <- sqrt(as.numeric(t(grad[[x]]) %*% Vf %*% grad[[x]]))
+        out[[paste0("se_d_", x)]] <- se_d
+        out[[paste0("p_", x)]]    <- 2 * pnorm(-abs(out[[paste0("d_", x)]] / se_d))
       }
-      out$d_sigma <- e$sigma[1L] - e$sigma[2L]
-      if (!is.null(boot)) {   # bootstrap SE of the difference (group means are correlated through common waves)
-        ci   <- which(vapply(cells, function(cl) identical(cl$split, s), logical(1L)))
-        se_d <- sd(boot$draws[, ci[2L]] - boot$draws[, ci[1L]], na.rm = TRUE)
-        out$se_d_sigma <- se_d
-        p_sigma <- 2 * pnorm(-abs(out$d_sigma / se_d))
-      }
-      out$p_sigma <- p_sigma
       out
     }))
   }))

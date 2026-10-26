@@ -64,22 +64,26 @@ sigma_round <- "\\hat{\\sigma}^2_{\\mathrm{round}}"
 kinds <- list(
   main = list(
     ea = only(res_EA$main$est, "iv9"), us = only(res_US$main$est, "iv9"),
+    tea = only(res_EA$main$tests, "iv9"), tus = only(res_US$main$tests, "iv9"),
     us_ea = only(res_US$eaperiod$main$est, "iv9"),
     caption = "Estimation Results", note = note_iv9, sigma_label = sigma_std
   ),
   iv6 = list(
     ea = only(res_EA$main$est, "iv6"), us = only(res_US$main$est, "iv6"),
+    tea = only(res_EA$main$tests, "iv6"), tus = only(res_US$main$tests, "iv6"),
     us_ea = only(res_US$eaperiod$main$est, "iv6"),
     caption = "Estimation Results with $E_{t-6}$ as Instrument (Same Sample, Measurement-Error-Biased)",
     note = note_iv6, sigma_label = sigma_std
   ),
   tenure = list(
     ea = res_EA$robust$tenure$est, us = res_US$robust$tenure$est,
+    tea = res_EA$robust$tenure$tests, tus = res_US$robust$tenure$tests,
     us_ea = res_US$eaperiod$tenure$est,
     caption = "Estimation Results Controlling for Survey Tenure", note = note_tenure, sigma_label = sigma_std
   ),
   rounding = list(
     ea = res_EA$robust$rounding$est, us = res_US$robust$rounding$est,
+    tea = res_EA$robust$rounding$tests, tus = res_US$robust$rounding$tests,
     us_ea = res_US$eaperiod$rounding$est,
     caption = "Estimation Results with Rounding-Based Uncertainty", note = note_rounding, sigma_label = sigma_round
   )
@@ -89,7 +93,7 @@ for (k in names(kinds)) {
   kk <- kinds[[k]]
   write_joint_tables(kk$ea, kk$us, kk$us_ea, period_ea, period_us, period_us_ea,
                      kind = k, caption_stub = kk$caption, note = kk$note, sigma_label = kk$sigma_label,
-                     out_dir = out_dir)
+                     out_dir = out_dir, tests_ea = kk$tea, tests_us = kk$tus)
   plot_gamma_differences_joint(kk$ea, kk$us, file.path(out_dir, paste0("gamma_differences_", k, ".png")))
 }
 
@@ -102,7 +106,9 @@ for (w in win_names) {
     period_ea = res_EA$robust$windows$windows$label[res_EA$robust$windows$windows$window == w],
     period_us = res_US$robust$windows$windows$label[res_US$robust$windows$windows$window == w],
     kind = paste0("window_", w), caption_stub = paste0("Estimation Results, Sample Window ", w),
-    note = note_window, sigma_label = sigma_std, out_dir = out_dir
+    note = note_window, sigma_label = sigma_std, out_dir = out_dir,
+    tests_ea = res_EA$robust$windows$tests[res_EA$robust$windows$tests$window == w, ],
+    tests_us = res_US$robust$windows$tests[res_US$robust$windows$tests$window == w, ]
   )
 }
 

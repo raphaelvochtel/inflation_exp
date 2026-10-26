@@ -2,36 +2,36 @@
 \centering
 \caption{\label{tab:window_w2_age}Estimation Results, Sample Window w2: Age}
 \begingroup
-\setlength{\tabcolsep}{5pt}
-\small
-\begin{tabular}{lccccc}
+\setlength{\tabcolsep}{3pt}
+\footnotesize
+\begin{tabular}{lccccccc}
 \toprule
- & \multicolumn{2}{c}{\textbf{EA}} & \multicolumn{2}{c}{\textbf{US}} & \textbf{Direction} \\
-\cmidrule(lr){2-3}\cmidrule(lr){4-5}
- & $<$50 & 50+ & $<$50 & 50+ & \textbf{agreement} \\
+ & \multicolumn{3}{c}{\textbf{EA}} & \multicolumn{3}{c}{\textbf{US}} & \textbf{Direction} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+ & $<$50 & 50+ & $p$-value & $<$50 & 50+ & $p$-value & \textbf{agreement} \\
 \midrule
-$\hat{c}_1$ & \makecell{0.488 \\ (0.180)} & \makecell{0.599 \\ (0.358)} & \makecell{0.587 \\ (0.379)} & \makecell{0.920 \\ (0.394)} &  \\
+$\hat{c}_1$ & \makecell{0.488 \\ (0.180)} & \makecell{0.599 \\ (0.358)} &  & \makecell{0.587 \\ (0.379)} & \makecell{0.920 \\ (0.394)} &  &  \\
 \addlinespace[0.4em]
-$\hat{c}_2$ & \makecell{0.029 \\ (0.018)} & \makecell{0.041 \\ (0.025)} & \makecell{0.056 \\ (0.056)} & \makecell{0.032 \\ (0.054)} &  \\
+$\hat{c}_2$ & \makecell{0.029 \\ (0.018)} & \makecell{0.041 \\ (0.025)} &  & \makecell{0.056 \\ (0.056)} & \makecell{0.032 \\ (0.054)} &  &  \\
 \addlinespace[0.4em]
-First-stage $F$ & 44.4 & 12.5 & 7.7 & 13.1 &  \\
+First-stage $F$ & 44.4 & 12.5 &  & 7.7 & 13.1 &  &  \\
 \addlinespace[0.4em]
-$n$ & 167,068 & 105,999 & 7,616 & 7,239 &  \\
+$n$ & 167,068 & 105,999 &  & 7,616 & 7,239 &  &  \\
 \addlinespace[0.4em]
-Individuals & 19,591 & 12,298 & 3,108 & 2,913 &  \\
+Individuals & 19,591 & 12,298 &  & 3,108 & 2,913 &  &  \\
 \midrule
-$\hat{\gamma} = \hat{c}_2/(\hat{c}_1{+}\hat{c}_2)$ & \makecell{0.057 \\ (0.044)} & \makecell{0.064 \\ (0.050)} & \makecell{0.087 \\ (0.087)} & \makecell{0.034 \\ (0.060)} &  \\
+$\hat{\gamma} = \hat{c}_2/(\hat{c}_1{+}\hat{c}_2)$ & \makecell{0.057 \\ (0.044)} & \makecell{0.064 \\ (0.050)} & 0.818 & \makecell{0.087 \\ (0.087)} & \makecell{0.034 \\ (0.060)} & 0.574 &  \\
 \addlinespace[0.4em]
-$\hat{\rho}_\pi = \hat{c}_1{+}\hat{c}_2$ & \makecell{0.518 \\ (0.175)} & \makecell{0.640 \\ (0.360)} & \makecell{0.643 \\ (0.393)} & \makecell{0.952 \\ (0.383)} & Y \\
+$\hat{\rho}_\pi = \hat{c}_1{+}\hat{c}_2$ & \makecell{0.518 \\ (0.175)} & \makecell{0.640 \\ (0.360)} & 0.653 & \makecell{0.643 \\ (0.393)} & \makecell{0.952 \\ (0.383)} & 0.550 & Y \\
 \midrule
-$\hat{\sigma}_\pi^2$ & \makecell{1.083 \\ (0.017)} & \makecell{0.739 \\ (0.017)} & \makecell{1.434 \\ (0.053)} & \makecell{1.365 \\ (0.060)} & Y \\
+$\hat{\sigma}_\pi^2$ & \makecell{1.083 \\ (0.017)} & \makecell{0.739 \\ (0.017)} & $<$0.001 & \makecell{1.434 \\ (0.053)} & \makecell{1.365 \\ (0.060)} & 0.230 & Y \\
 \midrule
-$\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1{+}\hat{c}_2)\hat{\sigma}_\pi^2$ & \makecell{0.548 \\ (0.387)} & \makecell{0.567 \\ (0.658)} & \makecell{1.084 \\ (1.359)} & \makecell{2.391 \\ (1.983)} & Y \\
+$\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1{+}\hat{c}_2)\hat{\sigma}_\pi^2$ & \makecell{0.548 \\ (0.387)} & \makecell{0.567 \\ (0.658)} & 0.968 & \makecell{1.084 \\ (1.359)} & \makecell{2.391 \\ (1.983)} & 0.574 & Y \\
 \midrule
-Sample period & 2023--2026 & 2023--2026 & 2019--2025 & 2019--2025 &  \\
+Sample period & 2023--2026 & 2023--2026 &  & 2019--2025 & 2019--2025 &  &  \\
 \bottomrule
 \end{tabular}
 \endgroup
 \vspace{0.5em}
-\parbox{\linewidth}{\footnotesize \textit{Note:} Main specification estimated on one sample window (waves of the dependent observation); instrument $E_{t-9}$. The model is quarterly, estimated with monthly observations. $\hat{c}_1$, $\hat{c}_2$: coefficients of the first-differenced equation; cluster-robust first-stage $F$ of the instrument; $n$: observations; Individuals: distinct respondents. $\hat{\gamma} = \hat{c}_2/(\hat{c}_1+\hat{c}_2)$ is the Kalman attention parameter, $\hat{\rho}_\pi = \hat{c}_1+\hat{c}_2$ the perceived persistence of inflation. $\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1+\hat{c}_2)\hat{\sigma}^2$ is the implied structural information cost. The uncertainty $\hat{\sigma}^2_\pi$ is the group average of individual prior variances from the probabilistic bin questions (EA: C1150/C1152, US: Q9). Standard errors in parentheses, clustered two-way by individual and survey wave (EA: country-wave cell, US: wave; delta method for derived quantities). Income: below/above the median (EA: the middle quintile is assigned to the two halves at random, US: the bracket at the median); age: below/above 50; education: college = tertiary education (EA) / bachelor's degree or more (US). Sample period: calendar years covered by the sample; the first year enters only through the lagged expectations. US (EA period): US sample restricted to the EA sample period. Direction agreement: Y if the EA and the US rank the two groups in the same direction (identical sign of the difference between the two group estimates).}
+\parbox{\linewidth}{\footnotesize \textit{Note:} Main specification estimated on one sample window (waves of the dependent observation); instrument $E_{t-9}$. The model is quarterly, estimated with monthly observations. $\hat{c}_1$, $\hat{c}_2$: coefficients of the first-differenced equation; cluster-robust first-stage $F$ of the instrument; $n$: observations; Individuals: distinct respondents. $\hat{\gamma} = \hat{c}_2/(\hat{c}_1+\hat{c}_2)$ is the Kalman attention parameter, $\hat{\rho}_\pi = \hat{c}_1+\hat{c}_2$ the perceived persistence of inflation. $\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1+\hat{c}_2)\hat{\sigma}^2$ is the implied structural information cost. The uncertainty $\hat{\sigma}^2_\pi$ is the group average of individual prior variances from the probabilistic bin questions (EA: C1150/C1152, US: Q9). Standard errors in parentheses, clustered two-way by individual and survey wave (EA: country-wave cell, US: wave; delta method for derived quantities). Income: below/above the median (EA: the middle quintile is assigned to the two halves at random, US: the bracket at the median); age: below/above 50; education: college = tertiary education (EA) / bachelor's degree or more (US). Sample period: calendar years covered by the sample; the first year enters only through the lagged expectations. US (EA period): US sample restricted to the EA sample period. Direction agreement: Y if the EA and the US rank the two groups in the same direction (identical sign of the difference between the two group estimates). $p$-value: test of equal estimates in the two groups (stacked IV regression with the joint clustered covariance matrix; for $\hat{\sigma}^2_\pi$ and $\hat{\tilde{\lambda}}$ with the bootstrap covariance of the group means).}
 \end{table}

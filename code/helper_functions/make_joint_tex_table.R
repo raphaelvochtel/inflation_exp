@@ -1,4 +1,4 @@
-# LaTeX table with EA and US estimates side by side (no p-value columns).
+# LaTeX table with EA and US estimates side by side.
 #   cols: list of columns, each list(top, header, row, period):
 #         top = survey label above the column ("EA", "US", ...), header = group label, row = one-row data frame of
 #         estimates (columns of estimate_spec()$est), period = sample period text ("2020--2026").
@@ -9,10 +9,13 @@
 #   direction: adds a last column "Direction agreement" (needs 4 columns: EA group 1, EA group 2, US group 1, US group 2);
 #         a "Y" in the rows gamma, rho, sigma, lambda if EA and US rank the two groups in the same direction
 #         (identical sign of group 1 - group 2, unrounded point estimates), else empty.
+#   pvals: adds a p-value column after the two EA columns and after the two US columns (needs 4 columns); list(ea = , us = ),
+#         each a one-row data frame of estimate_spec()$tests (columns p_gamma, p_rho, p_sigma, p_lambda): p-value of the test that
+#         the two groups' estimates are equal, shown in the rows gamma, rho, sigma, lambda.
 make_joint_tex_table <- function(cols, file, caption, label, note = NULL,
-                                 sigma_label = "\\hat{\\sigma}_\\pi^2", resize = FALSE, direction = FALSE) {
+                                 sigma_label = "\\hat{\\sigma}_\\pi^2", resize = FALSE, direction = FALSE, pvals = NULL) {
   nc <- length(cols)
-  stopifnot(!direction || nc == 4L)
+  stopifnot((!direction && is.null(pvals)) || nc == 4L)
 
   fmt_num <- function(x, d) if (is.null(x) || length(x) == 0L || is.na(x)) "" else formatC(x, format = "f", digits = d)
   fmt_int <- function(x) if (is.null(x) || length(x) == 0L || is.na(x)) "" else formatC(as.integer(x), format = "d", big.mark = ",")
@@ -26,6 +29,13 @@ make_joint_tex_table <- function(cols, file, caption, label, note = NULL,
     v <- vapply(cols, function(c) as.numeric(c$row[[key]]), numeric(1))
     d <- c(v[1L] - v[2L], v[3L] - v[4L])
     if (anyNA(d) || any(d == 0)) "" else if (sign(d[1L]) == sign(d[2L])) "Y" else ""
+  }
+  fmt_p <- function(p) if (is.null(p) || length(p) == 0L || is.na(p)) "" else if (p < 0.001) "$<$0.001" else formatC(p, format = "f", digits = 3)
+  # displayed columns: data columns (integer index into cols) and, with pvals, a p-value column ("ea" / "us") after the
+  # two group columns of each survey
+  disp <- if (is.null(pvals)) as.list(seq_len(nc)) else list(1L, 2L, "ea", 3L, 4L, "us")
+  cell_of <- function(b, dc) {
+    if (is.numeric(dc)) b$f(cols[[dc]]) else if (is.null(b$key)) "" else fmt_p(pvals[[dc]][[paste0("p_", b$key)]])
   }
 
   body <- list(
@@ -43,11 +53,25 @@ make_joint_tex_table <- function(cols, file, caption, label, note = NULL,
     list(lab = paste0("$\\hat{\\tilde{\\lambda}} = 2\\hat{c}_1(\\hat{c}_1{+}\\hat{c}_2)", sigma_label, "$"),
          f = function(c) est_se(c$row, "lambda", "se_lambda"), key = "lambda"),
     "midrule",
-    list(lab = "Sample period",             f = function(c) fmt_period(c$period))
+    list(lab = "Sample period",             f = function(c) fmt_period(c$period), merge = TRUE)
   )
 
-  tops    <- vapply(cols, function(c) tex_label(c$top), character(1))
-  headers <- vapply(cols, function(c) tex_label(c$header), character(1))
+  # a p-value column takes the survey label of the group column before it
+  tops    <- vapply(disp, function(dc) tex_label(cols[[if (is.numeric(dc)) dc else if (dc == "ea") 2L else 4L]]$top), character(1))
+  headers <- vapply(disp, function(dc) if (is.numeric(dc)) tex_label(cols[[dc]]$header) else "$p$-value", character(1))
+
+  # cells of a row that is shown once per survey: if all data columns of a survey (same `top`) carry the same text, the
+  # text is centred over the survey's columns (\multicolumn), otherwise the cells are shown separately
+  merged_cells <- function(b) {
+    runs   <- rle(tops)
+    ends   <- cumsum(runs$lengths); starts <- ends - runs$lengths + 1L
+    unlist(lapply(seq_along(ends), function(r) {
+      idx  <- starts[r]:ends[r]
+      vals <- vapply(disp[idx], function(dc) if (is.numeric(dc)) b$f(cols[[dc]]) else "", character(1))
+      uq   <- unique(vals[nzchar(vals)])
+      if (length(uq) == 1L && length(idx) > 1L) paste0("\\multicolumn{", length(idx), "}{c}{", uq, "}") else vals
+    }))
+  }
 
   if (!anyDuplicated(tops)) {
     hdr <- paste0(" & ", paste0("\\textbf{", tops, "}", collapse = " & "),
@@ -68,21 +92,23 @@ make_joint_tex_table <- function(cols, file, caption, label, note = NULL,
     if (identical(b, "midrule")) {
       lines_body <- c(lines_body, "\\midrule")
     } else {
-      lines_body <- c(lines_body, paste0(b$lab, " & ", paste(vapply(cols, b$f, character(1)), collapse = " & "),
+      cells <- if (isTRUE(b$merge)) merged_cells(b) else vapply(disp, function(dc) cell_of(b, dc), character(1))
+      lines_body <- c(lines_body, paste0(b$lab, " & ", paste(cells, collapse = " & "),
                                               if (direction) paste0(" & ", agree_of(b$key)), " \\\\"))
       nxt <- if (i < length(body)) body[[i + 1L]] else "midrule"
       if (!identical(nxt, "midrule")) lines_body <- c(lines_body, "\\addlinespace[0.4em]")
     }
   }
 
-  col_spec <- paste0("l", paste(rep("c", nc + direction), collapse = ""))
+  col_spec <- paste0("l", paste(rep("c", length(disp) + direction), collapse = ""))
   lines <- c(
     "\\begin{table}[H]",
     "\\centering",
     paste0("\\caption{\\label{", label, "}", caption, "}"),
     "\\begingroup",
-    "\\setlength{\\tabcolsep}{5pt}",
-    if (resize) c("\\resizebox{\\linewidth}{!}{%", "\\fontsize{8}{10}\\selectfont") else "\\small",
+    paste0("\\setlength{\\tabcolsep}{", if (is.null(pvals)) "5pt" else "3pt", "}"),   # tables with p-value columns are wider
+    if (resize) c("\\resizebox{\\linewidth}{!}{%", "\\fontsize{8}{10}\\selectfont")
+    else if (is.null(pvals)) "\\small" else "\\footnotesize",
     paste0("\\begin{tabular}{", col_spec, "}"),
     "\\toprule",
     hdr,
