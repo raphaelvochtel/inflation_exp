@@ -22,14 +22,15 @@ only <- function(est, sp) est[est$spec == sp, ]
 
 note_common <- paste0(
   "The model is quarterly, estimated with monthly observations. $\\hat{c}_1$, $\\hat{c}_2$: coefficients of the ",
-  "first-differenced equation; first-stage $F$ of the instrument; $n$: observations; Individuals: distinct respondents. ",
+  "first-differenced equation; cluster-robust first-stage $F$ of the instrument; $n$: observations; Individuals: distinct respondents. ",
   "$\\hat{\\gamma} = \\hat{c}_2/(\\hat{c}_1+\\hat{c}_2)$ is the Kalman attention parameter, $\\hat{\\rho}_\\pi = \\hat{c}_1+\\hat{c}_2$ ",
   "the perceived persistence of inflation. $\\hat{\\tilde{\\lambda}} = 2\\hat{c}_1(\\hat{c}_1+\\hat{c}_2)\\hat{\\sigma}^2$ is the implied ",
   "structural information cost. The uncertainty $\\hat{\\sigma}^2_\\pi$ is the group average of individual prior variances from ",
-  "the probabilistic bin questions (EA: C1150/C1152, US: Q9). Standard errors in parentheses, clustered at the individual ",
-  "level (delta method for derived quantities). Income: below/above the median (EA: the middle quintile is assigned to ",
+  "the probabilistic bin questions (EA: C1150/C1152, US: Q9). Standard errors in parentheses, clustered two-way by ",
+  "individual and survey wave (EA: country-wave cell, US: wave; delta method for derived quantities). Income: below/above the median (EA: the middle quintile is assigned to ",
   "the two halves at random, US: the bracket at the median); age: below/above 50; education: college = tertiary education ",
-  "(EA) / bachelor's degree or more (US). US (EA period): US sample restricted to the EA sample period."
+  "(EA) / bachelor's degree or more (US). Sample period: calendar years covered by the sample; the first year enters ",
+  "only through the lagged expectations. US (EA period): US sample restricted to the EA sample period."
 )
 
 note_iv9 <- paste0(
@@ -106,6 +107,28 @@ for (w in win_names) {
 }
 
 
+#### Rounding propensities ####
+
+write_rounding_props_table(
+  props_ea = res_EA$robust$rounding$props, props_us = res_US$robust$rounding$props,
+  main_ea = only(res_EA$main$est, "iv9"), main_us = only(res_US$main$est, "iv9"),
+  file = file.path(out_dir, "rounding_propensities.tex"),
+  note_text = paste0(
+    "\\textit{Note:} Raw rounding propensities are the share of non-zero 12-month-ahead point-forecast responses ",
+    "(EA: C1120, US: Q8v2part2) divisible by the given grid value. Corrected propensities remove double-counting ",
+    "across grid levels, e.g.\\ a response divisible by 10 is trivially also divisible by 5, 2, 1 and 0.5 ",
+    "(see \\textcite{binder_measuring_2017}). ",
+    "$\\hat{\\sigma}^2_{\\text{round}} = \\sum_k \\tilde{p}_{k} \\cdot k^2/12$ is the group-average implied ",
+    "variance of a uniform distribution over each respondent's typical rounding interval -- the ",
+    "rounding-based stand-in for $\\hat{\\sigma}_\\pi^2$ used in Tables \\ref{tab:rounding_population}--\\ref{tab:rounding_educ}. ",
+    "$\\hat{\\sigma}^2_{\\text{round}}/\\hat{\\sigma}_\\pi^2$ is the ratio of the rounding-based stand-in to the ",
+    "bin-based $\\hat{\\sigma}_\\pi^2$ of the main results (Tables \\ref{tab:main_population}--\\ref{tab:main_educ}) for the ",
+    "same group, i.e.\\ the implied scaling factor between the two variance proxies. ",
+    "All moments are simple (unweighted) group means over AH-sample individuals."
+  )
+)
+
+
 #### Country (EA) / region (US) robustness ####
 
 write_unit_table(
@@ -125,7 +148,10 @@ make_desc_stats_tex_table(
   caption = "Descriptive Statistics: 1-Year Ahead Inflation Expectations and Beliefs",
   file = file.path(out_dir, "desc_stats.tex"),
   note_text = paste0(
-    "\\textit{Note:} Filtered estimation samples. $N$: individual-wave observations; Ind.: distinct respondents. ",
+    "\\textit{Note:} Filtered estimation samples, not the raw surveys (EA: 1,374,302 respondent-waves of 168,388 respondents; ",
+    "US: 186,660 respondent-waves of 24,592 respondents): respondents with at least one valid Anderson-Hsiao observation, ",
+    "and the respondent-waves entering the regressions (waves $t$, $t-3$, $t-6$, $t-9$ of the retained observations) with a ",
+    "valid bin answer and a point forecast between $-40\\%$ and $60\\%$. $N$: respondent-waves; Ind.: distinct respondents. ",
     "\\textit{Point Forecast}: 12-month-ahead inflation expectation (EA: C1120, US: Q8v2part2). Mean, Std, Q25, Q50, Q75: ",
     "cross-sectional moments; w/in-Std: mean within-individual standard deviation across waves. ",
     "\\textit{Probabilistic Bin}: EA: C1150 (waves 1--30) / C1152 (waves 31+), US: Q9. $\\mu_\\pi$: cross-sectional mean of the ",

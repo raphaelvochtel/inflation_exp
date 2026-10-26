@@ -1,0 +1,35 @@
+\begin{table}[H]
+\centering
+\caption{\label{tab:tenure_population}Estimation Results Controlling for Survey Tenure: Population}
+\begingroup
+\setlength{\tabcolsep}{5pt}
+\small
+\begin{tabular}{lccc}
+\toprule
+ & \textbf{EA} & \textbf{US} & \textbf{US (EA period)} \\
+\midrule
+$\hat{c}_1$ & \makecell{0.621 \\ (0.087)} & \makecell{0.632 \\ (0.171)} & \makecell{0.610 \\ (0.223)} \\
+\addlinespace[0.4em]
+$\hat{c}_2$ & \makecell{0.039 \\ (0.012)} & \makecell{0.056 \\ (0.031)} & \makecell{0.122 \\ (0.071)} \\
+\addlinespace[0.4em]
+First-stage $F$ & 187.5 & 46.2 & 24.8 \\
+\addlinespace[0.4em]
+$n$ & 516,050 & 30,241 & 12,243 \\
+\addlinespace[0.4em]
+Individuals & 49,013 & 12,469 & 4,959 \\
+\midrule
+$\hat{\gamma} = \hat{c}_2/(\hat{c}_1{+}\hat{c}_2)$ & \makecell{0.059 \\ (0.021)} & \makecell{0.082 \\ (0.046)} & \makecell{0.166 \\ (0.091)} \\
+\addlinespace[0.4em]
+$\hat{\rho}_\pi = \hat{c}_1{+}\hat{c}_2$ & \makecell{0.660 \\ (0.085)} & \makecell{0.688 \\ (0.175)} & \makecell{0.732 \\ (0.241)} \\
+\midrule
+$\hat{\sigma}_\pi^2$ & \makecell{1.034 \\ (0.013)} & \makecell{1.182 \\ (0.026)} & \makecell{1.458 \\ (0.048)} \\
+\midrule
+$\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1{+}\hat{c}_2)\hat{\sigma}_\pi^2$ & \makecell{0.847 \\ (0.228)} & \makecell{1.027 \\ (0.538)} & \makecell{1.303 \\ (0.896)} \\
+\midrule
+Sample period & 2020--2026 & 2013--2025 & 2020--2025 \\
+\bottomrule
+\end{tabular}
+\endgroup
+\vspace{0.5em}
+\parbox{\linewidth}{\footnotesize \textit{Note:} Main specification with the change in log survey tenure, $\log(\text{tenure}_t)-\log(\text{tenure}_{t-3})$, as additional regressor; instrument $E_{t-9}$. The model is quarterly, estimated with monthly observations. $\hat{c}_1$, $\hat{c}_2$: coefficients of the first-differenced equation; cluster-robust first-stage $F$ of the instrument; $n$: observations; Individuals: distinct respondents. $\hat{\gamma} = \hat{c}_2/(\hat{c}_1+\hat{c}_2)$ is the Kalman attention parameter, $\hat{\rho}_\pi = \hat{c}_1+\hat{c}_2$ the perceived persistence of inflation. $\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1+\hat{c}_2)\hat{\sigma}^2$ is the implied structural information cost. The uncertainty $\hat{\sigma}^2_\pi$ is the group average of individual prior variances from the probabilistic bin questions (EA: C1150/C1152, US: Q9). Standard errors in parentheses, clustered two-way by individual and survey wave (EA: country-wave cell, US: wave; delta method for derived quantities). Income: below/above the median (EA: the middle quintile is assigned to the two halves at random, US: the bracket at the median); age: below/above 50; education: college = tertiary education (EA) / bachelor's degree or more (US). Sample period: calendar years covered by the sample; the first year enters only through the lagged expectations. US (EA period): US sample restricted to the EA sample period.}
+\end{table}

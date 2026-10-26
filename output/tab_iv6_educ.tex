@@ -1,0 +1,37 @@
+\begin{table}[H]
+\centering
+\caption{\label{tab:iv6_educ}Estimation Results with $E_{t-6}$ as Instrument (Same Sample, Measurement-Error-Biased): Education}
+\begingroup
+\setlength{\tabcolsep}{5pt}
+\small
+\begin{tabular}{lccccc}
+\toprule
+ & \multicolumn{2}{c}{\textbf{EA}} & \multicolumn{2}{c}{\textbf{US}} & \textbf{Direction} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & no college & college & no college & college & \textbf{agreement} \\
+\midrule
+$\hat{c}_1$ & \makecell{0.109 \\ (0.021)} & \makecell{0.118 \\ (0.019)} & \makecell{0.093 \\ (0.031)} & \makecell{0.114 \\ (0.035)} &  \\
+\addlinespace[0.4em]
+$\hat{c}_2$ & \makecell{0.045 \\ (0.011)} & \makecell{0.042 \\ (0.009)} & \makecell{0.051 \\ (0.039)} & \makecell{0.071 \\ (0.023)} &  \\
+\addlinespace[0.4em]
+First-stage $F$ & 1546.1 & 1515.5 & 738.1 & 485.0 &  \\
+\addlinespace[0.4em]
+$n$ & 219,279 & 296,771 & 12,700 & 17,541 &  \\
+\addlinespace[0.4em]
+Individuals & 21,072 & 27,941 & 5,326 & 7,143 &  \\
+\midrule
+$\hat{\gamma} = \hat{c}_2/(\hat{c}_1{+}\hat{c}_2)$ & \makecell{0.290 \\ (0.074)} & \makecell{0.262 \\ (0.057)} & \makecell{0.354 \\ (0.180)} & \makecell{0.384 \\ (0.102)} &  \\
+\addlinespace[0.4em]
+$\hat{\rho}_\pi = \hat{c}_1{+}\hat{c}_2$ & \makecell{0.154 \\ (0.020)} & \makecell{0.160 \\ (0.019)} & \makecell{0.144 \\ (0.053)} & \makecell{0.185 \\ (0.044)} & Y \\
+\midrule
+$\hat{\sigma}_\pi^2$ & \makecell{1.156 \\ (0.018)} & \makecell{0.942 \\ (0.014)} & \makecell{1.653 \\ (0.043)} & \makecell{0.830 \\ (0.022)} & Y \\
+\midrule
+$\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1{+}\hat{c}_2)\hat{\sigma}_\pi^2$ & \makecell{0.039 \\ (0.012)} & \makecell{0.036 \\ (0.010)} & \makecell{0.044 \\ (0.028)} & \makecell{0.035 \\ (0.018)} & Y \\
+\midrule
+Sample period & 2020--2026 & 2020--2026 & 2013--2025 & 2013--2025 &  \\
+\bottomrule
+\end{tabular}
+\endgroup
+\vspace{0.5em}
+\parbox{\linewidth}{\footnotesize \textit{Note:} Same sample and specification as the main table, but $E_{t-6}$ is the instrument. It is contaminated by measurement error ($\hat{c}_1$ biased downward, $\hat{\gamma}$ upward). The model is quarterly, estimated with monthly observations. $\hat{c}_1$, $\hat{c}_2$: coefficients of the first-differenced equation; cluster-robust first-stage $F$ of the instrument; $n$: observations; Individuals: distinct respondents. $\hat{\gamma} = \hat{c}_2/(\hat{c}_1+\hat{c}_2)$ is the Kalman attention parameter, $\hat{\rho}_\pi = \hat{c}_1+\hat{c}_2$ the perceived persistence of inflation. $\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1+\hat{c}_2)\hat{\sigma}^2$ is the implied structural information cost. The uncertainty $\hat{\sigma}^2_\pi$ is the group average of individual prior variances from the probabilistic bin questions (EA: C1150/C1152, US: Q9). Standard errors in parentheses, clustered two-way by individual and survey wave (EA: country-wave cell, US: wave; delta method for derived quantities). Income: below/above the median (EA: the middle quintile is assigned to the two halves at random, US: the bracket at the median); age: below/above 50; education: college = tertiary education (EA) / bachelor's degree or more (US). Sample period: calendar years covered by the sample; the first year enters only through the lagged expectations. US (EA period): US sample restricted to the EA sample period. Direction agreement: Y if the EA and the US rank the two groups in the same direction (identical sign of the difference between the two group estimates).}
+\end{table}

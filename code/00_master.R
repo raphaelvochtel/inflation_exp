@@ -59,9 +59,9 @@ rm(f)
 input_ea <- file.path(my_dir, "input_data", "ECB CES")
 input_us <- file.path(my_dir, "input_data", "FED SCE")
 
-# ALL outputs of the pipeline (diagnostic plots, descriptive stats, joint tables, plots) go into this one folder;
+# ALL outputs of the pipeline (diagnostic plots, descriptive stats, joint tables, plots) go directly into output/;
 # files of the survey scripts carry the prefix "EA_" / "US_"
-out_dir <- file.path(my_dir, "output", "joint")
+out_dir <- file.path(my_dir, "output")
 dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
 
 
@@ -71,8 +71,11 @@ lob          <- -40   # annual lower bound for the 12m-ahead point forecast (win
 upb          <-  60   # annual upper bound
 swt          <-  20   # swing threshold: individuals with a |d_E_t| above it (qoq) are dropped entirely
 n_min_bin    <-  50   # min. point forecasts per bracket-wave cell; below: midpoint + w^2/12 fallback
-max_ah_obs   <-  18   # cap on the number of AH observations per individual (first 18)
+max_raw_ea   <-  24   # cap on raw observations (survey rows) per respondent, CES: only the first 24 are used anywhere
+max_raw_us   <-  12   # same for the SCE (12-month rotation)
 inc_seed     <-  42   # seed of the stochastic income-half assignment
+sigma_se     <- "pigeonhole"   # SEs of the group means of sigma_pi^2: "pigeonhole" (two-way bootstrap, respondents x wave cells) or "naive" (sd / sqrt(n))
+B_sigma      <- 1000   # bootstrap draws for sigma_se = "pigeonhole"
 
 set.seed(inc_seed)
 

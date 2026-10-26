@@ -7,7 +7,7 @@ As for the point forecast (see 03_data), the 12-month-ahead annual rate rescaled
 
 ## Pipeline
 
-1. **Sample.** Only the capped AH-IV estimation sample (`df_ah`: individuals and waves, first 18 AH obs per individual). This is the same sample used for γ̂, ρ̂, and also for all pooled quantities below (cell moments). Raw observations outside it are never used. Variances are computed for each raw observation (i,t) that survives the AH-IV sample filtering (not per first-differenced observation), so no pairing of bin waves with AH observations is needed.
+1. **Sample.** Only the capped AH-IV estimation sample (`df_ah`: individuals and waves, built from the first 24 (EA) / 12 (US) raw observations of each respondent). This is the same sample used for γ̂, ρ̂, and also for all pooled quantities below (cell moments). Raw observations outside it are never used. Variances are computed for each raw observation (i,t) that survives the AH-IV sample filtering (not per first-differenced observation), so no pairing of bin waves with AH observations is needed.
 2. **Transform.** Apply g to all point forecasts (winsorised at [-40, 60] annual) *before* computing any cell moments.
 3. **Cell moments (pooled across respondents in the capped AH-IV sample only).** Cells are therefore smaller than with the full survey, so the minimum-n rule matters more. For each regime (8 brackets: waves 1-30; 10 brackets: waves 31+, used in parallel, no collapsing) × wave w × bracket b:
    - assign point forecasts to brackets according to the closure convention in the survey wording (matters because of heaping at 0, 2, 4, ...);

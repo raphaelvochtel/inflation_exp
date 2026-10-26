@@ -1,0 +1,37 @@
+\begin{table}[H]
+\centering
+\caption{\label{tab:window_w1_gender}Estimation Results, Sample Window w1: Gender}
+\begingroup
+\setlength{\tabcolsep}{5pt}
+\small
+\begin{tabular}{lccccc}
+\toprule
+ & \multicolumn{2}{c}{\textbf{EA}} & \multicolumn{2}{c}{\textbf{US}} & \textbf{Direction} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & male & female & male & female & \textbf{agreement} \\
+\midrule
+$\hat{c}_1$ & \makecell{0.802 \\ (0.229)} & \makecell{0.615 \\ (0.173)} & \makecell{0.858 \\ (0.469)} & \makecell{0.349 \\ (0.212)} &  \\
+\addlinespace[0.4em]
+$\hat{c}_2$ & \makecell{0.034 \\ (0.015)} & \makecell{0.045 \\ (0.016)} & \makecell{0.039 \\ (0.030)} & \makecell{0.101 \\ (0.038)} &  \\
+\addlinespace[0.4em]
+First-stage $F$ & 31.2 & 43.7 & 7.4 & 26.3 &  \\
+\addlinespace[0.4em]
+$n$ & 123,072 & 119,911 & 8,398 & 6,988 &  \\
+\addlinespace[0.4em]
+Individuals & 12,191 & 12,302 & 3,506 & 3,088 &  \\
+\midrule
+$\hat{\gamma} = \hat{c}_2/(\hat{c}_1{+}\hat{c}_2)$ & \makecell{0.040 \\ (0.022)} & \makecell{0.068 \\ (0.033)} & \makecell{0.043 \\ (0.043)} & \makecell{0.224 \\ (0.124)} & Y \\
+\addlinespace[0.4em]
+$\hat{\rho}_\pi = \hat{c}_1{+}\hat{c}_2$ & \makecell{0.836 \\ (0.226)} & \makecell{0.660 \\ (0.168)} & \makecell{0.897 \\ (0.463)} & \makecell{0.450 \\ (0.215)} & Y \\
+\midrule
+$\hat{\sigma}_\pi^2$ & \makecell{1.111 \\ (0.024)} & \makecell{1.353 \\ (0.029)} & \makecell{0.723 \\ (0.031)} & \makecell{1.270 \\ (0.050)} & Y \\
+\midrule
+$\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1{+}\hat{c}_2)\hat{\sigma}_\pi^2$ & \makecell{1.490 \\ (0.829)} & \makecell{1.097 \\ (0.588)} & \makecell{1.112 \\ (1.183)} & \makecell{0.399 \\ (0.431)} & Y \\
+\midrule
+Sample period & 2020--2023 & 2020--2023 & 2013--2019 & 2013--2019 &  \\
+\bottomrule
+\end{tabular}
+\endgroup
+\vspace{0.5em}
+\parbox{\linewidth}{\footnotesize \textit{Note:} Main specification estimated on one sample window (waves of the dependent observation); instrument $E_{t-9}$. The model is quarterly, estimated with monthly observations. $\hat{c}_1$, $\hat{c}_2$: coefficients of the first-differenced equation; cluster-robust first-stage $F$ of the instrument; $n$: observations; Individuals: distinct respondents. $\hat{\gamma} = \hat{c}_2/(\hat{c}_1+\hat{c}_2)$ is the Kalman attention parameter, $\hat{\rho}_\pi = \hat{c}_1+\hat{c}_2$ the perceived persistence of inflation. $\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1+\hat{c}_2)\hat{\sigma}^2$ is the implied structural information cost. The uncertainty $\hat{\sigma}^2_\pi$ is the group average of individual prior variances from the probabilistic bin questions (EA: C1150/C1152, US: Q9). Standard errors in parentheses, clustered two-way by individual and survey wave (EA: country-wave cell, US: wave; delta method for derived quantities). Income: below/above the median (EA: the middle quintile is assigned to the two halves at random, US: the bracket at the median); age: below/above 50; education: college = tertiary education (EA) / bachelor's degree or more (US). Sample period: calendar years covered by the sample; the first year enters only through the lagged expectations. US (EA period): US sample restricted to the EA sample period. Direction agreement: Y if the EA and the US rank the two groups in the same direction (identical sign of the difference between the two group estimates).}
+\end{table}

@@ -4,7 +4,7 @@
 # from the same exact-wave join as E_{t-3} (column tenure_tm3), so it varies across respondents with their response
 # frequency. No intercept (none survives first-differencing). sigma_pi^2 is unaffected (bin-based).
 # df must contain tenure and tenure_tm3 (build_ah_sample keeps them). Returns list(est, tests) as estimate_spec().
-estimate_tenure <- function(df, sigma_ind, instruments = c(iv9 = "E_tm9")) {
+estimate_tenure <- function(df, sigma_ind, instruments = c(iv9 = "E_tm9"), sigma_raw = NULL) {
   d <- df %>% mutate(d_log_tenure = log(tenure) - log(tenure_tm3))
-  estimate_spec(d, sigma_ind, instruments = instruments, controls = "d_log_tenure")
+  estimate_spec(d, sigma_ind, instruments = instruments, controls = "d_log_tenure", sigma_raw = sigma_raw)
 }

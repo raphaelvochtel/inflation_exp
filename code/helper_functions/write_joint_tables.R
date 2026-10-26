@@ -25,13 +25,17 @@ write_joint_tables <- function(est_ea, est_us, est_us_ea = NULL, period_ea, peri
                        label = paste0("tab:", kind, "_population"), note = note, sigma_label = sigma_label)
 
   split_titles <- c(gender = "Gender", age = "Age", quint = "Income", educ = "Education")
+  note_split <- if (is.null(note)) NULL else paste0(
+    note, " Direction agreement: Y if the EA and the US rank the two groups in the same direction (identical sign of ",
+    "the difference between the two group estimates).")
   for (s in binary_splits) {
     labs <- unname(binary_labels[[paste0(s, "_var")]])
     cols <- c(lapply(labs, function(l) col_of(est_ea, s, l, "EA", l, period_ea)),
               lapply(labs, function(l) col_of(est_us, s, l, "US", l, period_us)))
     make_joint_tex_table(cols, file = file.path(out_dir, paste0("tab_", kind, "_", s, ".tex")),
                          caption = paste0(caption_stub, ": ", split_titles[[s]]),
-                         label = paste0("tab:", kind, "_", s), note = note, sigma_label = sigma_label)
+                         label = paste0("tab:", kind, "_", s), note = note_split, sigma_label = sigma_label,
+                         direction = TRUE)
   }
   invisible(NULL)
 }

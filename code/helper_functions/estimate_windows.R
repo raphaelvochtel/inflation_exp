@@ -10,13 +10,13 @@ estimate_windows <- function(df, sigma_raw, windows, origin, instruments = c(iv9
     d  <- df %>% filter(a0030 >= lo, a0030 <= hi)
     cat(sprintf("  window %s [%s, %s]: %d obs, %d individuals\n", nm, lo, hi, nrow(d), n_distinct(d$a0010)))
     sig <- sigma_ind_window(sigma_raw, unique(d$a0010), lo, hi)
-    out <- estimate_spec(d, sig, instruments = instruments)
+    raw_w <- sigma_raw %>% filter(a0010 %in% unique(d$a0010), a0030 >= lo, a0030 <= hi)
+    out <- estimate_spec(d, sig, instruments = instruments, sigma_raw = raw_w)
     out$est$window   <- nm
     out$tests$window <- nm
     out$info <- data.frame(window = nm, lo = lo, hi = hi,
                            first_wave = min(d$a0030), last_wave = max(d$a0030),
-                           label = paste0(wave_to_label(min(d$a0030), origin), "--",
-                                          wave_to_label(max(d$a0030), origin)),
+                           label = sample_year_label(min(d$a0030), max(d$a0030), origin),
                            n_obs = nrow(d), n_ind = n_distinct(d$a0010), stringsAsFactors = FALSE)
     out
   })

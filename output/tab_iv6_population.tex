@@ -1,0 +1,35 @@
+\begin{table}[H]
+\centering
+\caption{\label{tab:iv6_population}Estimation Results with $E_{t-6}$ as Instrument (Same Sample, Measurement-Error-Biased): Population}
+\begingroup
+\setlength{\tabcolsep}{5pt}
+\small
+\begin{tabular}{lccc}
+\toprule
+ & \textbf{EA} & \textbf{US} & \textbf{US (EA period)} \\
+\midrule
+$\hat{c}_1$ & \makecell{0.114 \\ (0.019)} & \makecell{0.100 \\ (0.025)} & \makecell{0.101 \\ (0.037)} \\
+\addlinespace[0.4em]
+$\hat{c}_2$ & \makecell{0.043 \\ (0.010)} & \makecell{0.062 \\ (0.025)} & \makecell{0.122 \\ (0.058)} \\
+\addlinespace[0.4em]
+First-stage $F$ & 1909.4 & 960.6 & 383.3 \\
+\addlinespace[0.4em]
+$n$ & 516,050 & 30,241 & 12,243 \\
+\addlinespace[0.4em]
+Individuals & 49,013 & 12,469 & 4,959 \\
+\midrule
+$\hat{\gamma} = \hat{c}_2/(\hat{c}_1{+}\hat{c}_2)$ & \makecell{0.275 \\ (0.063)} & \makecell{0.384 \\ (0.099)} & \makecell{0.548 \\ (0.126)} \\
+\addlinespace[0.4em]
+$\hat{\rho}_\pi = \hat{c}_1{+}\hat{c}_2$ & \makecell{0.157 \\ (0.018)} & \makecell{0.162 \\ (0.039)} & \makecell{0.223 \\ (0.077)} \\
+\midrule
+$\hat{\sigma}_\pi^2$ & \makecell{1.034 \\ (0.013)} & \makecell{1.182 \\ (0.026)} & \makecell{1.458 \\ (0.048)} \\
+\midrule
+$\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1{+}\hat{c}_2)\hat{\sigma}_\pi^2$ & \makecell{0.037 \\ (0.010)} & \makecell{0.038 \\ (0.018)} & \makecell{0.065 \\ (0.043)} \\
+\midrule
+Sample period & 2020--2026 & 2013--2025 & 2020--2025 \\
+\bottomrule
+\end{tabular}
+\endgroup
+\vspace{0.5em}
+\parbox{\linewidth}{\footnotesize \textit{Note:} Same sample and specification as the main table, but $E_{t-6}$ is the instrument. It is contaminated by measurement error ($\hat{c}_1$ biased downward, $\hat{\gamma}$ upward). The model is quarterly, estimated with monthly observations. $\hat{c}_1$, $\hat{c}_2$: coefficients of the first-differenced equation; cluster-robust first-stage $F$ of the instrument; $n$: observations; Individuals: distinct respondents. $\hat{\gamma} = \hat{c}_2/(\hat{c}_1+\hat{c}_2)$ is the Kalman attention parameter, $\hat{\rho}_\pi = \hat{c}_1+\hat{c}_2$ the perceived persistence of inflation. $\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1+\hat{c}_2)\hat{\sigma}^2$ is the implied structural information cost. The uncertainty $\hat{\sigma}^2_\pi$ is the group average of individual prior variances from the probabilistic bin questions (EA: C1150/C1152, US: Q9). Standard errors in parentheses, clustered two-way by individual and survey wave (EA: country-wave cell, US: wave; delta method for derived quantities). Income: below/above the median (EA: the middle quintile is assigned to the two halves at random, US: the bracket at the median); age: below/above 50; education: college = tertiary education (EA) / bachelor's degree or more (US). Sample period: calendar years covered by the sample; the first year enters only through the lagged expectations. US (EA period): US sample restricted to the EA sample period.}
+\end{table}

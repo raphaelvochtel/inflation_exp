@@ -3,9 +3,10 @@
 #   d_infl_tm1 = infl_{t-1} - infl_{t-4}. Lags are looked up by exact wave (no dplyr::lag), so gap individuals are kept.
 # lookup: output of make_ah_lookup(); demog: one row per individual (a0010 + group variables);
 # instrument: "E_tm9" requires E_{t-9} (main sample), "E_tm6" would give the larger "true iv6" sample.
-# Individuals with any |d_E_t| > swing_max (qoq) are dropped entirely; at most `cap` first AH observations per individual.
-# Returns list(fd = all valid FD observations (before demographics / cap), ah = estimation sample incl. demographics).
-build_ah_sample <- function(lookup, demog, instrument = "E_tm9", swing_max = swt, cap = max_ah_obs) {
+# Individuals with any |d_E_t| > swing_max (qoq) are dropped entirely. The cap on raw observations per respondent
+# (max_raw_ea / max_raw_us) is applied upstream, when the panel is built, so the lookup only holds capped panels.
+# Returns list(fd = all valid FD observations (before demographics), ah = estimation sample incl. demographics).
+build_ah_sample <- function(lookup, demog, instrument = "E_tm9", swing_max = swt) {
   fd <- lookup %>%
     left_join(
       lookup %>% transmute(a0010, a0030_join = a0030 + 3L, E_tm3 = E_t, infl_tm4 = infl_tm1,
@@ -33,10 +34,7 @@ build_ah_sample <- function(lookup, demog, instrument = "E_tm9", swing_max = swt
 
   ah <- fd %>%
     left_join(demog, by = "a0010") %>%
-    group_by(a0010) %>%
-    arrange(a0030) %>%
-    slice_head(n = cap) %>%
-    ungroup()
+    arrange(a0010, a0030)
 
   cat(sprintf("AH sample (%s required): %d valid FD obs / %d individuals; estimation sample %d obs / %d individuals\n",
               instrument, nrow(fd), n_distinct(fd$a0010), nrow(ah), n_distinct(ah$a0010)))

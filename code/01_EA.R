@@ -60,8 +60,9 @@ df_comb <- core %>%
   select(a0010, a0020, a0030, age_var, quint_var, exp_infl_1y_pf) %>%
   arrange(a0010, a0030) %>%
   group_by(a0010) %>%
+  mutate(tenure = row_number()) %>%
+  filter(tenure <= max_raw_ea) %>%   # keep only the first max_raw_ea raw observations of each respondent
   mutate(
-    tenure    = row_number(),
     quint_var = as.numeric(names(which.max(table(quint_var)))),
     age_var   = factor(names(which.max(table(age_var))), levels = levels(age_var))
   ) %>%
@@ -88,9 +89,9 @@ income_half   <- assign_income_halves_quintiles(ind_demog, inc_seed)
 ind_demog_bin <- make_binary_demog(ind_demog, income_half)
 
 smp <- build_ah_sample(ah_lookup, ind_demog_bin, instrument = "E_tm9")
-df  <- smp$ah   # estimation sample (iv9); the "false" iv6 uses the same observations
+df  <- smp$ah %>% mutate(cl_wave = paste(a0020, a0030))   # estimation sample (iv9); the "false" iv6 uses the same observations; cl_wave = country-wave cell (wave dimension of the clustering)
 
-sample_label_ea <- paste0(wave_to_label(min(df$a0030), origin_ea), "--", wave_to_label(max(df$a0030), origin_ea))
+sample_label_ea <- sample_year_label(min(df$a0030), max(df$a0030), origin_ea)
 
 
 #### 3. Predictive variance sigma_pi^2 from the probabilistic bins (C1150 / C1152) ####
@@ -102,6 +103,10 @@ sig_ea <- compute_sigma_ind(
   bins_all = core %>% select(a0010, a0030, all_of(bin_cols_ea)),
   spec     = bin_spec_ea
 )
+# country-wave cell of every raw observation (second resampling dimension of the sigma bootstrap, as in the clustering)
+sig_ea$raw <- sig_ea$raw %>%
+  left_join(df %>% distinct(a0010, a0020), by = "a0010") %>%
+  mutate(cl_wave = paste(a0020, a0030))
 
 
 #### 4. Diagnostic plots and descriptive statistics (binary groups) ####
@@ -129,14 +134,13 @@ df_desc <- df_comb %>%
   left_join(ind_demog_bin %>% select(a0010, gender_var, age_var, quint_var, educ_var), by = "a0010")
 
 desc_ea <- compute_desc_stats(df_desc)
-make_desc_stats_tex_table(desc_ea, file = file.path(out_dir, "EA_desc_stats.tex"))
-rm(df_desc)
-cat("EA diagnostics and descriptive statistics written to", out_dir, "\n")
+rm(df_desc)   # descriptive statistics stay in res_EA$desc; the joint table is built in 03_assemble.R
+cat("EA diagnostic plots written to", out_dir, "\n")
 
 
 #### 5. Main estimation: iv9 (main) and E_{t-6} on the same sample ("false" iv6) ####
 
-main_ea <- estimate_spec(df, sig_ea$ind)
+main_ea <- estimate_spec(df, sig_ea$ind, sigma_raw = sig_ea$raw)
 
 
 #### 6. Robustness ####
@@ -145,11 +149,11 @@ main_ea <- estimate_spec(df, sig_ea$ind)
 unit_ea <- estimate_by_unit(df, sig_ea$ind, "a0020", c("DE", "IT", "FR", "ES"), rest = "Rest of EA")
 
 # (b) survey-tenure control
-tenure_ea <- estimate_tenure(df, sig_ea$ind)
+tenure_ea <- estimate_tenure(df, sig_ea$ind, sigma_raw = sig_ea$raw)
 
-# (c) rounding-based stand-in for sigma_pi^2 (raw point forecasts of all waves of the sample's respondents)
+# (c) rounding-based stand-in for sigma_pi^2 (raw point forecasts of the sample's respondents, within the raw-observation cap)
 round_ind_ea <- compute_rounding_sigma(
-  core %>% filter(a0010 %in% unique(df$a0010)) %>% transmute(a0010, x = c1120)
+  df_comb %>% filter(a0010 %in% unique(df$a0010)) %>% transmute(a0010, x = exp_infl_1y_pf)
 )
 rounding_ea <- estimate_spec(df, round_ind_ea, instruments = c(iv9 = "E_tm9"))
 rounding_ea$props <- rounding_props_by_group(round_ind_ea, ind_demog_bin)

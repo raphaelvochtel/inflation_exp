@@ -53,18 +53,18 @@ plot_gamma_differences_joint <- function(est_ea, est_us, file, contrasts = joint
   rect_df$channel <- factor(rect_df$channel, levels = chan_order)
 
   xr <- range(c(rect_df$xmin, rect_df$xmax, 0))
-  tag_df$x <- xr[1L] - 0.03 * diff(xr)
+  tag_df$x <- xr[2L] + 0.03 * diff(xr)   # tags to the right of the bars
 
   p <- ggplot() +
     geom_vline(xintercept = 0, linewidth = 0.45, color = "grey20") +
     geom_rect(data = rect_df, aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax, fill = channel)) +
     geom_point(data = net_df, aes(x = x, y = y), shape = 23, size = 3.2,
                fill = "white", color = "black", stroke = 1.0) +
-    geom_text(data = tag_df, aes(x = x, y = y, label = label), hjust = 1, size = 4.2, fontface = "bold",
+    geom_text(data = tag_df, aes(x = x, y = y, label = label), hjust = 0, size = 4.2, fontface = "bold",
               family = "LM Roman", color = "grey25") +
     scale_fill_manual(values = chan_colors) +
     scale_y_continuous(breaks = y_breaks, labels = y_labels) +
-    scale_x_continuous(expand = expansion(mult = c(0.14, 0.08))) +
+    scale_x_continuous(expand = expansion(mult = c(0.08, 0.16))) +
     labs(x = NULL, y = NULL, fill = NULL) +
     theme_minimal(base_family = "LM Roman") +
     theme(

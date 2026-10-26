@@ -1,0 +1,37 @@
+\begin{table}[H]
+\centering
+\caption{\label{tab:tenure_age}Estimation Results Controlling for Survey Tenure: Age}
+\begingroup
+\setlength{\tabcolsep}{5pt}
+\small
+\begin{tabular}{lccccc}
+\toprule
+ & \multicolumn{2}{c}{\textbf{EA}} & \multicolumn{2}{c}{\textbf{US}} & \textbf{Direction} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & $<$50 & 50+ & $<$50 & 50+ & \textbf{agreement} \\
+\midrule
+$\hat{c}_1$ & \makecell{0.609 \\ (0.090)} & \makecell{0.650 \\ (0.116)} & \makecell{0.580 \\ (0.314)} & \makecell{0.658 \\ (0.194)} &  \\
+\addlinespace[0.4em]
+$\hat{c}_2$ & \makecell{0.037 \\ (0.012)} & \makecell{0.041 \\ (0.014)} & \makecell{0.060 \\ (0.041)} & \makecell{0.052 \\ (0.033)} &  \\
+\addlinespace[0.4em]
+First-stage $F$ & 177.5 & 96.2 & 13.1 & 38.3 &  \\
+\addlinespace[0.4em]
+$n$ & 328,144 & 187,906 & 14,211 & 16,030 &  \\
+\addlinespace[0.4em]
+Individuals & 31,061 & 17,952 & 5,995 & 6,474 &  \\
+\midrule
+$\hat{\gamma} = \hat{c}_2/(\hat{c}_1{+}\hat{c}_2)$ & \makecell{0.058 \\ (0.021)} & \makecell{0.060 \\ (0.024)} & \makecell{0.094 \\ (0.071)} & \makecell{0.073 \\ (0.053)} &  \\
+\addlinespace[0.4em]
+$\hat{\rho}_\pi = \hat{c}_1{+}\hat{c}_2$ & \makecell{0.646 \\ (0.087)} & \makecell{0.692 \\ (0.115)} & \makecell{0.640 \\ (0.320)} & \makecell{0.710 \\ (0.187)} & Y \\
+\midrule
+$\hat{\sigma}_\pi^2$ & \makecell{1.152 \\ (0.015)} & \makecell{0.830 \\ (0.015)} & \makecell{1.228 \\ (0.033)} & \makecell{1.139 \\ (0.031)} & Y \\
+\midrule
+$\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1{+}\hat{c}_2)\hat{\sigma}_\pi^2$ & \makecell{0.906 \\ (0.255)} & \makecell{0.747 \\ (0.257)} & \makecell{0.912 \\ (0.947)} & \makecell{1.064 \\ (0.594)} &  \\
+\midrule
+Sample period & 2020--2026 & 2020--2026 & 2013--2025 & 2013--2025 &  \\
+\bottomrule
+\end{tabular}
+\endgroup
+\vspace{0.5em}
+\parbox{\linewidth}{\footnotesize \textit{Note:} Main specification with the change in log survey tenure, $\log(\text{tenure}_t)-\log(\text{tenure}_{t-3})$, as additional regressor; instrument $E_{t-9}$. The model is quarterly, estimated with monthly observations. $\hat{c}_1$, $\hat{c}_2$: coefficients of the first-differenced equation; cluster-robust first-stage $F$ of the instrument; $n$: observations; Individuals: distinct respondents. $\hat{\gamma} = \hat{c}_2/(\hat{c}_1+\hat{c}_2)$ is the Kalman attention parameter, $\hat{\rho}_\pi = \hat{c}_1+\hat{c}_2$ the perceived persistence of inflation. $\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1+\hat{c}_2)\hat{\sigma}^2$ is the implied structural information cost. The uncertainty $\hat{\sigma}^2_\pi$ is the group average of individual prior variances from the probabilistic bin questions (EA: C1150/C1152, US: Q9). Standard errors in parentheses, clustered two-way by individual and survey wave (EA: country-wave cell, US: wave; delta method for derived quantities). Income: below/above the median (EA: the middle quintile is assigned to the two halves at random, US: the bracket at the median); age: below/above 50; education: college = tertiary education (EA) / bachelor's degree or more (US). Sample period: calendar years covered by the sample; the first year enters only through the lagged expectations. US (EA period): US sample restricted to the EA sample period. Direction agreement: Y if the EA and the US rank the two groups in the same direction (identical sign of the difference between the two group estimates).}
+\end{table}

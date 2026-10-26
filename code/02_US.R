@@ -103,6 +103,7 @@ df_comb <- core_us %>%
   arrange(a0010, a0030) %>%
   group_by(a0010) %>%
   mutate(tenure = row_number()) %>%
+  filter(tenure <= max_raw_us) %>%   # keep only the first max_raw_us raw observations of each respondent
   ungroup() %>%
   select(a0010, a0030, exp_infl_1y_pf, tenure) %>%
   left_join(rec_backg,     by = "a0010") %>%
@@ -128,11 +129,11 @@ income_half   <- assign_income_halves_brackets(core_us, inc_seed)
 ind_demog_bin <- make_binary_demog(ind_demog, income_half)
 
 smp <- build_ah_sample(ah_lookup, ind_demog_bin, instrument = "E_tm9")
-df  <- smp$ah   # estimation sample (iv9); the "false" iv6 uses the same observations
+df  <- smp$ah %>% mutate(cl_wave = a0030)   # estimation sample (iv9); the "false" iv6 uses the same observations; cl_wave = wave (national CPI, no cross-country dimension)
 cat("AH obs per individual:\n")
 print(table(df %>% count(a0010) %>% pull(n)))
 
-sample_label_us <- paste0(wave_to_label(min(df$a0030), origin_us), "--", wave_to_label(max(df$a0030), origin_us))
+sample_label_us <- sample_year_label(min(df$a0030), max(df$a0030), origin_us)
 
 
 #### 3. Predictive variance sigma_pi^2 from the density question Q9 ####
@@ -143,6 +144,7 @@ sig_us <- compute_sigma_ind(
   bins_all = core_us %>% select(a0010, a0030, all_of(bin_spec_us$b10$cols)),
   spec     = bin_spec_us
 )
+sig_us$raw <- sig_us$raw %>% mutate(cl_wave = a0030)   # wave of every raw observation (second resampling dimension of the sigma bootstrap)
 
 
 #### 4. Diagnostic plots and descriptive statistics (binary groups) ####
@@ -176,27 +178,13 @@ df_desc <- df_comb %>%
   left_join(ind_demog_bin %>% select(a0010, gender_var, age_var, quint_var, educ_var), by = "a0010")
 
 desc_us <- compute_desc_stats(df_desc)
-make_desc_stats_tex_table(
-  desc_us, file = file.path(out_dir, "US_desc_stats.tex"),
-  note_text = paste0(
-    "\\textit{Note:} Filtered estimation sample.",
-    " $N$: individual-wave observations; Ind.: distinct respondents.",
-    " \\textit{Point Forecast}: 12-month-ahead inflation expectation (point forecast, Q8v2part2).",
-    " Mean, Std, Q25, Q50, Q75: cross-sectional moments.",
-    " w/in-Std: mean within-individual standard deviation in point forecasts across waves.",
-    " \\textit{Probabilistic Bin}: computed from the ten probability bins of question Q9.",
-    " $\\mu_\\pi$: cross-sectional mean of individual bin-distribution means.",
-    " $\\sigma_\\pi$: cross-sectional mean of individual bin-distribution standard deviations.",
-    " w/in-Std in $\\sigma_\\pi$: mean of within-individual standard deviations of $\\sigma_\\pi$ across waves."
-  )
-)
-rm(df_desc)
-cat("US diagnostics and descriptive statistics written to", out_dir, "\n")
+rm(df_desc)   # descriptive statistics stay in res_US$desc; the joint table is built in 03_assemble.R
+cat("US diagnostic plots written to", out_dir, "\n")
 
 
 #### 5. Main estimation: iv9 (main) and E_{t-6} on the same sample ("false" iv6) ####
 
-main_us <- estimate_spec(df, sig_us$ind)
+main_us <- estimate_spec(df, sig_us$ind, sigma_raw = sig_us$raw)
 
 
 #### 6. Robustness ####
@@ -205,11 +193,11 @@ main_us <- estimate_spec(df, sig_us$ind)
 unit_us <- estimate_by_unit(df, sig_us$ind, "a0020", c("Northeast", "Midwest", "South", "West"))
 
 # (b) survey-tenure control
-tenure_us <- estimate_tenure(df, sig_us$ind)
+tenure_us <- estimate_tenure(df, sig_us$ind, sigma_raw = sig_us$raw)
 
-# (c) rounding-based stand-in for sigma_pi^2 (raw point forecasts of all waves of the sample's respondents)
+# (c) rounding-based stand-in for sigma_pi^2 (raw point forecasts of the sample's respondents, within the raw-observation cap)
 round_ind_us <- compute_rounding_sigma(
-  core_us %>% filter(a0010 %in% unique(df$a0010)) %>% transmute(a0010, x = exp_infl_1y_pf)
+  df_comb %>% filter(a0010 %in% unique(df$a0010)) %>% transmute(a0010, x = exp_infl_1y_pf)
 )
 rounding_us <- estimate_spec(df, round_ind_us, instruments = c(iv9 = "E_tm9"))
 rounding_us$props <- rounding_props_by_group(round_ind_us, ind_demog_bin)
@@ -225,14 +213,15 @@ ea_period <- if (exists("res_EA")) res_EA$meta$period else c("2021-01", NA)
 w_ea      <- windows_to_waves(list(ea = ea_period), origin_us)$ea
 df_ea     <- df %>% filter(a0030 >= w_ea[1L], a0030 <= w_ea[2L])
 sig_ea    <- sigma_ind_window(sig_us$raw, unique(df_ea$a0010), w_ea[1L], w_ea[2L])
+raw_ea    <- sig_us$raw %>% filter(a0010 %in% unique(df_ea$a0010), a0030 >= w_ea[1L], a0030 <= w_ea[2L])
 cat(sprintf("US restricted to the EA period (%s): %d obs, %d individuals\n",
             paste(ea_period, collapse = " to "), nrow(df_ea), n_distinct(df_ea$a0010)))
 eaperiod_us <- list(
   period   = ea_period,
-  label    = paste0(wave_to_label(min(df_ea$a0030), origin_us), "--", wave_to_label(max(df_ea$a0030), origin_us)),
+  label    = sample_year_label(min(df_ea$a0030), max(df_ea$a0030), origin_us),
   n_obs    = nrow(df_ea), n_ind = n_distinct(df_ea$a0010),
-  main     = estimate_spec(df_ea, sig_ea),
-  tenure   = estimate_tenure(df_ea, sig_ea),
+  main     = estimate_spec(df_ea, sig_ea, sigma_raw = raw_ea),
+  tenure   = estimate_tenure(df_ea, sig_ea, sigma_raw = raw_ea),
   rounding = estimate_spec(df_ea, round_ind_us, instruments = c(iv9 = "E_tm9"))
 )
 
