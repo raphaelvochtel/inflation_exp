@@ -15,6 +15,8 @@ run_EA       <- TRUE
 run_US       <- TRUE
 run_assemble <- TRUE    # joint tables and plots (needs res_EA and res_US in the session)
 save_results <- FALSE   # TRUE: also write res_EA / res_US as .rds files into out_dir
+show_sigma_nu  <- TRUE  # extra table row: perceived innovation variance sigma_nu^2 = sigma_pi^2 (1 - c1 (c1 + c2)) (always estimated)
+show_sigma_eps <- FALSE # extra table row: implied signal-noise variance sigma_eps^2 = sigma_pi^2 c1 / c2 (always estimated)
 
 
 #### Packages ####
@@ -73,21 +75,20 @@ swt          <-  20   # swing threshold: individuals with a |d_E_t| above it (qo
 n_min_bin    <-  50   # min. point forecasts per bracket-wave cell; below: midpoint + w^2/12 fallback
 max_raw_ea   <-  24   # cap on raw observations (survey rows) per respondent, CES: only the first 24 are used anywhere
 max_raw_us   <-  12   # same for the SCE (12-month rotation)
-inc_seed     <-  42   # seed of the stochastic income-half assignment
+boot_seed    <-  42   # seed of the pigeonhole bootstrap (SEs of the sigma_pi^2 group means)
 sigma_se     <- "pigeonhole"   # SEs of the group means of sigma_pi^2: "pigeonhole" (two-way bootstrap, respondents x wave cells) or "naive" (sd / sqrt(n))
 B_sigma      <- 1000   # bootstrap draws for sigma_se = "pigeonhole"
+income_window <- "forward"   # SCE income groups: window of entry months that starts with the respondent's own entry month ("forward") or ends with it ("trailing", used until 2026-10-28)
+income_window_len <- 24       # length of that window in entry months (12 until 2026-10-28; 24 keeps the wave-1 stock from flipping the 50-60k bracket between the first two windows)
 
-set.seed(inc_seed)
+set.seed(boot_seed)
 
 
-#### Time windows (robustness; ADJUSTABLE) ####
-# Each window = c(from, to) as calendar months "YYYY-MM" of the dependent observation E_t (the wave of the current
-# expectation); NA = open end. Add / remove / rename windows freely; the estimation loops over all entries.
-
-tw_ea <- list(
-  w1 = c(NA,        "2023-12"),
-  w2 = c("2024-01", NA)
-)
+#### US time windows (the two window columns of the US population tables; ADJUSTABLE) ####
+# Each window = c(from, to) as calendar months "YYYY-MM" that contain EVERY observation the estimate uses: the dependent
+# observation E_t (<= to) and its lags E_{t-3}, E_{t-6}, E_{t-9} (>= from), so the first dependent observation of a
+# window with a start date lies 9 months after it (window_sample()); NA = open end. There is no EA window analysis (the
+# EA second half is too short to identify the model once the lags are kept inside the window; dropped 2026-10-29).
 
 tw_us <- list(
   w1 = c(NA,        "2019-12"),

@@ -1,0 +1,41 @@
+\begin{table}[H]
+\centering
+\caption{\label{tab:rounding_gender_age}Estimation Results with Rounding-Based Uncertainty: Gender and Age}
+\begingroup
+\setlength{\tabcolsep}{3pt}
+\resizebox{\linewidth}{!}{%
+\fontsize{8}{10}\selectfont
+\begin{tabular}{lcccccc@{}p{3em}@{}cccccc}
+\toprule
+ & \multicolumn{3}{c}{\textbf{EA}} & \multicolumn{3}{c}{\textbf{US}} & \multicolumn{1}{c}{} & \multicolumn{3}{c}{\textbf{EA}} & \multicolumn{3}{c}{\textbf{US}} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){9-11}\cmidrule(lr){12-14}
+ & male & female & $p$-value & male & female & $p$-value &  & $<$50 & 50+ & $p$-value & $<$50 & 50+ & $p$-value \\
+\midrule
+$\hat{c}_1$ & \makecell{0.732$^{***}$ \\ (0.182)} & \makecell{0.560$^{***}$ \\ (0.125)} &  & \makecell{0.560$^{***}$ \\ (0.191)} & \makecell{0.692$^{***}$ \\ (0.263)} &  &  & \makecell{0.603$^{***}$ \\ (0.125)} & \makecell{0.672$^{***}$ \\ (0.201)} &  & \makecell{0.496$^{*}$ \\ (0.258)} & \makecell{0.743$^{***}$ \\ (0.215)} &  \\
+\addlinespace[0.4em]
+$\hat{c}_2$ & \makecell{0.037$^{***}$ \\ (0.012)} & \makecell{0.041$^{***}$ \\ (0.014)} &  & \makecell{0.045$^{*}$ \\ (0.025)} & \makecell{0.069 \\ (0.047)} &  &  & \makecell{0.037$^{***}$ \\ (0.012)} & \makecell{0.041$^{***}$ \\ (0.015)} &  & \makecell{0.060 \\ (0.039)} & \makecell{0.050 \\ (0.035)} &  \\
+\addlinespace[0.4em]
+First-stage $F$ & 49.8 & 79.3 &  & 30.3 & 23.2 &  &  & 84.8 & 36.4 &  & 17.0 & 34.8 &  \\
+\addlinespace[0.4em]
+$n$ & 273,465 & 242,585 &  & 16,203 & 14,027 &  &  & 328,144 & 187,906 &  & 14,207 & 16,023 &  \\
+\addlinespace[0.4em]
+Individuals & 25,525 & 23,488 &  & 6,526 & 5,938 &  &  & 31,061 & 17,952 &  & 5,993 & 6,471 &  \\
+\midrule
+$\hat{\gamma} = \hat{c}_2/(\hat{c}_1{+}\hat{c}_2)$ & \makecell{0.048$^{**}$ \\ (0.021)} & \makecell{0.068$^{**}$ \\ (0.029)} & 0.207 & \makecell{0.074 \\ (0.046)} & \makecell{0.091 \\ (0.062)} & 0.799 &  & \makecell{0.058$^{**}$ \\ (0.024)} & \makecell{0.058$^{**}$ \\ (0.027)} & 0.981 & \makecell{0.108 \\ (0.074)} & \makecell{0.063 \\ (0.048)} & 0.583 \\
+\addlinespace[0.4em]
+$\hat{\rho}_\pi = \hat{c}_1{+}\hat{c}_2$ & \makecell{0.770$^{***}$ \\ (0.180)} & \makecell{0.601$^{***}$ \\ (0.122)} & 0.123 & \makecell{0.605$^{***}$ \\ (0.191)} & \makecell{0.761$^{***}$ \\ (0.271)} & 0.636 &  & \makecell{0.640$^{***}$ \\ (0.121)} & \makecell{0.713$^{***}$ \\ (0.199)} & 0.566 & \makecell{0.556$^{**}$ \\ (0.267)} & \makecell{0.793$^{***}$ \\ (0.210)} & 0.454 \\
+\midrule
+$\hat{\sigma}^2_{\mathrm{round}}$ & \makecell{0.091$^{***}$ \\ (0.001)} & \makecell{0.138$^{***}$ \\ (0.001)} & $<$0.001 & \makecell{0.101$^{***}$ \\ (0.002)} & \makecell{0.206$^{***}$ \\ (0.003)} & $<$0.001 &  & \makecell{0.118$^{***}$ \\ (0.001)} & \makecell{0.105$^{***}$ \\ (0.001)} & $<$0.001 & \makecell{0.140$^{***}$ \\ (0.003)} & \makecell{0.161$^{***}$ \\ (0.003)} & $<$0.001 \\
+\midrule
+$\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1{+}\hat{c}_2)\hat{\sigma}^2_{\mathrm{round}}$ & \makecell{0.102$^{**}$ \\ (0.049)} & \makecell{0.093$^{**}$ \\ (0.040)} & 0.743 & \makecell{0.068 \\ (0.045)} & \makecell{0.216 \\ (0.159)} & 0.371 &  & \makecell{0.091$^{**}$ \\ (0.036)} & \makecell{0.100$^{*}$ \\ (0.058)} & 0.806 & \makecell{0.077 \\ (0.077)} & \makecell{0.189$^{*}$ \\ (0.105)} & 0.365 \\
+\midrule
+$\hat{\sigma}_\nu^2 = \hat{\sigma}^2_{\mathrm{round}}(1{-}\hat{c}_1(\hat{c}_1{+}\hat{c}_2))$ & \makecell{0.040 \\ (0.025)} & \makecell{0.092$^{***}$ \\ (0.020)} & $<$0.001 & \makecell{0.066$^{***}$ \\ (0.022)} & \makecell{0.097 \\ (0.079)} & 0.709 &  & \makecell{0.073$^{***}$ \\ (0.018)} & \makecell{0.055$^{*}$ \\ (0.029)} & 0.327 & \makecell{0.101$^{***}$ \\ (0.039)} & \makecell{0.066 \\ (0.052)} & 0.568 \\
+\midrule
+Sample period & \multicolumn{3}{c}{2020--2026} & \multicolumn{3}{c}{2013--2025} &  & \multicolumn{3}{c}{2020--2026} & \multicolumn{3}{c}{2013--2025} \\
+\bottomrule
+\end{tabular}%
+}
+\endgroup
+\vspace{0.5em}
+\parbox{\linewidth}{\footnotesize \textit{Note:} $\hat{\sigma}^2_{\mathrm{round}}$ (rounding-based proxy) replaces the bin-based uncertainty; $\hat{\tilde{\lambda}}$ is recomputed. Standard errors in parentheses, clustered two-way by individual and country-wave. Estimator, instrument and the definitions of $\hat{\rho}_\pi$, $\hat{\sigma}^2_\pi$, $\hat{\tilde{\lambda}}$ and $\hat{\sigma}^2_\nu$: Section \ref{sec:estimation}. Sample and group definitions: Section \ref{sec:data}. $p$-value: test of equal estimates across the two groups. $^{*}p<0.1$, $^{**}p<0.05$, $^{***}p<0.01$ (two-sided test against zero).}
+\end{table}

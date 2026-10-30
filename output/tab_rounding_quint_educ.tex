@@ -1,0 +1,41 @@
+\begin{table}[H]
+\centering
+\caption{\label{tab:rounding_quint_educ}Estimation Results with Rounding-Based Uncertainty: Income and Education}
+\begingroup
+\setlength{\tabcolsep}{3pt}
+\resizebox{\linewidth}{!}{%
+\fontsize{8}{10}\selectfont
+\begin{tabular}{lcccccc@{}p{3em}@{}cccccc}
+\toprule
+ & \multicolumn{3}{c}{\textbf{EA}} & \multicolumn{3}{c}{\textbf{US}} & \multicolumn{1}{c}{} & \multicolumn{3}{c}{\textbf{EA}} & \multicolumn{3}{c}{\textbf{US}} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){9-11}\cmidrule(lr){12-14}
+ & \makecell{low \\ income} & \makecell{high \\ income} & $p$-value & \makecell{low \\ income} & \makecell{high \\ income} & $p$-value &  & \makecell{no \\ college} & college & $p$-value & \makecell{no \\ college} & college & $p$-value \\
+\midrule
+$\hat{c}_1$ & \makecell{0.551$^{***}$ \\ (0.130)} & \makecell{0.680$^{***}$ \\ (0.171)} &  & \makecell{0.638$^{***}$ \\ (0.237)} & \makecell{0.463$^{*}$ \\ (0.266)} &  &  & \makecell{0.572$^{***}$ \\ (0.141)} & \makecell{0.678$^{***}$ \\ (0.161)} &  & \makecell{0.600$^{**}$ \\ (0.234)} & \makecell{0.677$^{***}$ \\ (0.240)} &  \\
+\addlinespace[0.4em]
+$\hat{c}_2$ & \makecell{0.039$^{***}$ \\ (0.014)} & \makecell{0.043$^{***}$ \\ (0.012)} &  & \makecell{0.051 \\ (0.049)} & \makecell{0.045$^{*}$ \\ (0.027)} &  &  & \makecell{0.039$^{***}$ \\ (0.014)} & \makecell{0.038$^{***}$ \\ (0.012)} &  & \makecell{-0.003 \\ (0.049)} & \makecell{0.083$^{***}$ \\ (0.032)} &  \\
+\addlinespace[0.4em]
+First-stage $F$ & 76.7 & 51.7 &  & 26.1 & 17.9 &  &  & 70.7 & 56.1 &  & 22.1 & 27.1 &  \\
+\addlinespace[0.4em]
+$n$ & 197,535 & 214,492 &  & 11,468 & 11,926 &  &  & 219,279 & 296,771 &  & 9,055 & 21,175 &  \\
+\addlinespace[0.4em]
+Individuals & 19,008 & 20,196 &  & 4,738 & 4,909 &  &  & 21,072 & 27,941 &  & 3,813 & 8,651 &  \\
+\midrule
+$\hat{\gamma} = \hat{c}_2/(\hat{c}_1{+}\hat{c}_2)$ & \makecell{0.067$^{**}$ \\ (0.029)} & \makecell{0.060$^{***}$ \\ (0.023)} & 0.716 & \makecell{0.073 \\ (0.070)} & \makecell{0.089 \\ (0.066)} & 0.850 &  & \makecell{0.065$^{**}$ \\ (0.030)} & \makecell{0.053$^{**}$ \\ (0.021)} & 0.518 & \makecell{-0.005 \\ (0.081)} & \makecell{0.110$^{**}$ \\ (0.045)} & 0.166 \\
+\addlinespace[0.4em]
+$\hat{\rho}_\pi = \hat{c}_1{+}\hat{c}_2$ & \makecell{0.590$^{***}$ \\ (0.127)} & \makecell{0.724$^{***}$ \\ (0.169)} & 0.278 & \makecell{0.688$^{***}$ \\ (0.244)} & \makecell{0.508$^{*}$ \\ (0.268)} & 0.606 &  & \makecell{0.611$^{***}$ \\ (0.137)} & \makecell{0.716$^{***}$ \\ (0.159)} & 0.374 & \makecell{0.597$^{***}$ \\ (0.224)} & \makecell{0.760$^{***}$ \\ (0.249)} & 0.609 \\
+\midrule
+$\hat{\sigma}^2_{\mathrm{round}}$ & \makecell{0.136$^{***}$ \\ (0.002)} & \makecell{0.091$^{***}$ \\ (0.001)} & $<$0.001 & \makecell{0.216$^{***}$ \\ (0.004)} & \makecell{0.091$^{***}$ \\ (0.002)} & $<$0.001 &  & \makecell{0.125$^{***}$ \\ (0.001)} & \makecell{0.105$^{***}$ \\ (0.001)} & $<$0.001 & \makecell{0.223$^{***}$ \\ (0.004)} & \makecell{0.119$^{***}$ \\ (0.002)} & $<$0.001 \\
+\midrule
+$\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1{+}\hat{c}_2)\hat{\sigma}^2_{\mathrm{round}}$ & \makecell{0.089$^{**}$ \\ (0.040)} & \makecell{0.089$^{**}$ \\ (0.043)} & 0.979 & \makecell{0.190 \\ (0.137)} & \makecell{0.043 \\ (0.047)} & 0.300 &  & \makecell{0.087$^{**}$ \\ (0.041)} & \makecell{0.102$^{**}$ \\ (0.047)} & 0.666 & \makecell{0.160 \\ (0.122)} & \makecell{0.122 \\ (0.083)} & 0.793 \\
+\midrule
+$\hat{\sigma}_\nu^2 = \hat{\sigma}^2_{\mathrm{round}}(1{-}\hat{c}_1(\hat{c}_1{+}\hat{c}_2))$ & \makecell{0.092$^{***}$ \\ (0.020)} & \makecell{0.046$^{**}$ \\ (0.022)} & 0.005 & \makecell{0.121$^{*}$ \\ (0.069)} & \makecell{0.070$^{***}$ \\ (0.024)} & 0.467 &  & \makecell{0.081$^{***}$ \\ (0.020)} & \makecell{0.054$^{**}$ \\ (0.023)} & 0.119 & \makecell{0.143$^{**}$ \\ (0.061)} & \makecell{0.058 \\ (0.042)} & 0.232 \\
+\midrule
+Sample period & \multicolumn{3}{c}{2020--2026} & \multicolumn{3}{c}{2013--2025} &  & \multicolumn{3}{c}{2020--2026} & \multicolumn{3}{c}{2013--2025} \\
+\bottomrule
+\end{tabular}%
+}
+\endgroup
+\vspace{0.5em}
+\parbox{\linewidth}{\footnotesize \textit{Note:} $\hat{\sigma}^2_{\mathrm{round}}$ (rounding-based proxy) replaces the bin-based uncertainty; $\hat{\tilde{\lambda}}$ is recomputed. Standard errors in parentheses, clustered two-way by individual and country-wave. Estimator, instrument and the definitions of $\hat{\rho}_\pi$, $\hat{\sigma}^2_\pi$, $\hat{\tilde{\lambda}}$ and $\hat{\sigma}^2_\nu$: Section \ref{sec:estimation}. Sample and group definitions: Section \ref{sec:data}. $p$-value: test of equal estimates across the two groups. $^{*}p<0.1$, $^{**}p<0.05$, $^{***}p<0.01$ (two-sided test against zero).}
+\end{table}

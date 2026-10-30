@@ -85,7 +85,7 @@ ind_demog <- df_comb %>%
   ungroup() %>%
   select(a0010, a0020, gender_var, age_var, quint_var, educ_var)
 
-income_half   <- assign_income_halves_quintiles(ind_demog, inc_seed)
+income_half   <- assign_income_halves_quintiles(ind_demog)
 ind_demog_bin <- make_binary_demog(ind_demog, income_half)
 
 smp <- build_ah_sample(ah_lookup, ind_demog_bin, instrument = "E_tm9")
@@ -111,7 +111,8 @@ sig_ea$raw <- sig_ea$raw %>%
 
 #### 4. Diagnostic plots and descriptive statistics (binary groups) ####
 
-plot_panel_depth(core, smp$fd, out_dir, prefix = "EA_")
+# capped panel (first max_raw_ea rows per respondent): longer panels are counted at the cap
+plot_panel_depth(df_comb, smp$fd, out_dir, prefix = "EA_")
 
 # panel with the binary group variables (for the attrition curves)
 panel_bin <- df_comb %>%
@@ -158,9 +159,8 @@ round_ind_ea <- compute_rounding_sigma(
 rounding_ea <- estimate_spec(df, round_ind_ea, instruments = c(iv9 = "E_tm9"))
 rounding_ea$props <- rounding_props_by_group(round_ind_ea, ind_demog_bin)
 
-# (d) time windows (definitions: tw_ea in the master)
-cat("EA time windows:\n")
-windows_ea <- estimate_windows(df, sig_ea$raw, windows_to_waves(tw_ea, origin_ea), origin_ea)
+# (d) SEs clustered by individual only (no country-wave dimension); the SEs of sigma^2 are the naive ones (respondents independent)
+indiv_ea <- estimate_spec(df, sig_ea$ind, instruments = c(iv9 = "E_tm9"), cluster = ~a0010)
 
 
 #### 7. Results object ####
@@ -171,12 +171,12 @@ res_EA <- list(
     # first / last calendar month ("YYYY-MM") of the estimation sample; the US script restricts its sample to this period
     period = format(ym(origin_ea) + months(range(df$a0030) - 1L), "%Y-%m"),
     n_obs = nrow(df), n_ind = n_distinct(df$a0010),
-    binary_labels = binary_labels, splits = binary_splits, windows = tw_ea
+    binary_labels = binary_labels, splits = binary_splits
   ),
   main   = main_ea,
   desc   = desc_ea,
   sigma  = sig_ea$ind,
-  robust = list(unit = unit_ea, tenure = tenure_ea, rounding = rounding_ea, windows = windows_ea)
+  robust = list(unit = unit_ea, tenure = tenure_ea, rounding = rounding_ea, indiv = indiv_ea)
 )
 
 if (isTRUE(save_results)) saveRDS(res_EA, file.path(out_dir, "res_EA.rds"))

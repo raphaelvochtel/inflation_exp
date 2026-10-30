@@ -1,4 +1,4 @@
-\begin{table}[h!]
+\begin{table}[tp]
 \centering
 \caption{\label{tab:desc_stats}Descriptive Statistics: 1-Year Ahead Inflation Expectations and Beliefs}
 \resizebox{\linewidth}{!}{%
@@ -7,7 +7,7 @@
 \toprule
  &  &  & \multicolumn{6}{c}{\textbf{Point Forecast}} & \multicolumn{3}{c}{\textbf{Probabilistic Bin}} \\
 \cmidrule(lr){4-9}\cmidrule(lr){10-12}
- & $N$ & Ind. & Mean & Std & Q25 & Q50 & Q75 & w/in-Std & $\mu_\pi$ & $\sigma_\pi$ & w/in-Std in $\sigma_\pi$ \\
+ & $N$ & Ind. & Mean & Std & Q25 & Q50 & Q75 & w/in-Std & $\mu_{it}$ & $\sigma_{it}$ & \makecell{w/in-Std \\ in $\sigma_{it}$} \\
 \midrule
 \multicolumn{12}{l}{\textbf{Euro area (CES)}} \\
 Population & 901,624 & 48,998 & 4.97 & 7.24 & 1.20 & 3.00 & 6.00 & 3.79 & 4.49 & 3.54 & 1.54 \\
@@ -21,33 +21,33 @@ Population & 901,624 & 48,998 & 4.97 & 7.24 & 1.20 & 3.00 & 6.00 & 3.79 & 4.49 &
 \quad 50+ & 330,218 & 17,949 & 5.07 & 6.54 & 2.00 & 3.20 & 6.00 & 3.38 & 4.67 & 3.16 & 1.49 \\
 \addlinespace[0.5em]
 \multicolumn{12}{l}{\textit{Income}} \\[-0.1em]
-\quad low income & 421,299 & 23,105 & 5.49 & 8.14 & 1.00 & 3.00 & 8.00 & 4.34 & 4.72 & 3.84 & 1.63 \\
-\quad high income & 480,325 & 25,893 & 4.51 & 6.32 & 1.50 & 3.00 & 5.50 & 3.30 & 4.28 & 3.29 & 1.46 \\
+\quad low income & 345,739 & 19,000 & 5.61 & 8.34 & 1.00 & 3.10 & 8.00 & 4.46 & 4.76 & 3.90 & 1.65 \\
+\quad high income & 374,805 & 20,193 & 4.37 & 6.02 & 1.50 & 3.00 & 5.00 & 3.16 & 4.21 & 3.22 & 1.43 \\
 \addlinespace[0.5em]
 \multicolumn{12}{l}{\textit{Education}} \\[-0.1em]
 \quad no college & 383,512 & 21,059 & 5.29 & 7.73 & 1.00 & 3.00 & 7.00 & 4.20 & 4.63 & 3.69 & 1.62 \\
 \quad college & 518,112 & 27,939 & 4.73 & 6.85 & 1.40 & 3.00 & 5.80 & 3.48 & 4.38 & 3.44 & 1.48 \\
 \midrule
 \multicolumn{12}{l}{\textbf{United States (SCE)}} \\
-Population & 120,295 & 12,465 & 5.27 & 8.77 & 2.00 & 3.00 & 6.00 & 4.57 & 3.92 & 3.76 & 1.73 \\
+Population & 120,251 & 12,460 & 5.26 & 8.76 & 2.00 & 3.00 & 6.00 & 4.57 & 3.92 & 3.76 & 1.73 \\
 \addlinespace[0.5em]
 \multicolumn{12}{l}{\textit{Gender}} \\[-0.1em]
-\quad male & 64,521 & 6,525 & 4.32 & 6.64 & 2.00 & 3.00 & 5.00 & 3.21 & 3.59 & 3.28 & 1.48 \\
-\quad female & 55,774 & 5,940 & 6.37 & 10.61 & 2.00 & 4.00 & 10.00 & 6.06 & 4.30 & 4.31 & 2.00 \\
+\quad male & 64,513 & 6,524 & 4.32 & 6.64 & 2.00 & 3.00 & 5.00 & 3.21 & 3.59 & 3.28 & 1.48 \\
+\quad female & 55,738 & 5,936 & 6.36 & 10.60 & 2.00 & 4.00 & 10.00 & 6.06 & 4.30 & 4.30 & 2.00 \\
 \addlinespace[0.5em]
 \multicolumn{12}{l}{\textit{Age}} \\[-0.1em]
-\quad $<$50 & 56,565 & 5,994 & 4.93 & 8.82 & 2.00 & 3.00 & 5.00 & 4.62 & 3.69 & 3.88 & 1.72 \\
-\quad 50+ & 63,730 & 6,471 & 5.57 & 8.71 & 2.00 & 4.00 & 7.00 & 4.52 & 4.12 & 3.64 & 1.74 \\
+\quad $<$50 & 56,549 & 5,992 & 4.93 & 8.83 & 2.00 & 3.00 & 5.00 & 4.62 & 3.69 & 3.88 & 1.72 \\
+\quad 50+ & 63,702 & 6,468 & 5.56 & 8.70 & 2.00 & 4.00 & 7.00 & 4.51 & 4.12 & 3.64 & 1.74 \\
 \addlinespace[0.5em]
 \multicolumn{12}{l}{\textit{Income}} \\[-0.1em]
-\quad low income & 58,224 & 6,059 & 6.49 & 10.43 & 2.00 & 4.00 & 10.00 & 5.84 & 4.37 & 4.40 & 1.96 \\
-\quad high income & 61,045 & 6,293 & 4.10 & 6.61 & 2.00 & 3.00 & 5.00 & 3.35 & 3.48 & 3.15 & 1.50 \\
+\quad low income & 45,519 & 4,734 & 6.85 & 10.86 & 2.00 & 5.00 & 10.00 & 6.18 & 4.47 & 4.61 & 2.01 \\
+\quad high income & 47,537 & 4,909 & 3.84 & 6.13 & 2.00 & 3.00 & 5.00 & 3.07 & 3.35 & 3.01 & 1.44 \\
 \addlinespace[0.5em]
 \multicolumn{12}{l}{\textit{Education}} \\[-0.1em]
-\quad no college & 50,450 & 5,322 & 6.71 & 10.80 & 2.00 & 5.00 & 10.00 & 6.18 & 4.43 & 4.48 & 2.04 \\
-\quad college & 69,845 & 7,143 & 4.22 & 6.75 & 2.00 & 3.00 & 5.00 & 3.37 & 3.55 & 3.24 & 1.50 \\
+\quad no college & 35,944 & 3,809 & 6.83 & 11.00 & 2.00 & 5.00 & 10.00 & 6.37 & 4.41 & 4.60 & 2.06 \\
+\quad college & 84,307 & 8,651 & 4.59 & 7.51 & 2.00 & 3.00 & 5.00 & 3.77 & 3.71 & 3.40 & 1.58 \\
 \bottomrule
 \end{tabular}}
 \vspace{0.5ex}
-\parbox{\linewidth}{\footnotesize \textit{Note:} Filtered estimation samples, not the raw surveys (EA: 1,374,302 respondent-waves of 168,388 respondents; US: 186,660 respondent-waves of 24,592 respondents): respondents with at least one valid Anderson-Hsiao observation, and the respondent-waves entering the regressions (waves $t$, $t-3$, $t-6$, $t-9$ of the retained observations) with a valid bin answer and a point forecast between $-40\%$ and $60\%$. $N$: respondent-waves; Ind.: distinct respondents. \textit{Point Forecast}: 12-month-ahead inflation expectation (EA: C1120, US: Q8v2part2). Mean, Std, Q25, Q50, Q75: cross-sectional moments; w/in-Std: mean within-individual standard deviation across waves. \textit{Probabilistic Bin}: EA: C1150 (waves 1--30) / C1152 (waves 31+), US: Q9. $\mu_\pi$: cross-sectional mean of the individual bin-distribution means; $\sigma_\pi$: cross-sectional mean of the individual bin-distribution standard deviations; w/in-Std in $\sigma_\pi$: mean within-individual standard deviation of $\sigma_\pi$.}
+\parbox{\linewidth}{\footnotesize \textit{Note:} Respondent-waves entering the regressions with a valid bin answer. $N$: respondent-waves; Ind.: respondents. Point forecast: 12-month-ahead expectation in \% (EA: C1120, US: Q8v2part2); w/in-Std: mean within-individual standard deviation. $\mu_{it}$, $\sigma_{it}$: mean and standard deviation of the bin distribution (EA: C1150/C1152, US: Q9), computed as in Section \ref{sec:pred_variance_est} on the annual scale, averaged over all respondent-waves; w/in-Std: mean within-individual standard deviation of $\sigma_{it}$.}
 \end{table}

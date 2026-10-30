@@ -4,7 +4,87 @@
 \renewcommand{\thesubsection}{\thesection\arabic{subsection}}
 
 
-\section{CES Survey Question Wording}\label{sec:survey_wording}
+\section{Survey Question Wording}\label{sec:survey_wording}
+
+\noindent This section reproduces the survey questions used in the analysis.
+
+\subsection{ECB Consumer Expectations Survey (CES)}\label{sec:survey_wording_ces}
+
+\noindent Respondents are identified by \textbf{A0010}, the country of residence is recorded in \textbf{A0020} and the survey wave in \textbf{A0030}.
+
+\subsubsection*{Group characteristics}
+
+\noindent\begin{minipage}{\linewidth}\setlength{\parskip}{0.5em}
+\noindent\textbf{A1020 -- Gender}
+
+\noindent\textit{Survey question.} What is your gender?
+\begin{enumerate}\topsep0pt\partopsep0pt\parskip0pt\itemsep0pt
+    \item Male
+    \item Female
+    \item Other
+\end{enumerate}
+
+\noindent\textit{Public data.} \textbf{A1020\_PREC} contains male (1) and female (2). For confidentiality reasons, the ECB randomly re-allocates respondents who answered "other" to one of the two groups.
+
+\noindent\textit{Classification.} As provided: male and female.
+\end{minipage}
+
+\bigskip
+\noindent\begin{minipage}{\linewidth}\setlength{\parskip}{0.5em}
+\noindent\textbf{A1010 -- Age}
+
+\noindent\textit{Survey question.} What is the month and year of your birth? (YYYY/MM)
+
+\noindent\textit{Public data.} In \textbf{A1010\_AGE\_PREC} only the following groups are reported: 18--34 (1), 35--49 (2), 50--70 (3), 71+ (4).
+
+\noindent\textit{Classification.} Since the age group changes for some over the panel, each respondent is assigned the group in which they are observed most often. The binary split compares groups 1--2 ($<$50) with groups 3--4 (50+).
+\end{minipage}
+
+\bigskip
+\noindent\begin{minipage}{\linewidth}\setlength{\parskip}{0.5em}
+\noindent\textbf{B7040 -- Household income}
+
+\noindent\textit{Survey question.} What was your household total net income (i.e., after tax and compulsory deductions) from all sources [over the past month / over the past 12 months]? If you don't know the exact figure, please give a best estimate. Please consider the income of all household members, and from all sources: wages or salaries; income from self-employment or farming; pensions; unemployment/redundancy benefit; any other social benefits or grants; income from investment, savings, insurance or property; income from other sources.
+
+\noindent$\rightarrow$ \underline{\hspace{1cm}} \texteuro{} per month \textit{or} per year \textit{(respondents choose the reporting period in B7030; valid range 0--999,999; ``prefer not to answer'' and ``don't know'' are possible. Respondents who do not state an exact amount are asked for an approximate range instead, B7050.)}
+
+\end{minipage}
+
+\vspace{0.5\baselineskip}
+\noindent\begin{minipage}{\linewidth}\setlength{\parskip}{0.5em}
+\noindent\textit{Public data.} The amounts are not released. \textbf{B7040\_QUINTILE} assigns each respondent to a quintile of the weighted distribution of household income, computed separately for each country and wave: 1 (lowest) to 5 (highest). Missing values and outliers are imputed beforehand.
+
+\noindent\textit{Classification.} Since the quintile changes over the panel, each respondent is assigned the quintile in which they are observed most often. The income split compares quintiles 1--2 (low income) with quintiles 4--5 (high income).
+\end{minipage}
+
+\bigskip
+\noindent\begin{minipage}{\linewidth}\setlength{\parskip}{0.5em}
+\noindent\textbf{B2100/B2101 -- Education}
+
+\noindent\textit{Survey question.} What is the highest level of school you have completed, or the highest degree you have received?
+\begin{enumerate}\topsep0pt\partopsep0pt\parskip0pt\itemsep0pt
+    \item Primary or no education
+    \item Lower secondary education
+    \item High school diploma (or equivalent professional degree)
+    \item Post-secondary non-tertiary education
+    \item Short-cycle tertiary education
+    \item Bachelor's Degree (for example: BA, BS) or equivalent professional degree
+    \item Master's Degree (for example: MA, MBA, MS, MSW) or equivalent
+    \item Doctoral Degree (for example: PhD) or equivalent
+\end{enumerate}
+
+\end{minipage}
+
+\vspace{0.5\baselineskip}
+\noindent\begin{minipage}{\linewidth}\setlength{\parskip}{0.5em}
+\noindent\textit{Public data.} Note that the eight categories correspond to the ISCED classification. In \textbf{B2100\_PREC} the ECB regroups answers into three levels: up to lower secondary education (1; answers 1--2), higher secondary education (2; answers 3--4) and higher education (3; answers 5--8).
+
+\noindent\textit{Classification.} The binary split compares higher education (``college'', ISCED 5--8, i.e.\ short-cycle tertiary education or above) with the two lower levels (``no college'', ISCED 1--4).
+\end{minipage}
+
+\subsubsection*{Inflation expectations}
+
+\noindent\textbf{C1110 -- Qualitative inflation expectation, 12 months ahead}\nopagebreak
 
 \noindent The next few questions are about future changes in prices in general in the country you currently live in. Looking ahead to 12 months from now, what do you think will happen to prices in general? We are interested in even very small changes.
 
@@ -14,33 +94,35 @@
     \item decrease a lot
     \item increase a little
     \item decrease a little
-    \item be exactly the same
+    \item be exactly the same (that is 0\% change)
 \end{itemize}
 
-\vspace{1.5cm}
+\bigskip
+\noindent\textbf{C1120 -- Point forecast of inflation, 12 months ahead}\nopagebreak
 
 \noindent How much higher (lower) do you think prices in general will be 12 months from now in the country you currently live in? Please give your best guess of the change in percentage terms. You can provide a number up to one decimal place.
 
 \noindent$\rightarrow$ \underline{\hspace{0.7cm}}.\underline{\hspace{0.3cm}}\% 
 \textit{(If the answer to the first question was ``be exactly the same'', the second answer is automatically filled with 0\%. The valid range goes from -100\% to 100\%. Participants have no possibility to skip the question or to answer "don't know".)}
 
-\vspace{1.5cm}
+\bigskip
+\noindent\textbf{C1150\_1-8, C1152\_1-10 -- Probability distribution of inflation, 12 months ahead}\nopagebreak
 
-Now we would like you to think about how much prices in general in the country you currently live in are likely to change in 12 months from now. We realise that this question may take a little more effort.  Below you see 8 \textit{from July 2022 onwards 10} possible ways in which prices could change. Please distribute 100 points among them, to indicate how likely you think it is that each price change will happen. The sum of the points you allocate should total to 100. You can allocate points by typing a percentage in each box. (Note that your answers should sum to 100 – if your sum exceeds 100, you should first decrease the points again in one option before you can add points in another).
+\noindent Now we would like you to think about how much prices in general in the country you currently live in are likely to change in 12 months from now. We realise that this question may take a little more effort.  Below you see 8 \textit{from July 2022 onwards 10} possible ways in which prices could change. Please distribute 100 points among them, to indicate how likely you think it is that each price change will happen. The sum of the points you allocate should total to 100. You can allocate points by typing a percentage in each box. (Note that your answers should sum to 100 – if your sum exceeds 100, you should first decrease the points again in one option before you can add points in another).
 
-\noindent$\rightarrow$ prices will \textit{(8-bracket version, until June 2022)}
+\noindent$\rightarrow$ \textbf{C1150\_1-8} (8 brackets, until June 2022): prices will
 \begin{itemize}\topsep0pt\partopsep0pt\parskip0pt\itemsep0pt
     \item increase by 8\% or more
     \item increase by 4\% or more, but less than 8\%
     \item increase by 2\% or more, but less than 4\%
     \item increase by 0\% or more, but less than 2\%
-    \item decrease by 0\% or more, but less than 2\%
+    \item decrease by more than 0\%, but less than 2\%
     \item decrease by 2\% or more, but less than 4\%
     \item decrease by 4\% or more, but less than 8\%
     \item decrease by 8\% or more
 \end{itemize}
 
-\noindent$\rightarrow$ prices will \textit{(10-bracket version, from July 2022)}
+\noindent$\rightarrow$ \textbf{C1152\_1-10} (10 brackets, from July 2022): prices will
 \begin{itemize}\topsep0pt\partopsep0pt\parskip0pt\itemsep0pt
     \item increase by 12\% or more
     \item increase by 8\% or more, but less than 12\%
@@ -56,17 +138,153 @@ Now we would like you to think about how much prices in general in the country y
 
 
 
+\subsection{NY Fed Survey of Consumer Expectations (SCE)}\label{sec:survey_wording_sce}
+
+% Wording checked against documentation/frbny-sce-survey-core-module-public-questionnaire.pdf (SCE) and documentation/ecb.CES_microdata_guide.en.pdf (CES).
+\noindent Respondents are identified by \textbf{userid} and the survey month is recorded in \textbf{date}. The questions on group characteristics (Q32 to Q47) are asked of new respondents only, i.e.\ once, at entry into the panel; I carry the answers over to all later waves of the respondent.
+
+\subsubsection*{Group characteristics}
+
+\noindent\begin{minipage}{\linewidth}\setlength{\parskip}{0.5em}
+\noindent\textbf{Q33 -- Gender}
+
+\noindent\textit{Survey question.} What is your gender?
+\begin{enumerate}\topsep0pt\partopsep0pt\parskip0pt\itemsep0pt
+    \item Female
+    \item Male
+\end{enumerate}
+
+\noindent\textit{Public data.} \textbf{Q33} contains the gender.
+
+\noindent\textit{Classification.} Used as provided: male and female.
+\end{minipage}
+
+\bigskip
+\noindent\begin{minipage}{\linewidth}\setlength{\parskip}{0.5em}
+\noindent\textbf{Q32 -- Age}
+
+\noindent\textit{Survey question.} What is your current age?
+
+\noindent$\rightarrow$ I am \underline{\hspace{1cm}} years old
+
+\noindent\textit{Public data.} \textbf{Q32} contains the age in years reported at entry.
+
+\noindent\textit{Classification.} Ages are grouped into the same four brackets as in the CES (18--34, 35--49, 50--70, 71+). The age is recorded at entry and not updated. The binary split compares the first two brackets ($<$50) with the last two (50+).
+\end{minipage}
+
+\bigskip
+\noindent\begin{minipage}{\linewidth}\setlength{\parskip}{0.5em}
+\noindent\textbf{Q47 -- Household income}
+
+\noindent\textit{Survey question.} Which category represents the total combined pre-tax income of all members of your household (including you) during the past 12 months? Please include money from all jobs, net income from business, farm or rent, pensions, interest on savings or bonds, dividends, social security income, unemployment benefits, Food Stamps, workers compensation or disability benefits, child support, alimony, scholarships, fellowships, grants, inheritances and gifts, and any other money income received by members of your household who are 15 years of age or older.
+\begin{enumerate}\topsep0pt\partopsep0pt\parskip0pt\itemsep0pt
+    \item Less than \$10,000
+    \item \$10,000 to \$19,999
+    \item \$20,000 to \$29,999
+    \item \$30,000 to \$39,999
+    \item \$40,000 to \$49,999
+    \item \$50,000 to \$59,999
+    \item \$60,000 to \$74,999
+    \item \$75,000 to \$99,999
+    \item \$100,000 to \$149,999
+    \item \$150,000 to \$199,999
+    \item \$200,000 or more
+\end{enumerate}
+
+\end{minipage}
+
+\vspace{0.5\baselineskip}
+\noindent\begin{minipage}{\linewidth}\setlength{\parskip}{0.5em}
+\noindent\textit{Public data.} \textbf{Q47} contains the bracket number (1 to 11) as asked.
+
+\noindent\textit{Classification.} Brackets do not allow exact quintiles. Each respondent is therefore placed within the bracket distribution of all respondents who entered the panel in the same and 23 months after their own entry. The lowest 40\% of this distribution form the low-income group and the highest 40\% the high-income group; a bracket containing a cut is assigned as a whole to the lower or upper group if most of its respondents lie on that side (see Section \ref{sec:data}).
+\end{minipage}
+
+\bigskip
+\noindent\begin{minipage}{\linewidth}\setlength{\parskip}{0.5em}
+\noindent\textbf{Q36 -- Education}
+
+\noindent\textit{Survey question.} What is the highest level of school you have completed, or the highest degree you have received?
+\begin{enumerate}\topsep0pt\partopsep0pt\parskip0pt\itemsep0pt
+    \item Less than high school
+    \item High school diploma (or equivalent)
+    \item Some college but no degree (including academic, vocational, or occupational programs)
+    \item Associate/Junior College degree (including academic, vocational, or occupational programs)
+    \item Bachelor's Degree (For example: BA, BS)
+    \item Master's Degree (For example: MA, MBA, MS, MSW)
+    \item Doctoral Degree (For example: PhD)
+    \item Professional Degree (For example: MD, JD, DDS)
+    \item Other (please specify)
+\end{enumerate}
+
+\end{minipage}
+
+\vspace{0.5\baselineskip}
+\noindent\begin{minipage}{\linewidth}\setlength{\parskip}{0.5em}
+\noindent\textit{Public data.} \textbf{Q36} contains the answer with the codes above (1 to 9).
+
+\noindent\textit{Classification.} To get an education measure that is comparable to the CES's, I regroup answers for the binary split as follows: xxx (1-x no college, x-9 college). The associate degree is the counterpart of the CES category short-cycle tertiary education, so ``college'' corresponds to ISCED 5--8 in both surveys.
+\end{minipage}
+
+\subsubsection*{Inflation expectations}
+
+\begin{minipage}{\linewidth}
+\noindent\textbf{Q8v2 -- Direction of expected price change, 12 months ahead}
+
+\vspace{0.5\baselineskip}
+\noindent The next few questions are about inflation. Over the next 12 months, do you think that there will be inflation or deflation? \textit{(Note: deflation is the opposite of inflation)}
+
+\begin{itemize}\topsep0pt\partopsep0pt\parskip0pt\itemsep0pt
+    \item Inflation
+    \item Deflation (the opposite of inflation)
+\end{itemize}
+\end{minipage}
+
+\bigskip
+\noindent\textbf{Q8v2part2 -- Point forecast of inflation, 12 months ahead}\nopagebreak
+
+\noindent What do you expect the rate of inflation \textit{(deflation, if the answer to Q8v2 was deflation)} to be over the next 12 months? Please give your best guess.
+
+\noindent$\rightarrow$ Over the next 12 months, I expect the rate of inflation \textit{(deflation)} to be \underline{\hspace{1cm}}\% \textit{(In the public data, deflation answers are recorded as negative numbers.)}
+
+\bigskip
+\begin{minipage}{\linewidth}
+\noindent\textbf{Q9\_bin1 to Q9\_bin10 -- Probability distribution of inflation, 12 months ahead}
+
+\vspace{0.5\baselineskip}
+\noindent Now we would like you to think about the different things that may happen to inflation over the next 12 months. We realize that this question may take a little more effort. In your view, what would you say is the percent chance that, over the next 12 months\ldots \textit{(The ten probabilities have to sum to 100\%.)}
+
+\begin{itemize}\topsep0pt\partopsep0pt\parskip0pt\itemsep0pt
+    \item the rate of inflation will be 12\% or higher
+    \item the rate of inflation will be between 8\% and 12\%
+    \item the rate of inflation will be between 4\% and 8\%
+    \item the rate of inflation will be between 2\% and 4\%
+    \item the rate of inflation will be between 0\% and 2\%
+    \item the rate of deflation (opposite of inflation) will be between 0\% and 2\%
+    \item the rate of deflation (opposite of inflation) will be between 2\% and 4\%
+    \item the rate of deflation (opposite of inflation) will be between 4\% and 8\%
+    \item the rate of deflation (opposite of inflation) will be between 8\% and 12\%
+    \item the rate of deflation (opposite of inflation) will be 12\% or higher
+\end{itemize}
+\end{minipage}
+
+
+
+
 \clearpage
 \section{Survey Data Diagnostics}\label{sec:survey_data_plots}
 
-\begin{figure}[ht]
+\begin{figure}[H]
 \centering
-\begin{subfigure}[t]{0.48\linewidth}
+\begin{subfigure}[t]{0.76\linewidth}
+    \centering
     \includegraphics[width=\linewidth]{../output/EA_panel_depth.png}
     \caption{CES (EA)}
 \end{subfigure}
-\hfill
-\begin{subfigure}[t]{0.48\linewidth}
+
+\vspace{1em}
+\begin{subfigure}[t]{0.76\linewidth}
+    \centering
     \includegraphics[width=\linewidth]{../output/US_panel_depth.png}
     \caption{SCE (US)}
 \end{subfigure}
@@ -209,7 +427,7 @@ Now we would like you to think about how much prices in general in the country y
 
 \subsection{Derivation of Optimal Attention}\label{sec:derivation_gamma}
 
-Here I derive the optimal steady-state Kalman gain $\gamma^*$ stated in equation (\ref{eq:optimal_gamma}), following \textcite{pfauti_inflation_2023} with slightly differing notation. The derivation proceeds in two stages: first the transient optimum $\gamma_t^*$ as a function of the current prior variance $\Sigma_t$, then the steady-state result obtained by evaluating $\gamma_t^*$ at the Riccati fixed point. The agent enters period $t$ with prior variance $\Sigma_t := \Var(\pi_{i,t})$ and perceived persistence $\rho_\pi$, and chooses the signal noise variance $\sigma_\varepsilon^2 \ge 0$, so formally:
+Here I derive the optimal steady-state Kalman gain $\gamma^*$ stated in equation (\ref{eq:optimal_gamma}), following \textcite{pfauti_inflation_2023} with slightly differing notation. The derivation proceeds in two stages: first the transient optimum $\gamma_t^*$ as a function of the current prior variance $\Sigma_{t|t-1}$, then the steady-state result obtained by evaluating $\gamma_t^*$ at the Riccati fixed point. The agent enters period $t$ with prior variance $\Sigma_{t|t-1} := \Var(\pi_{i,t}\mid s_{i,t-1},s_{i,t-2},\dots)$ and perceived persistence $\rho_\pi$, and chooses the signal noise variance $\sigma_\varepsilon^2 \ge 0$, so formally:
 \begin{equation}\label{eq:ri_problem_appendix}
     \max_{\sigma_\varepsilon^2}\;-\,r\,\mathbb{E}\left[(\pi_{i,t+1}-\pi_{i,t+1|t})^2\right] - \lambda\, I(\pi_{i,t};\,s_{i,t}).
 \end{equation}
@@ -217,58 +435,51 @@ First, I will show why this can be restated in terms of choosing optimal attenti
 
 \noindent\textit{Forecast Error.} Given that inflation follows the AR(1) process (\ref{eq:AR1_process}) the agent's forecast is $\pi_{t+1|t} = (1-\rho_\pi)\pi_{LR}+\rho_\pi\pi_{t|t}$ and his later on realized forecast error $\pi_{t+1} - \pi_{t+1|t} = \rho_\pi\bigl(\pi_t - \pi_{t|t}\bigr) + \nu_{t+1}$. Taking expectations of the square and using independence of $\nu_{t+1}$ from the current-period filtering error one gets
 \begin{equation*}
-    \mathbb{E}\left[(\pi_{t+1}-\pi_{t+1|t})^2\right] = \rho_\pi^2\,\sigma_{\pi|s,t}^2 + \sigma_\nu^2,
+    \mathbb{E}\left[(\pi_{t+1}-\pi_{t+1|t})^2\right] = \rho_\pi^2\,\Sigma_{t|t} + \sigma_\nu^2 = \Sigma_{t+1|t},
 \end{equation*}
-where $\sigma_{\pi|s,t}^2 := \Var(\pi_t\mid s_t)$ is the posterior variance and $\sigma_\nu^2 = \Var(\nu_t)$ the structural inflation shock variance. Because $\sigma_\nu^2$ is a constant it drops from the optimisation problem.
+where $\Sigma_{t|t} := \Var(\pi_{i,t}\mid s_{i,t},s_{i,t-1},\dots)$ is the posterior variance and $\sigma_\nu^2 = \Var(\nu_t)$ the structural inflation shock variance. Because $\sigma_\nu^2$ is a constant it drops from the optimisation problem.
 
 \noindent\textit{Mutual information.} Given the Gaussian signal (\ref{eq:signal_eq}), Bayes' rule yields the posterior variance
 \begin{equation*}
-    \sigma_{\pi|s,t}^2 = \frac{\Sigma_t\,\sigma_\varepsilon^2}{\Sigma_t + \sigma_\varepsilon^2}
-    \;\le\;\Sigma_t.
+    \Sigma_{t|t} = \frac{\Sigma_{t|t-1}\,\sigma_\varepsilon^2}{\Sigma_{t|t-1} + \sigma_\varepsilon^2}
+    \;\le\;\Sigma_{t|t-1}.
 \end{equation*}
 Moreover, for jointly Gaussian variables the mutual information has the closed form
 \begin{equation*}
-    I(\pi_t;\,s_t) = \frac{1}{2}\log\frac{\Sigma_t}{\sigma_{\pi|s,t}^2}.
+    I(\pi_t;\,s_t) = \frac{1}{2}\log\frac{\Sigma_{t|t-1}}{\Sigma_{t|t}}.
 \end{equation*}
 
-\noindent\textit{Reparametrisation.} Define the attention parameter (Kalman gain)
+\noindent\textit{Reparametrisation.} Define the attention parameter (the Kalman gain (\ref{eq:gamma_kalman}))
 \begin{equation*}
-    \gamma_t := 1-\frac{\sigma_{\pi|s,t}^2}{\Sigma_t} \;\in\;[0,1],
+    \gamma_t := 1-\frac{\Sigma_{t|t}}{\Sigma_{t|t-1}} \;\in\;[0,1],
     \qquad
     \text{so}\quad
-    \sigma_{\pi|s,t}^2 = (1-\gamma_t)\,\Sigma_t
+    \Sigma_{t|t} = (1-\gamma_t)\,\Sigma_{t|t-1}
     \quad\text{and}\quad
-    \frac{\Sigma_t}{\sigma_{\pi|s,t}^2} = \frac{1}{1-\gamma_t}.
+    \frac{\Sigma_{t|t-1}}{\Sigma_{t|t}} = \frac{1}{1-\gamma_t}.
 \end{equation*}
-Substituting everything into the initial objective and dropping the constant $-r\sigma_\nu^2$, problem (\ref{eq:ri_problem_appendix}) becomes
+For a given prior variance the map $\sigma_\varepsilon^2\mapsto\gamma_t=\Sigma_{t|t-1}/(\Sigma_{t|t-1}+\sigma_\varepsilon^2)$ is one-to-one, so choosing the signal noise is equivalent to choosing $\gamma_t$. Substituting everything into the initial objective and dropping the constant $-r\sigma_\nu^2$, problem (\ref{eq:ri_problem_appendix}) becomes
 \begin{equation}\label{eq:ri_objective_gamma}
     \max_{\gamma_t\in[0,1]}
-    \;\underbrace{-\,r\rho_\pi^2(1-\gamma_t)\Sigma_t}_{\text{accuracy gain}}
+    \;\underbrace{-\,r\rho_\pi^2(1-\gamma_t)\Sigma_{t|t-1}}_{\text{accuracy gain}}
     \;+\;\underbrace{\frac{\lambda}{2}\log(1-\gamma_t)}_{\text{negative info cost}}.
 \end{equation}
 So, one can restate the initial optimisation over signal variance as a problem that maximises over attention.
 
 \noindent\textit{First-order condition.} Taking the FOC of (\ref{eq:ri_objective_gamma}) yields:
 \begin{align*}
-    r\rho_\pi^2\Sigma_t - \frac{\lambda}{2(1-\gamma_t)} = 0
-    \iff    \gamma_t^* = 1- \frac{\tilde\lambda}{2\rho_\pi^2\Sigma_t},
+    r\rho_\pi^2\Sigma_{t|t-1} - \frac{\lambda}{2(1-\gamma_t)} = 0
+    \iff    \gamma_t^* = 1- \frac{\tilde\lambda}{2\rho_\pi^2\Sigma_{t|t-1}},
 \end{align*}
-where $\tilde\lambda := \lambda/r$ is the information cost relative to the stakes $r$. The marginal benefit of attention, $r\rho_\pi^2\Sigma_t$, is constant in $\gamma_t$, while the marginal cost of information, $\frac{\lambda}{2(1-\gamma_t)}$, is strictly increasing as each additional bit of entropy reduction becomes more expensive. The unique interior optimum equates the two.
+where $\tilde\lambda := \lambda/r$ is the information cost relative to the stakes $r$. The marginal benefit of attention, $r\rho_\pi^2\Sigma_{t|t-1}$, is constant in $\gamma_t$, while the marginal cost of information, $\frac{\lambda}{2(1-\gamma_t)}$, is strictly increasing as each additional bit of entropy reduction becomes more expensive. The unique interior optimum equates the two.
 
 \noindent\textit{Second-order condition and corner solution.} Because the second derivative with respect to $\gamma_t$ is negative, the problem is globally concave on $[0,1)$ and the stationary point is a maximum. Accounting for corner solutions delivers the transient optimal attention
 \begin{equation}\label{eq:optimal_gamma_transient_appendix}
-    \gamma_t^* = \max\left\{0,\;1-\frac{\tilde\lambda}{2\rho_\pi^2\Sigma_t}\right\}.
+    \gamma_t^* = \max\left\{0,\;1-\frac{\tilde\lambda}{2\rho_\pi^2\Sigma_{t|t-1}}\right\}.
 \end{equation}
-In general, $\gamma_t^*$ is time-varying since $\Sigma_t$ evolves endogenously. Propagating the posterior through the AR(1) gives the Riccati recursion
-\begin{equation}\label{eq:riccati_appendix}
-    \Sigma_{t+1} = \rho_\pi^2\,\sigma_{\pi|s,t}^2 + \sigma_\nu^2 = \rho_\pi^2(1-\gamma_t^*)\,\Sigma_t + \sigma_\nu^2.
-\end{equation}
+In general, $\gamma_t^*$ is time-varying since $\Sigma_{t|t-1}$ evolves endogenously according to the Riccati recursion (\ref{eq:riccati_recursion}).
 
-\noindent\textit{Steady-state fixed point.} At the Riccati fixed point the prior variance is self-reproducing: $\Sigma_{t+1}=\Sigma_t:=\sigma_\pi^2$. Substituting into (\ref{eq:riccati_appendix}) gives the fixed-point condition
-\begin{equation}\label{eq:riccati_fixed_point_appendix}
-    \sigma_\pi^2 = \rho_\pi^2(1-\gamma^*)\,\sigma_\pi^2 + \sigma_\nu^2.
-\end{equation}
-Evaluating the transient optimum (\ref{eq:optimal_gamma_transient_appendix}) at $\Sigma_t=\sigma_\pi^2$ then delivers the constant steady-state Kalman gain
+\noindent\textit{Steady-state fixed point.} At the fixed point (\ref{eq:riccati}) with $\gamma=\gamma^*$ the prior variance is self-reproducing, $\Sigma_{t+1|t}=\Sigma_{t|t-1}=:\sigma_\pi^2$. Evaluating the transient optimum (\ref{eq:optimal_gamma_transient_appendix}) at $\Sigma_{t|t-1}=\sigma_\pi^2$ then delivers the constant steady-state Kalman gain
 \begin{equation*}
     \gamma^* = \max\left\{0,\;1-\frac{\tilde\lambda}{2\rho_\pi^2\sigma_\pi^2}\right\},
 \end{equation*}
@@ -323,75 +534,40 @@ Since $m_g < 0$ and $c_1\sigma_{\xi,g}^2 > 0$, the bias $c_1\sigma_{\xi,g}^2/m_g
 
 
 
-% \clearpage
-% \section{Dropped Bins}\label{sec:dropped_bins}
-% \input{../output/EA/dropped_bins.tex}
 
 \clearpage
-\section{Robustness Checks}\label{sec:robustness_checks}
+\section{Robustness Checks}\label{sec:robustness_checks_appendix}
 
-\noindent All robustness checks use the same samples and are laid out like the main results tables: one table per split, EA and US side by side, with the sample period in the last row.
+\subsection{US 2013--2019 Sample Period}\label{sec:robustness_calm_period}
 
+\noindent Same specification as the main results, but restricted to the US sample period 2013--2019.
+
+\input{../output/tab_us_groups_w1.tex}
+
+\clearpage
 \subsection{Instrument Choice}\label{sec:robustness_instrument}
 
-\noindent Same sample and specification as the main results, but with $E_{t-6}$ instead of $E_{t-9}$ as instrument. Because $E_{t-6}$ is contaminated by measurement error, $\hat c_1$ is biased downward and $\hat\gamma$ upward (Appendix~\ref{sec:ME_bias_derivation}).
+\noindent Same sample and specification as the main results, but with $E_{t-6}$ instead of $E_{t-9}$ as instrument. Because $E_{t-6}$ is contaminated by measurement error, $\hat c_1$ is biased downward and $\hat\gamma$ upward (for the formal derivation see Appendix \ref{sec:ME_bias_derivation}).
 
 \input{../output/tab_iv6_population.tex}
-\input{../output/tab_iv6_gender.tex}
-\input{../output/tab_iv6_age.tex}
-\input{../output/tab_iv6_quint.tex}
-\input{../output/tab_iv6_educ.tex}
+\begin{landscape}
+    \input{../output/tab_iv6_gender_age.tex}
+    \input{../output/tab_iv6_quint_educ.tex}
+\end{landscape}
 
-\begin{figure}[p]
-\centering
-\includegraphics[width=\linewidth]{../output/gamma_differences_iv6.png}
-\caption{\textbf{Decomposition of Inflation Attention Differences -- $E_{t-6}$ as Instrument.} As in Figure~\ref{fig:decomp_attention_differences}, but based on the estimates with the measurement-error-contaminated instrument $E_{t-6}$ (Tables~\ref{tab:iv6_population}--\ref{tab:iv6_educ}). For each comparison the upper bar shows the EA, the lower bar the US. The \textbf{\blue{uncertainty $\sigma_{g,\pi}^2$}}, \textbf{\green{persistence $\rho_{g,\pi}$}}, and (sign-flipped) \textbf{\red{cost $\tilde\lambda_g$}} channels; rightward (leftward) bars raise (lower) the first group's attention relative to the second, with the diamond marking the sum of the three channels ($\approx \gamma_{g1}-\gamma_{g2}$).}
-\label{fig:decomp_attention_differences_iv6}
-\end{figure}
-
-
-\subsection{Sample Split}\label{sec:robustness_sample_split}
-
-\noindent Main specification estimated separately on two sample windows (defined by the wave of the dependent observation). The first window (w1) covers January 2021 to December 2023 in the EA and March 2014 to December 2019 in the US, the second window (w2) January 2024 to September 2026 in the EA and January 2020 to October 2025 in the US. The sample periods reported in the tables also count the years that enter only through the lagged expectations, which reach back nine months before the dependent observation. Due to the lagged instrument, the observations entering the two windows therefore partly overlap.
-
-\input{../output/tab_window_w1_population.tex}
-\input{../output/tab_window_w1_gender.tex}
-\input{../output/tab_window_w1_age.tex}
-\input{../output/tab_window_w1_quint.tex}
-\input{../output/tab_window_w1_educ.tex}
-
-\input{../output/tab_window_w2_population.tex}
-\input{../output/tab_window_w2_gender.tex}
-\input{../output/tab_window_w2_age.tex}
-\input{../output/tab_window_w2_quint.tex}
-\input{../output/tab_window_w2_educ.tex}
-
-% TODO (stale, not produced by the current pipeline; see CLAUDE.md open to-dos): windows gamma-difference plot
-% \clearpage
-% \begin{landscape}
-% \begin{figure}[p]
-% \centering
-% \includegraphics[width=\linewidth]{../output/gamma_differences_windows_combined.png}
-% \caption{\textbf{Decomposition of Inflation Attention Differences across Time.} As in Figure~\ref{fig:decomp_attention_differences}, one bar per comparison for each sample sub-window (Jan.\ 2021--Dec.\ 2023; Jan.\ 2024--Jun.\ 2026; Table \ref{tab:window_w1_population}, Table \ref{tab:window_w2_population}). The \textbf{\blue{uncertainty $\sigma_{g,\pi}^2$}}, \textbf{\green{persistence $\rho_{g,\pi}$}}, and (sign-flipped) \textbf{\red{cost $\tilde\lambda_g$}} channels; rightward (leftward) bars raise (lower) the first group's attention relative to the second. \textit{Left:} $\log\frac{\sigma_{g1,\pi}^2}{\sigma_{g2,\pi}^2} + 2\log\frac{\rho_{g1,\pi}}{\rho_{g2,\pi}} - \log\frac{\tilde\lambda_{g1}}{\tilde\lambda_{g2}} \approx \gamma_{g1}-\gamma_{g2}$, with the diamond marking the sum. \textit{Right:} the same three terms rescaled to sum to $\pm100\%$, showing each channel's share of the determinants.}
-% \label{fig:decomp_attention_differences_across_time}
-% \end{figure}
-% \end{landscape}
-
-
+\clearpage
 \subsection{Rounding-Based Prior Uncertainty}\label{sec:robustness_rounding}
 
-\noindent The bin-based prior variance $\hat\sigma_\pi^2$ is replaced by a rounding-based stand-in $\hat\sigma^2_{\text{round}}$ and $\hat{\tilde\lambda}$ is recomputed accordingly; $\hat c_1$, $\hat c_2$, $\hat\gamma$ and $\hat\rho_\pi$ are unchanged. Construction and interpretation of the stand-in are discussed in Section~\ref{sec:discussion}.
+\noindent The bin-based prior variance $\hat\sigma_\pi^2$ is replaced by a rounding-based stand-in $\hat\sigma^2_{\text{round}}$ and $\hat{\tilde\lambda}$ is recomputed accordingly; $\hat c_1$, $\hat c_2$, $\hat\gamma$ and $\hat\rho_\pi$ are unchanged. Construction and interpretation of the stand-in are discussed in Section \ref{sec:discussion}.
 
-% TODO (stale, not produced by the current pipeline; see CLAUDE.md open to-dos): rounding propensities table
-% \begin{landscape}
-% \input{../output/rounding_propensities.tex}
-% \end{landscape}
+\input{../output/rounding_propensities.tex}
 
-\input{../output/tab_rounding_population.tex}
-\input{../output/tab_rounding_gender.tex}
-\input{../output/tab_rounding_age.tex}
-\input{../output/tab_rounding_quint.tex}
-\input{../output/tab_rounding_educ.tex}
+% Robustness tables taken out for now (2026-10-28); uncomment to add them back.
+% \input{../output/tab_rounding_population.tex}
+% \input{../output/tab_rounding_gender.tex}
+% \input{../output/tab_rounding_age.tex}
+% \input{../output/tab_rounding_quint.tex}
+% \input{../output/tab_rounding_educ.tex}
 
 \begin{figure}[p]
 \centering
@@ -400,16 +576,17 @@ Since $m_g < 0$ and $c_1\sigma_{\xi,g}^2 > 0$, the bias $c_1\sigma_{\xi,g}^2/m_g
 \label{fig:decomp_attention_differences_rounding}
 \end{figure}
 
-
+\clearpage
 \subsection{Survey Tenure}\label{sec:robustness_tenure}
 
 \noindent Main specification with the change in log survey tenure as additional regressor.
 
-\input{../output/tab_tenure_population.tex}
-\input{../output/tab_tenure_gender.tex}
-\input{../output/tab_tenure_age.tex}
-\input{../output/tab_tenure_quint.tex}
-\input{../output/tab_tenure_educ.tex}
+% Robustness tables taken out for now (2026-10-28); uncomment to add them back.
+% \input{../output/tab_tenure_population.tex}
+% \input{../output/tab_tenure_gender.tex}
+% \input{../output/tab_tenure_age.tex}
+% \input{../output/tab_tenure_quint.tex}
+% \input{../output/tab_tenure_educ.tex}
 
 \begin{figure}[p]
 \centering
@@ -418,9 +595,9 @@ Since $m_g < 0$ and $c_1\sigma_{\xi,g}^2 > 0$, the bias $c_1\sigma_{\xi,g}^2/m_g
 \label{fig:decomp_attention_differences_tenure}
 \end{figure}
 
+\clearpage
+\subsection{Attention Determinants across Countries}\label{sec:robustness_country}
 
-\subsection{Attention Determinants across Countries and Regions}\label{sec:robustness_country}
-
-\noindent Main specification estimated separately for each EA country (Germany, Italy, France, Spain; all other countries pooled) and for each US Census region.
+\noindent Main specification estimated separately for each EA country (Germany, Italy, France, Spain; all other countries pooled). The US column is the national population estimate of the main table.
 
 \input{../output/tab_unit.tex}

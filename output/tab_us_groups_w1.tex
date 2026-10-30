@@ -1,0 +1,39 @@
+\begin{table}[H]
+\centering
+\caption{\label{tab:us_groups_w1}Estimation Results by Group: US, 2013--2019}
+\begingroup
+\setlength{\tabcolsep}{3pt}
+\resizebox{\linewidth}{!}{%
+\fontsize{8}{10}\selectfont
+\begin{tabular}{lccc@{}p{3em}@{}ccc@{}p{3em}@{}ccc@{}p{3em}@{}ccc}
+\toprule
+ & \multicolumn{3}{c}{\textbf{Gender}} & \multicolumn{1}{c}{} & \multicolumn{3}{c}{\textbf{Age}} & \multicolumn{1}{c}{} & \multicolumn{3}{c}{\textbf{Income}} & \multicolumn{1}{c}{} & \multicolumn{3}{c}{\textbf{Education}} \\
+\cmidrule(lr){2-4}\cmidrule(lr){6-8}\cmidrule(lr){10-12}\cmidrule(lr){14-16}
+ & male & female & $p$-value &  & $<$50 & 50+ & $p$-value &  & \makecell{low \\ income} & \makecell{high \\ income} & $p$-value &  & \makecell{no \\ college} & college & $p$-value \\
+\midrule
+$\hat{c}_1$ & \makecell{0.858$^{*}$ \\ (0.469)} & \makecell{0.359$^{*}$ \\ (0.216)} &  &  & \makecell{0.357 \\ (0.341)} & \makecell{0.580$^{***}$ \\ (0.224)} &  &  & \makecell{0.371 \\ (0.249)} & \makecell{0.702 \\ (0.429)} &  &  & \makecell{0.470 \\ (0.330)} & \makecell{0.527$^{***}$ \\ (0.193)} &  \\
+\addlinespace[0.4em]
+$\hat{c}_2$ & \makecell{0.039 \\ (0.030)} & \makecell{0.101$^{***}$ \\ (0.038)} &  &  & \makecell{0.064$^{*}$ \\ (0.035)} & \makecell{0.072$^{**}$ \\ (0.036)} &  &  & \makecell{0.170$^{***}$ \\ (0.047)} & \makecell{0.017 \\ (0.031)} &  &  & \makecell{0.070 \\ (0.051)} & \makecell{0.071$^{***}$ \\ (0.025)} &  \\
+\addlinespace[0.4em]
+First-stage $F$ & 7.4 & 25.6 &  &  & 13.0 & 23.6 &  &  & 17.4 & 8.3 &  &  & 12.0 & 37.4 &  \\
+\addlinespace[0.4em]
+$n$ & 8,396 & 6,979 &  &  & 6,591 & 8,784 &  &  & 5,796 & 6,360 &  &  & 4,776 & 10,599 &  \\
+\addlinespace[0.4em]
+Individuals & 3,505 & 3,084 &  &  & 2,940 & 3,649 &  &  & 2,481 & 2,734 &  &  & 2,098 & 4,491 &  \\
+\midrule
+$\hat{\gamma} = \hat{c}_2/(\hat{c}_1{+}\hat{c}_2)$ & \makecell{0.043 \\ (0.043)} & \makecell{0.220$^{*}$ \\ (0.121)} & 0.164 &  & \makecell{0.151 \\ (0.140)} & \makecell{0.110 \\ (0.070)} & 0.800 &  & \makecell{0.315$^{**}$ \\ (0.135)} & \makecell{0.023 \\ (0.050)} & 0.036 &  & \makecell{0.129 \\ (0.121)} & \makecell{0.119$^{**}$ \\ (0.057)} & 0.940 \\
+\addlinespace[0.4em]
+$\hat{\rho}_\pi = \hat{c}_1{+}\hat{c}_2$ & \makecell{0.897$^{*}$ \\ (0.463)} & \makecell{0.460$^{**}$ \\ (0.220)} & 0.408 &  & \makecell{0.421 \\ (0.343)} & \makecell{0.652$^{***}$ \\ (0.216)} & 0.551 &  & \makecell{0.541$^{**}$ \\ (0.270)} & \makecell{0.719$^{*}$ \\ (0.416)} & 0.731 &  & \makecell{0.540$^{*}$ \\ (0.328)} & \makecell{0.598$^{***}$ \\ (0.190)} & 0.875 \\
+\midrule
+$\hat{\sigma}_\pi^2$ & \makecell{0.723$^{***}$ \\ (0.029)} & \makecell{1.267$^{***}$ \\ (0.048)} & $<$0.001 &  & \makecell{1.004$^{***}$ \\ (0.040)} & \makecell{0.955$^{***}$ \\ (0.037)} & 0.287 &  & \makecell{1.501$^{***}$ \\ (0.058)} & \makecell{0.567$^{***}$ \\ (0.026)} & $<$0.001 &  & \makecell{1.478$^{***}$ \\ (0.059)} & \makecell{0.744$^{***}$ \\ (0.029)} & $<$0.001 \\
+\midrule
+$\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1{+}\hat{c}_2)\hat{\sigma}_\pi^2$ & \makecell{1.112 \\ (1.183)} & \makecell{0.418 \\ (0.450)} & 0.590 &  & \makecell{0.302 \\ (0.533)} & \makecell{0.723 \\ (0.518)} & 0.552 &  & \makecell{0.602 \\ (0.703)} & \makecell{0.572 \\ (0.680)} & 0.976 &  & \makecell{0.751 \\ (0.980)} & \makecell{0.468 \\ (0.320)} & 0.777 \\
+\midrule
+$\hat{\sigma}_\nu^2 = \hat{\sigma}_\pi^2(1{-}\hat{c}_1(\hat{c}_1{+}\hat{c}_2))$ & \makecell{0.167 \\ (0.591)} & \makecell{1.057$^{***}$ \\ (0.229)} & 0.167 &  & \makecell{0.854$^{***}$ \\ (0.269)} & \makecell{0.594$^{**}$ \\ (0.259)} & 0.465 &  & \makecell{1.200$^{***}$ \\ (0.355)} & \makecell{0.281 \\ (0.340)} & 0.069 &  & \makecell{1.103$^{**}$ \\ (0.492)} & \makecell{0.510$^{***}$ \\ (0.161)} & 0.237 \\
+\bottomrule
+\end{tabular}%
+}
+\endgroup
+\vspace{0.5em}
+\parbox{\linewidth}{\footnotesize \textit{Note:} Standard errors in parentheses, clustered two-way by individual and wave. $p$-value: test of equal estimates across the two groups. $^{*}p<0.1$, $^{**}p<0.05$, $^{***}p<0.01$ (two-sided test against zero).}
+\end{table}

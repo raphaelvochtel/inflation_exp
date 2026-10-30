@@ -1,45 +1,54 @@
 \section{Model}\label{sec:model}
+Note that none of the derivations in this section are new. Instead they are intended to improve understanding of the underlying structural framework as well as the relations between attention, prior uncertainty and structural determinants.
 
 Agents perceive inflation to follow an AR(1) process,
 \begin{equation}\label{eq:AR1_process}
     \pi_{i,t}=(1-\rho_\pi)\pi_{i,LR}+\rho_\pi \pi_{i,t-1}+\nu_t,
 \end{equation}
-where $\pi_{i,LR}$ is agent $i$'s long-run inflation expectation, $\rho_\pi$ the perceived persistence of inflation, and $\nu_t$ a Gaussian mean-zero structural shock. In each period agents have to form a prior about next period's inflation, $\pi_{i,t+1|t}$, for which they have to form in the first place a posterior of current inflation, $\pi_{i,t|t}$ as they cannot observe $\pi_{i,t}$ directly.
+where $\pi_{i,LR}$ is agent $i$'s long-run inflation expectation, $\rho_\pi$ the perceived persistence of inflation, and $\nu_t$ a Gaussian mean-zero structural inflation shock with variance $\sigma_\nu^2$. Agents cannot observe $\pi_{i,t}$ directly. To form a prior about next period's inflation, $\pi_{i,t+1|t}$, they first need an estimate of current inflation, $\pi_{i,t|t}$, and for this they must actively acquire costly information.
 
-Instead, they must actively acquire costly information. Following \textcite{sims_implications_2003}, the cost of information is proportional to the mutual information $I(\pi_t;\,s_t)$ between true inflation and the signal received, meaning that agents pay per unit of entropy the signal reduces. Their per-period problem is therefore
+Following \textcite{sims_implications_2003}, the cost of information is proportional to the mutual information $I(\pi_t;\,s_t)$ between true inflation and the signal received, meaning that agents pay per unit of entropy the signal reduces. Their per-period problem is therefore
 \begin{equation}\label{eq:ri_problem}
     \max_{\sigma_\varepsilon^2}\;-\,r\,\mathbb{E}\left[(\pi_{i,t+1}-\pi_{i,t+1|t})^2\right] - \lambda\, I(\pi_{i,t};\,s_{i,t}),
 \end{equation}
-trading off forecast accuracy with stakes $r$ against the cost of information at price $\lambda$.
+that is, agents choose the signal precision $\sigma_\varepsilon^2$ that optimally trades off forecast accuracy, with stakes $r$, against the cost of information at price $\lambda$, taking the inflation process $(\rho_\pi, \sigma_\nu^2)$ as given.
 
 With a Gaussian prior and quadratic loss, the optimal signal structure is Gaussian \parencite{matejka_rational_2015}:
 \begin{equation}\label{eq:signal_eq}
     s_{i,t}=\pi_{i,t}+\varepsilon_{i,t}, \qquad \varepsilon_{i,t}\overset{iid}\sim\mathcal{N}(0,\sigma_\varepsilon^2),
 \end{equation}
-where $\varepsilon_{i,t}$ is independent of $\nu_t$. As derived in Appendix \ref{sec:derivation_gamma}, solving the problem is equivalent to choosing optimal attention, which at the Riccati fixed point reduces to
-\begin{equation}\label{eq:optimal_gamma}
-    \gamma^* = \max\left\{0,\;1-\frac{\tilde\lambda}{2\rho_\pi^2\sigma_\pi^2}\right\},
+where $\varepsilon_{i,t}$ is independent of $\nu_t$. 
+
+% What follows rests on increasingly more structure. The Kalman filter and its steady state hold for any signal precision $\sigma_\varepsilon^2$ and suffice to estimate $\gamma$ and $\rho_\pi$ and to recover the shock variance $\sigma_\nu^2$; optimal attention additionally disciplines the signal precision and is what delivers the information cost $\tilde\lambda$.
+
+For any signal precision $\sigma_\varepsilon^2$ (optimal or not) the best estimate of current inflation is a Kalman filter. Let $\Sigma_{t|t-1}:=\text{Var}(\pi_{i,t}\mid \mathcal I_{t-1})$ and $\Sigma_{t|t}:=\text{Var}(\pi_{i,t}\mid \mathcal I_{t})$ denote the prior and posterior variance of current inflation, in line with the prior and posterior mean $\pi_{i,t|t-1}$ and $\pi_{i,t|t}$. The filter puts the weight
+\begin{equation}\label{eq:gamma_kalman}
+    \gamma_t=\frac{\Sigma_{t|t-1}}{\Sigma_{t|t-1}+\sigma_\varepsilon^2}\in[0,1]
 \end{equation}
-where $\tilde\lambda:=\lambda/r$ is the relative information cost and $\sigma_\pi^2$ the steady-state prior variance.\footnote{More precisely $\sigma_\pi^2$ is the fixed point of the Riccati recursion which relates prior variances $\Sigma_t$ endogenously across periods: $\text{Var}(\pi_{t+1} | s_{i,t})=\Sigma_{t+1} = \rho_\pi^2(1-\gamma_t)\,\Sigma_t + \sigma_\nu^2$. At its fixed point the predictive variance is equivalent to the prior variance, $\text{Var}(\pi_{t+1} | s_{i,t})=\sigma_\pi^2 = \rho_\pi^2(1-\gamma^*)\,\sigma_\pi^2 + \sigma_\nu^2$. Plugging in optimal attention $\gamma^*$ (evaluated at the fixed point) leads to $\sigma_\pi^2=\frac{\tilde\lambda}{2} + \sigma_\nu^2$.} The true primitive is the perceived volatility of structural inflation shocks $\sigma_{\nu}^2$. Because the variance of the prior has an empirical counterpart in the observable forecast uncertainty I am sticking with the convention of the literature to go with $\sigma_\pi^2$.
+on the signal and the remaining weight $1-\gamma_t$ on the prior mean, which shrinks the posterior variance to $\Sigma_{t|t}=(1-\gamma_t)\Sigma_{t|t-1}$. This Kalman gain is interpreted as attention: $\gamma_t=0$ is full inattention, $\gamma_t=1$ full updating. The posterior variance is carried forward with weight $\rho_\pi^2$ and hit by a fresh shock, so the prior variance follows the Riccati recursion
+\begin{equation}\label{eq:riccati_recursion}
+    \Sigma_{t+1|t}=\rho_\pi^2\,\Sigma_{t|t}+\sigma_\nu^2=\rho_\pi^2(1-\gamma_t)\,\Sigma_{t|t-1}+\sigma_\nu^2.
+\end{equation}
 
-Taking stock, as \textcite{pfauti_inflation_2023} has already established, optimal attention is (i) decreasing in the relative cost of information $\tilde\lambda$, (ii) increasing in perceived persistence $\rho_\pi$ and (iii) increasing in the steady state prior variance $\sigma_\pi^2$.
-
-In steady-state the posterior of current inflation collapses to the constant-gain update
+Although the agent is continuously hit with new signals, constant structural process parameters $(\rho_\pi,\sigma_\nu^2)$ imply that the recursion settles at its fixed point, the steady state, in which the prior variance and the gain are constant, $\Sigma_{t|t-1}=\Sigma_{t+1|t}=:\sigma_\pi^2$ and $\gamma_t=\gamma$. The fixed point of (\ref{eq:riccati_recursion}) is
+\begin{equation}\label{eq:riccati}
+    \sigma_\pi^2=\rho_\pi^2(1-\gamma)\,\sigma_\pi^2+\sigma_\nu^2
+    \quad\Longleftrightarrow\quad
+    \sigma_\nu^2=\sigma_\pi^2\big(1-\rho_\pi^2(1-\gamma)\big),
+\end{equation}
+and (\ref{eq:gamma_kalman}) gives the implied signal noise $\sigma_\varepsilon^2=\sigma_\pi^2(1-\gamma)/\gamma$. These relations hold for any steady state Kalman gain $\gamma$, optimal or not, and make the steady state a one-to-one reparametrisation: $(\gamma,\rho_\pi,\sigma_\pi^2)$ and $(\sigma_\varepsilon^2,\rho_\pi,\sigma_\nu^2)$ determine each other. For given $(\rho_\pi,\sigma_\nu^2)$ this means in particular that a noisier signal (higher $\sigma_\varepsilon^2$) maps into a lower steady-state gain and a higher prior variance. The posterior mean is the constant-gain update
 \begin{equation}\label{eq:posterior_current_inflation}
     \pi_{i,t|t}=(1-\gamma)\pi_{i,t|t-1} + \gamma s_{i,t}.
 \end{equation}
 Substituting (\ref{eq:posterior_current_inflation}) and the signal (\ref{eq:signal_eq}) into the AR(1) forecast $\pi_{i,t+1|t}=(1-\rho_\pi)\pi_{i,LR}+\rho_\pi\pi_{i,t|t}$ yields the \emph{updating equation}
 \begin{equation}\label{eq:kalman_updating}
-\pi_{i,t+1|t} = (1-\rho_\pi)\pi_{i,LR}+\rho_\pi \pi_{i,t|t-1} + \rho_\pi \gamma (\pi_{i,t}-\pi_{i,t|t-1}) + u_{i,t},
+\pi_{i,t+1|t} = (1-\rho_\pi)\pi_{i,LR}+\rho_\pi \pi_{i,t|t-1} + \rho_\pi \gamma (\pi_{i,t}-\pi_{i,t|t-1}) + u_{i,t}.
 \end{equation}
 The three terms capture mean reversion toward $\pi_{i,LR}$, persistence of the prior forecast, and revision in response to the current forecast error $\pi_{i,t}-\pi_{i,t|t-1}$.
 
-For estimation, equation (\ref{eq:kalman_updating}) can then be rearranged to isolate the endogenous dynamic model component $\pi_{i,t|t-1}$:
-\begin{equation}\label{eq:baseline_model}
-    \pi_{i,t+1|t}=\alpha_i+\underbrace{\big(\rho_\pi (1-\gamma)\big)}_{:=c_1} \pi_{i,t|t-1}+ \underbrace{\rho_\pi\gamma}_{:=c_2} \pi_{i,t} + u_{i,t},
+Optimality is a further restriction on top of the steady state: the signal precision solves (\ref{eq:ri_problem}). As derived in Appendix \ref{sec:derivation_gamma}, the optimal steady-state gain is
+\begin{equation}\label{eq:optimal_gamma}
+    \gamma^* = \max\left\{0,\;1-\frac{\tilde\lambda}{2\rho_\pi^2\sigma_\pi^2}\right\}
+    = \max\left\{0,\;1-\frac{\tilde\lambda}{\rho_\pi^2\,(2\sigma_\nu^2+\tilde\lambda)}\right\},
 \end{equation}
-such that one can recover $\hat \rho_\pi=\hat c_1 + \hat c_2$ and $\hat \gamma=\hat c_2/\hat c_1+\hat c_2$. The intercept $\alpha_i=(1-\rho_\pi)\pi_{i,LR}$ absorbs not only heterogeneity in long-run inflation expectations but any persistent individual bias in expectations more broadly. The implicit interpretation is therefore also within-individual: did this respondent adjust their expectation more in periods when \emph{their own} forecast error was larger? A Pooled model on the other hand only answers whether individuals that have larger forecast errors also adjust more, which is not robust to individuals stating persistenly too high (or too low) expectations.
-
-Given estimates of $\gamma$ and $\rho_\pi$ from model (\ref{eq:baseline_model}), I furthermore use probabilistic bin answers as a straightforward proxy for an individual's prior variance $\sigma_\pi^2$. The fourth quantity, information costs $\tilde \lambda$, is then estimated residually using the optimality condition (\ref{eq:optimal_gamma}), meaning that one implicitly asks: How costly does information have to be for observed $\rho_\pi$ and $\sigma_\pi^2$ to be consistent with $\gamma$? With all four quantities $(\gamma, \rho_{\pi},\sigma_{\pi}^2, \tilde \lambda )$ in hand one can decompose optimal attention into contributions from prior variance/ uncertainty, perceived inflation persistence and information cost.
-
-It is important to note that the optimality formula (\ref{eq:optimal_gamma}) is a steady state property meaning that structural parameters $\tilde \lambda, \rho_{\pi},\sigma_\nu^2$ are constant and that $\sigma_\pi^2$ is the fixed point of the Riccati recursion. It does \emph{not} require inflation to be constant. In Section \ref{sec:estimation} I will outline in more detail how the Riccati fixed point requirement holds up and in Section \ref{sec:results} how estimates should be interpreted for the given sample. (XXX change last sentence)
+where $\tilde\lambda:=\lambda/r$ is the relative information cost. Optimality adds one parameter, $\tilde\lambda$, and one restriction. The second equality substitutes the prior variance $\sigma_\pi^2=\sigma_\nu^2+\frac{\tilde\lambda}{2}$\footnote{For an interior solution ($\gamma^*>0$) the optimality condition (\ref{eq:optimal_gamma}) says $\rho_\pi^2\,\Sigma_{t|t}=\rho_\pi^2(1-\gamma^*)\sigma_\pi^2=\tilde\lambda/2$: the posterior variance carried forward is worth half the information cost. Inserted in the fixed-point condition (\ref{eq:riccati}), $\sigma_\pi^2=\rho_\pi^2(1-\gamma^*)\sigma_\pi^2+\sigma_\nu^2$, this gives $\sigma_\pi^2=\sigma_\nu^2+\tilde\lambda/2$.} and expresses $\gamma^*$ as a function of the structural parameters $(\rho_\pi,\sigma_\nu^2,\tilde\lambda)$ only. The prior variance is therefore not exogenous but, just like $\gamma^*$ a function of structural parameters. Optimal attention is therefore decreasing in the relative cost $\tilde\lambda$ and increasing in both, perceived persistence $\rho_\pi$ and the shock variance $\sigma_\nu^2$.

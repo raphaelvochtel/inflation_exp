@@ -7,7 +7,7 @@
 #   cell_ids   list with one vector of respondent ids per cell (population, groups, ...)
 #   B, seed    number of draws (master: B_sigma) and seed; the global RNG state is restored afterwards
 # Returns list(se = SD of the bootstrap draws per cell, draws = B x cells matrix of bootstrapped group means).
-sigma_pigeonhole <- function(sigma_raw, cell_ids, B = B_sigma, seed = inc_seed) {
+sigma_pigeonhole <- function(sigma_raw, cell_ids, B = B_sigma, seed = boot_seed) {
   if (exists(".Random.seed", envir = globalenv())) {
     old_seed <- get(".Random.seed", envir = globalenv())
     on.exit(assign(".Random.seed", old_seed, envir = globalenv()), add = TRUE)

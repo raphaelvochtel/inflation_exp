@@ -2,7 +2,8 @@
 #   df_desc: raw responses of the AH-sample observations with a valid bin answer: a0010, exp_infl_1y_pf (annual %),
 #            mu_pi_ann, sd_pi_ann (annual-scale mean / sd of the bin distribution) and the binary group variables
 # Returns one row per group (columns group_label, split ("population" or the panel title), n_obs, n_ind, mean/sd/quartiles
-# of the point forecast, within-individual sd, mean bin mean / sd, within-individual sd of the bin sd).
+# of the point forecast, within-individual sd, mean of mu_it / sigma_it over all respondent-waves, mean within-individual
+# sd of sigma_it).
 compute_desc_stats <- function(df_desc, labels = binary_labels, splits = binary_splits) {
   comp_exp_stats <- function(d) {
     within_sd_exp <- d %>%
@@ -22,6 +23,9 @@ compute_desc_stats <- function(df_desc, labels = binary_labels, splits = binary_
     )
   }
 
+  # pooled over all respondent-waves (i, t): mean of mu_it and sigma_it (bin-mixture mean / sd of the estimation of prior
+  # uncertainty, annual scale; sigma_it^2 is the wave-level predictive variance), and the mean over respondents of the
+  # within-individual sd of sigma_it
   comp_bin_stats <- function(d) {
     within_sd_bin <- d %>%
       group_by(a0010) %>%

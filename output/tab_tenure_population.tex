@@ -1,35 +1,39 @@
-\begin{table}[H]
+\begin{table}[!ht]
 \centering
 \caption{\label{tab:tenure_population}Estimation Results Controlling for Survey Tenure: Population}
 \begingroup
 \setlength{\tabcolsep}{5pt}
 \small
-\begin{tabular}{lccc}
+\begin{tabular}{lcccc}
 \toprule
- & \textbf{EA} & \textbf{US} & \textbf{US (EA period)} \\
+ & \multicolumn{1}{c}{\textbf{EA}} & \multicolumn{3}{c}{\textbf{US}} \\
+\cmidrule(lr){2-2}\cmidrule(lr){3-5}
+ & (1) & (2) & (3) & (4) \\
 \midrule
-$\hat{c}_1$ & \makecell{0.621 \\ (0.087)} & \makecell{0.632 \\ (0.171)} & \makecell{0.610 \\ (0.223)} \\
+$\hat{c}_1$ & \makecell{0.621$^{***}$ \\ (0.087)} & \makecell{0.636$^{***}$ \\ (0.173)} & \makecell{0.514$^{**}$ \\ (0.230)} & \makecell{0.677$^{***}$ \\ (0.237)} \\
 \addlinespace[0.4em]
-$\hat{c}_2$ & \makecell{0.039 \\ (0.012)} & \makecell{0.056 \\ (0.031)} & \makecell{0.122 \\ (0.071)} \\
+$\hat{c}_2$ & \makecell{0.039$^{***}$ \\ (0.012)} & \makecell{0.056$^{*}$ \\ (0.031)} & \makecell{0.070$^{***}$ \\ (0.021)} & \makecell{0.090 \\ (0.068)} \\
 \addlinespace[0.4em]
-First-stage $F$ & 187.5 & 46.2 & 24.8 \\
+First-stage $F$ & 187.5 & 45.7 & 23.6 & 24.2 \\
 \addlinespace[0.4em]
-$n$ & 516,050 & 30,241 & 12,243 \\
+$n$ & 516,050 & 30,230 & 15,375 & 12,908 \\
 \addlinespace[0.4em]
-Individuals & 49,013 & 12,469 & 4,959 \\
+Individuals & 49,013 & 12,464 & 6,589 & 5,233 \\
 \midrule
-$\hat{\gamma} = \hat{c}_2/(\hat{c}_1{+}\hat{c}_2)$ & \makecell{0.059 \\ (0.021)} & \makecell{0.082 \\ (0.046)} & \makecell{0.166 \\ (0.091)} \\
+$\hat{\gamma} = \hat{c}_2/(\hat{c}_1{+}\hat{c}_2)$ & \makecell{0.059$^{***}$ \\ (0.021)} & \makecell{0.082$^{*}$ \\ (0.046)} & \makecell{0.120$^{*}$ \\ (0.062)} & \makecell{0.117 \\ (0.085)} \\
 \addlinespace[0.4em]
-$\hat{\rho}_\pi = \hat{c}_1{+}\hat{c}_2$ & \makecell{0.660 \\ (0.085)} & \makecell{0.688 \\ (0.175)} & \makecell{0.732 \\ (0.241)} \\
+$\hat{\rho}_\pi = \hat{c}_1{+}\hat{c}_2$ & \makecell{0.660$^{***}$ \\ (0.085)} & \makecell{0.692$^{***}$ \\ (0.176)} & \makecell{0.585$^{**}$ \\ (0.228)} & \makecell{0.767$^{***}$ \\ (0.248)} \\
 \midrule
-$\hat{\sigma}_\pi^2$ & \makecell{1.034 \\ (0.013)} & \makecell{1.182 \\ (0.026)} & \makecell{1.458 \\ (0.048)} \\
+$\hat{\sigma}_\pi^2$ & \makecell{1.034$^{***}$ \\ (0.013)} & \makecell{1.181$^{***}$ \\ (0.026)} & \makecell{0.977$^{***}$ \\ (0.031)} & \makecell{1.455$^{***}$ \\ (0.044)} \\
 \midrule
-$\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1{+}\hat{c}_2)\hat{\sigma}_\pi^2$ & \makecell{0.847 \\ (0.228)} & \makecell{1.027 \\ (0.538)} & \makecell{1.303 \\ (0.896)} \\
+$\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1{+}\hat{c}_2)\hat{\sigma}_\pi^2$ & \makecell{0.847$^{***}$ \\ (0.228)} & \makecell{1.039$^{*}$ \\ (0.545)} & \makecell{0.588 \\ (0.492)} & \makecell{1.512 \\ (1.011)} \\
 \midrule
-Sample period & 2020--2026 & 2013--2025 & 2020--2025 \\
+$\hat{\sigma}_\nu^2 = \hat{\sigma}_\pi^2(1{-}\hat{c}_1(\hat{c}_1{+}\hat{c}_2))$ & \makecell{0.611$^{***}$ \\ (0.114)} & \makecell{0.662$^{**}$ \\ (0.273)} & \makecell{0.684$^{***}$ \\ (0.247)} & \makecell{0.699 \\ (0.506)} \\
+\midrule
+Sample period & 2020--2026 & 2013--2025 & 2013--2019 & 2020--2025 \\
 \bottomrule
 \end{tabular}
 \endgroup
 \vspace{0.5em}
-\parbox{\linewidth}{\footnotesize \textit{Note:} Main specification with the change in log survey tenure, $\log(\text{tenure}_t)-\log(\text{tenure}_{t-3})$, as additional regressor; instrument $E_{t-9}$. The model is quarterly, estimated with monthly observations. $\hat{c}_1$, $\hat{c}_2$: coefficients of the first-differenced equation; cluster-robust first-stage $F$ of the instrument; $n$: observations; Individuals: distinct respondents. $\hat{\gamma} = \hat{c}_2/(\hat{c}_1+\hat{c}_2)$ is the Kalman attention parameter, $\hat{\rho}_\pi = \hat{c}_1+\hat{c}_2$ the perceived persistence of inflation. $\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1+\hat{c}_2)\hat{\sigma}^2$ is the implied structural information cost. The uncertainty $\hat{\sigma}^2_\pi$ is the group average of individual prior variances from the probabilistic bin questions (EA: C1150/C1152, US: Q9). Standard errors in parentheses, clustered two-way by individual and survey wave (EA: country-wave cell, US: wave; delta method for derived quantities). Income: below/above the median (EA: the middle quintile is assigned to the two halves at random, US: the bracket at the median); age: below/above 50; education: college = tertiary education (EA) / bachelor's degree or more (US). Sample period: calendar years covered by the sample; the first year enters only through the lagged expectations. US (EA period): US sample restricted to the EA sample period.}
+\parbox{\linewidth}{\footnotesize \textit{Note:} Adds the change in log survey tenure as a control. Standard errors in parentheses, clustered two-way by individual and country-wave. Estimator, instrument and the definitions of $\hat{\rho}_\pi$, $\hat{\sigma}^2_\pi$, $\hat{\tilde{\lambda}}$ and $\hat{\sigma}^2_\nu$: Section \ref{sec:estimation}. Sample and group definitions: Section \ref{sec:data}. $^{*}p<0.1$, $^{**}p<0.05$, $^{***}p<0.01$ (two-sided test against zero).}
 \end{table}

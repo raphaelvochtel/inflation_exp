@@ -53,7 +53,11 @@ plot_gamma_differences_joint <- function(est_ea, est_us, file, contrasts = joint
   rect_df$channel <- factor(rect_df$channel, levels = chan_order)
 
   xr <- range(c(rect_df$xmin, rect_df$xmax, 0))
-  tag_df$x <- xr[2L] + 0.03 * diff(xr)   # tags to the right of the bars
+  # tags just right of the bars of the first split (the only row that carries them); the x range is symmetric around 0,
+  # so the bars stay centered in the panel
+  first_rows <- rect_df$ymin >= min(tag_df$y) - bar_hw - 1e-9
+  tag_df$x <- max(rect_df$xmax[first_rows], 0) + 0.04 * diff(xr)
+  x_lim <- max(abs(xr), tag_df$x[1L] + 0.08 * diff(xr))
 
   p <- ggplot() +
     geom_vline(xintercept = 0, linewidth = 0.45, color = "grey20") +
@@ -64,7 +68,7 @@ plot_gamma_differences_joint <- function(est_ea, est_us, file, contrasts = joint
               family = "LM Roman", color = "grey25") +
     scale_fill_manual(values = chan_colors) +
     scale_y_continuous(breaks = y_breaks, labels = y_labels) +
-    scale_x_continuous(expand = expansion(mult = c(0.08, 0.16))) +
+    coord_cartesian(xlim = c(-x_lim, x_lim)) +
     labs(x = NULL, y = NULL, fill = NULL) +
     theme_minimal(base_family = "LM Roman") +
     theme(

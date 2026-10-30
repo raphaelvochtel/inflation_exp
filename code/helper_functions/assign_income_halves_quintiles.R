@@ -1,17 +1,12 @@
-# EA income halves (below / above the median) from the CES income quintiles.
-# Quintiles 1-2 -> low (1), 4-5 -> high (2); the middle quintile cannot be assigned directly, so each of its respondents
-# is assigned to the low half with probability p_low, chosen such that each half holds 50% of all respondents with a
-# quintile (one seeded draw per respondent) -- the same device as for the SCE brackets (assign_income_halves_brackets()).
-# ind_demog: one row per individual with a0010 and quint_var (1-5). Returns data frame a0010, quint_var (1 / 2).
-assign_income_halves_quintiles <- function(ind_demog, seed) {
-  q     <- ind_demog$quint_var
-  n_q   <- table(factor(q, levels = 1:5))
-  p_low <- (0.5 * sum(n_q) - sum(n_q[1:2])) / n_q[[3]]
-  set.seed(seed)
-  half  <- ifelse(is.na(q), NA_integer_,
-                  ifelse(q <= 2, 1L,
-                         ifelse(q >= 4, 2L, ifelse(runif(length(q)) < p_low, 1L, 2L))))
-  cat(sprintf("Income halves (EA): %.1f%% of respondents in the low half; middle quintile: %.1f%% assigned to low\n",
-              100 * mean(half == 1L, na.rm = TRUE), 100 * p_low))
+# EA income groups (bottom two vs top two quintiles) from the CES income quintiles.
+# Quintiles 1-2 -> low (1), 4-5 -> high (2); the middle quintile is not part of the income split (NA). Those respondents
+# stay in the population estimates and in every other split -- only the income-split cells exclude them. The CES
+# quintiles are exact, so no assignment rule is needed (the SCE counterpart is assign_income_halves_brackets()).
+# ind_demog: one row per individual with a0010 and quint_var (1-5). Returns data frame a0010, quint_var (1 / 2 / NA).
+assign_income_halves_quintiles <- function(ind_demog) {
+  q    <- ind_demog$quint_var
+  half <- ifelse(q <= 2, 1L, ifelse(q >= 4, 2L, NA_integer_))
+  cat(sprintf("Income groups (EA): %.1f%% of respondents with a quintile in the low group (Q1-2), %.1f%% in the high group (Q4-5), %.1f%% in the middle quintile (not in the income split)\n",
+              100 * mean(q <= 2, na.rm = TRUE), 100 * mean(q >= 4, na.rm = TRUE), 100 * mean(q == 3, na.rm = TRUE)))
   data.frame(a0010 = ind_demog$a0010, quint_var = half)
 }

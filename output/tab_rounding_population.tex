@@ -1,35 +1,39 @@
-\begin{table}[H]
+\begin{table}[!ht]
 \centering
 \caption{\label{tab:rounding_population}Estimation Results with Rounding-Based Uncertainty: Population}
 \begingroup
 \setlength{\tabcolsep}{5pt}
 \small
-\begin{tabular}{lccc}
+\begin{tabular}{lcccc}
 \toprule
- & \textbf{EA} & \textbf{US} & \textbf{US (EA period)} \\
+ & \multicolumn{1}{c}{\textbf{EA}} & \multicolumn{3}{c}{\textbf{US}} \\
+\cmidrule(lr){2-2}\cmidrule(lr){3-5}
+ & (1) & (2) & (3) & (4) \\
 \midrule
-$\hat{c}_1$ & \makecell{0.622 \\ (0.138)} & \makecell{0.634 \\ (0.169)} & \makecell{0.676 \\ (0.272)} \\
+$\hat{c}_1$ & \makecell{0.622$^{***}$ \\ (0.138)} & \makecell{0.639$^{***}$ \\ (0.171)} & \makecell{0.500$^{**}$ \\ (0.196)} & \makecell{0.745$^{***}$ \\ (0.284)} \\
 \addlinespace[0.4em]
-$\hat{c}_2$ & \makecell{0.039 \\ (0.012)} & \makecell{0.056 \\ (0.031)} & \makecell{0.123 \\ (0.076)} \\
+$\hat{c}_2$ & \makecell{0.039$^{***}$ \\ (0.012)} & \makecell{0.056$^{*}$ \\ (0.031)} & \makecell{0.070$^{***}$ \\ (0.021)} & \makecell{0.089 \\ (0.071)} \\
 \addlinespace[0.4em]
-First-stage $F$ & 73.7 & 45.7 & 16.9 \\
+First-stage $F$ & 73.7 & 45.2 & 32.9 & 17.1 \\
 \addlinespace[0.4em]
-$n$ & 516,050 & 30,241 & 12,243 \\
+$n$ & 516,050 & 30,230 & 15,375 & 12,908 \\
 \addlinespace[0.4em]
-Individuals & 49,013 & 12,469 & 4,959 \\
+Individuals & 49,013 & 12,464 & 6,589 & 5,233 \\
 \midrule
-$\hat{\gamma} = \hat{c}_2/(\hat{c}_1{+}\hat{c}_2)$ & \makecell{0.059 \\ (0.024)} & \makecell{0.082 \\ (0.043)} & \makecell{0.154 \\ (0.084)} \\
+$\hat{\gamma} = \hat{c}_2/(\hat{c}_1{+}\hat{c}_2)$ & \makecell{0.059$^{**}$ \\ (0.024)} & \makecell{0.081$^{*}$ \\ (0.043)} & \makecell{0.123$^{**}$ \\ (0.058)} & \makecell{0.107 \\ (0.078)} \\
 \addlinespace[0.4em]
-$\hat{\rho}_\pi = \hat{c}_1{+}\hat{c}_2$ & \makecell{0.661 \\ (0.135)} & \makecell{0.691 \\ (0.177)} & \makecell{0.798 \\ (0.301)} \\
+$\hat{\rho}_\pi = \hat{c}_1{+}\hat{c}_2$ & \makecell{0.661$^{***}$ \\ (0.135)} & \makecell{0.696$^{***}$ \\ (0.178)} & \makecell{0.570$^{***}$ \\ (0.194)} & \makecell{0.834$^{***}$ \\ (0.304)} \\
 \midrule
-$\hat{\sigma}^2_{\mathrm{round}}$ & \makecell{0.113 \\ (0.001)} & \makecell{0.151 \\ (0.002)} & \makecell{0.179 \\ (0.003)} \\
+$\hat{\sigma}^2_{\mathrm{round}}$ & \makecell{0.113$^{***}$ \\ (0.001)} & \makecell{0.151$^{***}$ \\ (0.002)} & \makecell{0.130$^{***}$ \\ (0.002)} & \makecell{0.178$^{***}$ \\ (0.003)} \\
 \midrule
-$\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1{+}\hat{c}_2)\hat{\sigma}^2_{\mathrm{round}}$ & \makecell{0.093 \\ (0.040)} & \makecell{0.132 \\ (0.069)} & \makecell{0.193 \\ (0.149)} \\
+$\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1{+}\hat{c}_2)\hat{\sigma}^2_{\mathrm{round}}$ & \makecell{0.093$^{**}$ \\ (0.040)} & \makecell{0.134$^{*}$ \\ (0.070)} & \makecell{0.074 \\ (0.054)} & \makecell{0.221 \\ (0.164)} \\
 \midrule
-Sample period & 2020--2026 & 2013--2025 & 2020--2025 \\
+$\hat{\sigma}_\nu^2 = \hat{\sigma}^2_{\mathrm{round}}(1{-}\hat{c}_1(\hat{c}_1{+}\hat{c}_2))$ & \makecell{0.067$^{***}$ \\ (0.020)} & \makecell{0.084$^{**}$ \\ (0.035)} & \makecell{0.093$^{***}$ \\ (0.027)} & \makecell{0.067 \\ (0.082)} \\
+\midrule
+Sample period & 2020--2026 & 2013--2025 & 2013--2019 & 2020--2025 \\
 \bottomrule
 \end{tabular}
 \endgroup
 \vspace{0.5em}
-\parbox{\linewidth}{\footnotesize \textit{Note:} Main specification (identical $\hat{c}_1$, $\hat{c}_2$), but $\hat{\sigma}^2_{\mathrm{round}}$ replaces the bin-based uncertainty: individual share of rounded 12-month point forecasts (following Binder, 2017) mapped into a uniform-interval variance; $\hat{\tilde{\lambda}}$ is recomputed with it. The model is quarterly, estimated with monthly observations. $\hat{c}_1$, $\hat{c}_2$: coefficients of the first-differenced equation; cluster-robust first-stage $F$ of the instrument; $n$: observations; Individuals: distinct respondents. $\hat{\gamma} = \hat{c}_2/(\hat{c}_1+\hat{c}_2)$ is the Kalman attention parameter, $\hat{\rho}_\pi = \hat{c}_1+\hat{c}_2$ the perceived persistence of inflation. $\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1+\hat{c}_2)\hat{\sigma}^2$ is the implied structural information cost. The uncertainty $\hat{\sigma}^2_\pi$ is the group average of individual prior variances from the probabilistic bin questions (EA: C1150/C1152, US: Q9). Standard errors in parentheses, clustered two-way by individual and survey wave (EA: country-wave cell, US: wave; delta method for derived quantities). Income: below/above the median (EA: the middle quintile is assigned to the two halves at random, US: the bracket at the median); age: below/above 50; education: college = tertiary education (EA) / bachelor's degree or more (US). Sample period: calendar years covered by the sample; the first year enters only through the lagged expectations. US (EA period): US sample restricted to the EA sample period.}
+\parbox{\linewidth}{\footnotesize \textit{Note:} $\hat{\sigma}^2_{\mathrm{round}}$ (rounding-based proxy) replaces the bin-based uncertainty; $\hat{\tilde{\lambda}}$ is recomputed. Standard errors in parentheses, clustered two-way by individual and country-wave. Estimator, instrument and the definitions of $\hat{\rho}_\pi$, $\hat{\sigma}^2_\pi$, $\hat{\tilde{\lambda}}$ and $\hat{\sigma}^2_\nu$: Section \ref{sec:estimation}. Sample and group definitions: Section \ref{sec:data}. $^{*}p<0.1$, $^{**}p<0.05$, $^{***}p<0.01$ (two-sided test against zero).}
 \end{table}

@@ -1,0 +1,41 @@
+\begin{table}[H]
+\centering
+\caption{\label{tab:tenure_gender_age}Estimation Results Controlling for Survey Tenure: Gender and Age}
+\begingroup
+\setlength{\tabcolsep}{3pt}
+\resizebox{\linewidth}{!}{%
+\fontsize{8}{10}\selectfont
+\begin{tabular}{lcccccc@{}p{3em}@{}cccccc}
+\toprule
+ & \multicolumn{3}{c}{\textbf{EA}} & \multicolumn{3}{c}{\textbf{US}} & \multicolumn{1}{c}{} & \multicolumn{3}{c}{\textbf{EA}} & \multicolumn{3}{c}{\textbf{US}} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){9-11}\cmidrule(lr){12-14}
+ & male & female & $p$-value & male & female & $p$-value &  & $<$50 & 50+ & $p$-value & $<$50 & 50+ & $p$-value \\
+\midrule
+$\hat{c}_1$ & \makecell{0.724$^{***}$ \\ (0.115)} & \makecell{0.559$^{***}$ \\ (0.090)} &  & \makecell{0.522$^{***}$ \\ (0.174)} & \makecell{0.749$^{**}$ \\ (0.321)} &  &  & \makecell{0.609$^{***}$ \\ (0.090)} & \makecell{0.650$^{***}$ \\ (0.116)} &  & \makecell{0.580$^{*}$ \\ (0.314)} & \makecell{0.664$^{***}$ \\ (0.197)} &  \\
+\addlinespace[0.4em]
+$\hat{c}_2$ & \makecell{0.037$^{***}$ \\ (0.012)} & \makecell{0.041$^{***}$ \\ (0.013)} &  & \makecell{0.045$^{*}$ \\ (0.024)} & \makecell{0.068 \\ (0.049)} &  &  & \makecell{0.037$^{***}$ \\ (0.012)} & \makecell{0.041$^{***}$ \\ (0.014)} &  & \makecell{0.060 \\ (0.041)} & \makecell{0.052 \\ (0.034)} &  \\
+\addlinespace[0.4em]
+First-stage $F$ & 122.0 & 165.2 &  & 35.0 & 16.8 &  &  & 177.5 & 96.2 &  & 13.1 & 37.7 &  \\
+\addlinespace[0.4em]
+$n$ & 273,465 & 242,585 &  & 16,203 & 14,027 &  &  & 328,144 & 187,906 &  & 14,207 & 16,023 &  \\
+\addlinespace[0.4em]
+Individuals & 25,525 & 23,488 &  & 6,526 & 5,938 &  &  & 31,061 & 17,952 &  & 5,993 & 6,471 &  \\
+\midrule
+$\hat{\gamma} = \hat{c}_2/(\hat{c}_1{+}\hat{c}_2)$ & \makecell{0.049$^{***}$ \\ (0.018)} & \makecell{0.068$^{***}$ \\ (0.026)} & 0.220 & \makecell{0.079 \\ (0.048)} & \makecell{0.083 \\ (0.066)} & 0.953 &  & \makecell{0.058$^{***}$ \\ (0.021)} & \makecell{0.060$^{**}$ \\ (0.024)} & 0.869 & \makecell{0.094 \\ (0.071)} & \makecell{0.073 \\ (0.053)} & 0.785 \\
+\addlinespace[0.4em]
+$\hat{\rho}_\pi = \hat{c}_1{+}\hat{c}_2$ & \makecell{0.761$^{***}$ \\ (0.113)} & \makecell{0.600$^{***}$ \\ (0.087)} & 0.105 & \makecell{0.567$^{***}$ \\ (0.173)} & \makecell{0.817$^{**}$ \\ (0.321)} & 0.500 &  & \makecell{0.646$^{***}$ \\ (0.087)} & \makecell{0.692$^{***}$ \\ (0.115)} & 0.640 & \makecell{0.641$^{**}$ \\ (0.320)} & \makecell{0.716$^{***}$ \\ (0.190)} & 0.834 \\
+\midrule
+$\hat{\sigma}_\pi^2$ & \makecell{0.901$^{***}$ \\ (0.013)} & \makecell{1.178$^{***}$ \\ (0.017)} & $<$0.001 & \makecell{0.896$^{***}$ \\ (0.025)} & \makecell{1.494$^{***}$ \\ (0.039)} & $<$0.001 &  & \makecell{1.152$^{***}$ \\ (0.015)} & \makecell{0.830$^{***}$ \\ (0.015)} & $<$0.001 & \makecell{1.228$^{***}$ \\ (0.032)} & \makecell{1.137$^{***}$ \\ (0.031)} & 0.009 \\
+\midrule
+$\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1{+}\hat{c}_2)\hat{\sigma}_\pi^2$ & \makecell{0.994$^{***}$ \\ (0.305)} & \makecell{0.790$^{***}$ \\ (0.241)} & 0.449 & \makecell{0.531 \\ (0.338)} & \makecell{1.828 \\ (1.498)} & 0.404 &  & \makecell{0.906$^{***}$ \\ (0.255)} & \makecell{0.747$^{***}$ \\ (0.257)} & 0.507 & \makecell{0.913 \\ (0.948)} & \makecell{1.082$^{*}$ \\ (0.606)} & 0.879 \\
+\midrule
+$\hat{\sigma}_\nu^2 = \hat{\sigma}_\pi^2(1{-}\hat{c}_1(\hat{c}_1{+}\hat{c}_2))$ & \makecell{0.405$^{***}$ \\ (0.152)} & \makecell{0.783$^{***}$ \\ (0.121)} & 0.005 & \makecell{0.631$^{***}$ \\ (0.170)} & \makecell{0.579 \\ (0.749)} & 0.947 &  & \makecell{0.699$^{***}$ \\ (0.127)} & \makecell{0.457$^{***}$ \\ (0.129)} & 0.044 & \makecell{0.772 \\ (0.474)} & \makecell{0.596$^{**}$ \\ (0.303)} & 0.751 \\
+\midrule
+Sample period & \multicolumn{3}{c}{2020--2026} & \multicolumn{3}{c}{2013--2025} &  & \multicolumn{3}{c}{2020--2026} & \multicolumn{3}{c}{2013--2025} \\
+\bottomrule
+\end{tabular}%
+}
+\endgroup
+\vspace{0.5em}
+\parbox{\linewidth}{\footnotesize \textit{Note:} Adds the change in log survey tenure as a control. Standard errors in parentheses, clustered two-way by individual and country-wave. Estimator, instrument and the definitions of $\hat{\rho}_\pi$, $\hat{\sigma}^2_\pi$, $\hat{\tilde{\lambda}}$ and $\hat{\sigma}^2_\nu$: Section \ref{sec:estimation}. Sample and group definitions: Section \ref{sec:data}. $p$-value: test of equal estimates across the two groups. $^{*}p<0.1$, $^{**}p<0.05$, $^{***}p<0.01$ (two-sided test against zero).}
+\end{table}

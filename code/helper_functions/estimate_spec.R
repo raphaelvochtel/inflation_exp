@@ -6,18 +6,26 @@
 #   controls   additional exogenous regressors (e.g. "d_log_tenure")
 #   sigma_raw  raw observation-level variances with a `cl_wave` column; with sigma_se = "pigeonhole" (master) the SEs of the group
 #              means of sigma and their covariance come from the two-way pigeonhole bootstrap, otherwise sd / sqrt(n) (independent groups)
+#   cluster    one-sided formula of the cluster variables of the IV standard errors (default: two-way, individual and `cl_wave`);
+#              `~a0010` = individual only (then leave sigma_raw = NULL: respondents independent, naive SEs of sigma, consistent
+#              with the clustering)
 # The population row is a single IV regression (estimate_cell()); the two groups of a split are estimated JOINTLY in one stacked,
 # fully interacted IV regression (estimate_stacked(): same estimates as two separate regressions, plus the cross-group covariance).
 # lambda = 2 * c1 * (c1 + c2) * sigma; delta-method SE from the clustered c1, c2 covariance plus the variance of sigma
 # (se_sigma), with zero covariance between sigma and (c1, c2) assumed.
+# nu = perceived innovation variance sigma_nu^2 = sigma * (1 - c1 * (c1 + c2)) (Riccati fixed point sigma = rho^2 (1 - gamma) sigma +
+#      sigma_nu^2 with rho^2 (1 - gamma) = c1 (c1 + c2); holds for any gamma, needs no optimality; at optimal attention it equals
+#      sigma - lambda / 2), eps = implied signal-noise variance sigma_eps^2 = sigma * (1 - gamma) / gamma = sigma * c1 / c2. Same
+#      delta method / zero-covariance assumption as lambda; negative nu if rho^2 (1 - gamma) > 1, eps blows up as c2 -> 0.
 # Returns list(est = long data frame (spec, split, label, group, estimates ...),
-#              tests = per (spec, split): d_<x> = group 1 - group 2 for x in gamma, rho, c1, c2, lambda, sigma, and for
-#                      x in gamma, rho, sigma, lambda the SE of the difference (se_d_<x>) and the two-sided normal p-value p_<x>.
-#              The SE of d_gamma, d_rho, d_lambda uses the joint clustered covariance matrix of (c1^1, c2^1, c1^2, c2^2) from the
-#              stacked fit (delta method); d_lambda and d_sigma add the covariance matrix of the two group means of sigma.)
+#              tests = per (spec, split): d_<x> = group 1 - group 2 for x in gamma, rho, c1, c2, lambda, sigma, nu, eps, and for
+#                      x in gamma, rho, sigma, lambda, nu, eps the SE of the difference (se_d_<x>) and the two-sided normal p-value p_<x>.
+#              The SE of d_gamma, d_rho, d_lambda, d_nu, d_eps uses the joint clustered covariance matrix of (c1^1, c2^1, c1^2, c2^2)
+#              from the stacked fit (delta method); d_lambda, d_nu, d_eps and d_sigma add the covariance matrix of the two group means
+#              of sigma.)
 estimate_spec <- function(df, sigma_ind, splits = binary_splits, labels = binary_labels,
                           instruments = c(iv9 = "E_tm9", iv6 = "E_tm6"), controls = NULL,
-                          population = TRUE, sigma_raw = NULL) {
+                          population = TRUE, sigma_raw = NULL, cluster = ~a0010 + cl_wave) {
   cells <- list()
   if (population)
     cells[[1L]] <- list(split = "population", label = "combined", group = NA_integer_, d = df)
@@ -37,11 +45,11 @@ estimate_spec <- function(df, sigma_ind, splits = binary_splits, labels = binary
   fits <- lapply(instruments, function(ins) {
     rows <- vector("list", length(cells))
     Vs   <- list()
-    if (population) rows[[1L]] <- estimate_cell(df, ins, controls)
+    if (population) rows[[1L]] <- estimate_cell(df, ins, controls, cluster)
     for (s in splits) {
       sv <- paste0(s, "_var")
       d2 <- df[!is.na(df[[sv]]), ]
-      st <- estimate_stacked(d2, d2[[sv]], ins, controls)
+      st <- estimate_stacked(d2, d2[[sv]], ins, controls, cluster)
       ci <- which(vapply(cells, function(cl) identical(cl$split, s), logical(1L)))
       rows[ci] <- list(st$rows[1L, ], st$rows[2L, ])
       Vs[[s]]  <- st$V
@@ -58,13 +66,19 @@ estimate_spec <- function(df, sigma_ind, splits = binary_splits, labels = binary
       se_sigma <- if (is.null(boot)) sd(sg) / sqrt(length(sg)) else boot$se[ci]
       V     <- matrix(c(r$se_c1^2, r$cov_c1c2, r$cov_c1c2, r$se_c2^2), 2L)
       gl    <- c(2 * (2 * r$c1 + r$c2) * sigma, 2 * r$c1 * sigma)
+      gn    <- c(-(2 * r$c1 + r$c2) * sigma, -r$c1 * sigma)      # gradient of nu in (c1, c2)
+      ge    <- c(sigma / r$c2, -r$c1 * sigma / r$c2^2)           # gradient of eps in (c1, c2)
       cbind(
         data.frame(spec = sp, split = cl$split, label = cl$label, group = cl$group,
                    stringsAsFactors = FALSE),
         r[c("c1", "se_c1", "c2", "se_c2", "cov_c1c2", "gamma", "se_gamma", "rho", "se_rho", "f_stat")],
         data.frame(sigma = sigma, se_sigma = se_sigma,
                    lambda    = 2 * r$c1 * (r$c1 + r$c2) * sigma,
-                   se_lambda = sqrt(as.numeric(t(gl) %*% V %*% gl) + (2 * r$c1 * (r$c1 + r$c2) * se_sigma)^2)),
+                   se_lambda = sqrt(as.numeric(t(gl) %*% V %*% gl) + (2 * r$c1 * (r$c1 + r$c2) * se_sigma)^2),
+                   nu        = sigma * (1 - r$c1 * (r$c1 + r$c2)),
+                   se_nu     = sqrt(as.numeric(t(gn) %*% V %*% gn) + ((1 - r$c1 * (r$c1 + r$c2)) * se_sigma)^2),
+                   eps       = sigma * r$c1 / r$c2,
+                   se_eps    = sqrt(as.numeric(t(ge) %*% V %*% ge) + (r$c1 / r$c2 * se_sigma)^2)),
         r[c("n", "individuals")]
       )
     }))
@@ -85,14 +99,18 @@ estimate_spec <- function(df, sigma_ind, splits = binary_splits, labels = binary
       Vf[5:6, 5:6] <- Vs
       dgam <- function(r) c(-r$c2, r$c1) / (r$c1 + r$c2)^2
       dlam <- function(r) c(2 * (2 * r$c1 + r$c2) * r$sigma, 2 * r$c1 * r$sigma)
+      dnu  <- function(r) c(-(2 * r$c1 + r$c2) * r$sigma, -r$c1 * r$sigma)
+      deps <- function(r) c(r$sigma / r$c2, -r$c1 * r$sigma / r$c2^2)
       grad <- list(
         gamma  = c(dgam(a), -dgam(b), 0, 0),
         rho    = c(1, 1, -1, -1, 0, 0),
         sigma  = c(0, 0, 0, 0, 1, -1),
-        lambda = c(dlam(a), -dlam(b), 2 * a$c1 * (a$c1 + a$c2), -2 * b$c1 * (b$c1 + b$c2))
+        lambda = c(dlam(a), -dlam(b), 2 * a$c1 * (a$c1 + a$c2), -2 * b$c1 * (b$c1 + b$c2)),
+        nu     = c(dnu(a), -dnu(b), 1 - a$c1 * (a$c1 + a$c2), -(1 - b$c1 * (b$c1 + b$c2))),
+        eps    = c(deps(a), -deps(b), a$c1 / a$c2, -b$c1 / b$c2)
       )
       out <- data.frame(spec = sp, split = s, stringsAsFactors = FALSE)
-      for (x in c("gamma", "rho", "c1", "c2", "lambda", "sigma")) out[[paste0("d_", x)]] <- e[[x]][1L] - e[[x]][2L]
+      for (x in c("gamma", "rho", "c1", "c2", "lambda", "sigma", "nu", "eps")) out[[paste0("d_", x)]] <- e[[x]][1L] - e[[x]][2L]
       for (x in names(grad)) {
         se_d <- sqrt(as.numeric(t(grad[[x]]) %*% Vf %*% grad[[x]]))
         out[[paste0("se_d_", x)]] <- se_d

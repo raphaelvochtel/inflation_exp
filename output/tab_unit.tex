@@ -1,39 +1,41 @@
-\begin{table}[H]
+\begin{table}[!ht]
 \centering
-\caption{\label{tab:unit}Estimation Results by Country (EA) and Census Region (US)}
+\caption{\label{tab:unit}Estimation Results by Country}
 \begingroup
 \setlength{\tabcolsep}{5pt}
-\resizebox{\linewidth}{!}{%
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
 \fontsize{8}{10}\selectfont
-\begin{tabular}{lccccccccc}
+\begin{tabular}{lcccccc}
 \toprule
- & \multicolumn{5}{c}{\textbf{EA}} & \multicolumn{4}{c}{\textbf{US}} \\
-\cmidrule(lr){2-6}\cmidrule(lr){7-10}
- & DE & IT & FR & ES & Rest of EA & Northeast & Midwest & South & West \\
+ & \multicolumn{5}{c}{\textbf{EA}} & \multicolumn{1}{c}{\textbf{US}} \\
+\cmidrule(lr){2-6}\cmidrule(lr){7-7}
+ & DE & IT & FR & ES & Rest of EA & National \\
 \midrule
-$\hat{c}_1$ & \makecell{1.065 \\ (0.624)} & \makecell{0.390 \\ (0.321)} & \makecell{0.869 \\ (0.686)} & \makecell{0.581 \\ (0.306)} & \makecell{0.653 \\ (0.123)} & \makecell{0.177 \\ (0.249)} & \makecell{0.371 \\ (0.337)} & \makecell{0.948 \\ (0.316)} & \makecell{0.646 \\ (0.385)} \\
+$\hat{c}_1$ & \makecell{1.065$^{*}$ \\ (0.624)} & \makecell{0.390 \\ (0.321)} & \makecell{0.869 \\ (0.686)} & \makecell{0.581$^{*}$ \\ (0.306)} & \makecell{0.653$^{***}$ \\ (0.123)} & \makecell{0.676$^{**}$ \\ (0.272)} \\
 \addlinespace[0.4em]
-$\hat{c}_2$ & \makecell{0.078 \\ (0.037)} & \makecell{0.021 \\ (0.050)} & \makecell{0.054 \\ (0.045)} & \makecell{0.071 \\ (0.023)} & \makecell{0.028 \\ (0.010)} & \makecell{0.081 \\ (0.043)} & \makecell{0.082 \\ (0.049)} & \makecell{-0.014 \\ (0.054)} & \makecell{0.094 \\ (0.041)} \\
+$\hat{c}_2$ & \makecell{0.078$^{**}$ \\ (0.037)} & \makecell{0.021 \\ (0.050)} & \makecell{0.054 \\ (0.045)} & \makecell{0.071$^{***}$ \\ (0.023)} & \makecell{0.028$^{***}$ \\ (0.010)} & \makecell{0.123 \\ (0.076)} \\
 \addlinespace[0.4em]
-First-stage $F$ & 4.2 & 12.1 & 5.6 & 13.3 & 90.0 & 10.2 & 9.0 & 21.4 & 11.7 \\
+First-stage $F$ & 4.2 & 12.1 & 5.6 & 13.3 & 90.0 & 16.9 \\
 \addlinespace[0.4em]
-$n$ & 84,822 & 101,256 & 87,071 & 90,698 & 152,203 & 5,942 & 7,346 & 10,198 & 6,755 \\
+$n$ & 84,822 & 101,256 & 87,071 & 90,698 & 152,203 & 12,243 \\
 \addlinespace[0.4em]
-Individuals & 8,013 & 9,102 & 8,224 & 8,609 & 15,065 & 2,444 & 3,016 & 4,253 & 2,756 \\
+Individuals & 8,013 & 9,102 & 8,224 & 8,609 & 15,065 & 4,959 \\
 \midrule
-$\hat{\gamma} = \hat{c}_2/(\hat{c}_1{+}\hat{c}_2)$ & \makecell{0.068 \\ (0.031)} & \makecell{0.052 \\ (0.152)} & \makecell{0.058 \\ (0.059)} & \makecell{0.110 \\ (0.043)} & \makecell{0.042 \\ (0.017)} & \makecell{0.314 \\ (0.325)} & \makecell{0.181 \\ (0.151)} & \makecell{-0.015 \\ (0.058)} & \makecell{0.127 \\ (0.081)} \\
+$\hat{\gamma} = \hat{c}_2/(\hat{c}_1{+}\hat{c}_2)$ & \makecell{0.068$^{**}$ \\ (0.031)} & \makecell{0.052 \\ (0.152)} & \makecell{0.058 \\ (0.059)} & \makecell{0.110$^{**}$ \\ (0.043)} & \makecell{0.042$^{**}$ \\ (0.017)} & \makecell{0.154$^{*}$ \\ (0.084)} \\
 \addlinespace[0.4em]
-$\hat{\rho}_\pi = \hat{c}_1{+}\hat{c}_2$ & \makecell{1.144 \\ (0.647)} & \makecell{0.411 \\ (0.280)} & \makecell{0.923 \\ (0.694)} & \makecell{0.652 \\ (0.320)} & \makecell{0.681 \\ (0.122)} & \makecell{0.258 \\ (0.251)} & \makecell{0.453 \\ (0.347)} & \makecell{0.934 \\ (0.315)} & \makecell{0.739 \\ (0.388)} \\
+$\hat{\rho}_\pi = \hat{c}_1{+}\hat{c}_2$ & \makecell{1.144$^{*}$ \\ (0.647)} & \makecell{0.411 \\ (0.280)} & \makecell{0.923 \\ (0.694)} & \makecell{0.652$^{**}$ \\ (0.320)} & \makecell{0.681$^{***}$ \\ (0.122)} & \makecell{0.798$^{***}$ \\ (0.301)} \\
 \midrule
-$\hat{\sigma}_\pi^2$ & \makecell{0.621 \\ (0.012)} & \makecell{1.378 \\ (0.017)} & \makecell{0.641 \\ (0.013)} & \makecell{1.123 \\ (0.018)} & \makecell{1.210 \\ (0.013)} & \makecell{1.047 \\ (0.036)} & \makecell{1.135 \\ (0.032)} & \makecell{1.383 \\ (0.031)} & \makecell{1.041 \\ (0.030)} \\
+$\hat{\sigma}_\pi^2$ & \makecell{0.621$^{***}$ \\ (0.012)} & \makecell{1.378$^{***}$ \\ (0.017)} & \makecell{0.641$^{***}$ \\ (0.013)} & \makecell{1.123$^{***}$ \\ (0.018)} & \makecell{1.210$^{***}$ \\ (0.013)} & \makecell{1.473$^{***}$ \\ (0.046)} \\
 \midrule
-$\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1{+}\hat{c}_2)\hat{\sigma}_\pi^2$ & \makecell{1.513 \\ (1.742)} & \makecell{0.442 \\ (0.664)} & \makecell{1.029 \\ (1.585)} & \makecell{0.850 \\ (0.865)} & \makecell{1.076 \\ (0.395)} & \makecell{0.096 \\ (0.227)} & \makecell{0.381 \\ (0.637)} & \makecell{2.450 \\ (1.637)} & \makecell{0.994 \\ (1.113)} \\
+$\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1{+}\hat{c}_2)\hat{\sigma}_\pi^2$ & \makecell{1.513 \\ (1.742)} & \makecell{0.442 \\ (0.664)} & \makecell{1.029 \\ (1.585)} & \makecell{0.850 \\ (0.865)} & \makecell{1.076$^{***}$ \\ (0.395)} & \makecell{1.589 \\ (1.231)} \\
 \midrule
-Sample period & 2020--2026 & 2020--2026 & 2020--2026 & 2020--2026 & 2020--2026 & 2013--2025 & 2013--2025 & 2013--2025 & 2013--2025 \\
+$\hat{\sigma}_\nu^2 = \hat{\sigma}_\pi^2(1{-}\hat{c}_1(\hat{c}_1{+}\hat{c}_2))$ & \makecell{-0.136 \\ (0.871)} & \makecell{1.157$^{***}$ \\ (0.332)} & \makecell{0.127 \\ (0.793)} & \makecell{0.698 \\ (0.433)} & \makecell{0.672$^{***}$ \\ (0.198)} & \makecell{0.679 \\ (0.615)} \\
+\midrule
+Sample period & \multicolumn{5}{c}{2020--2026} & 2020--2025 \\
 \bottomrule
 \end{tabular}%
 }
 \endgroup
 \vspace{0.5em}
-\parbox{\linewidth}{\footnotesize \textit{Note:} Main specification (instrument $E_{t-9}$) estimated separately within each country (EA; Rest of EA = all other countries) and each Census region (US). The model is quarterly, estimated with monthly observations. $\hat{c}_1$, $\hat{c}_2$: coefficients of the first-differenced equation; cluster-robust first-stage $F$ of the instrument; $n$: observations; Individuals: distinct respondents. $\hat{\gamma} = \hat{c}_2/(\hat{c}_1+\hat{c}_2)$ is the Kalman attention parameter, $\hat{\rho}_\pi = \hat{c}_1+\hat{c}_2$ the perceived persistence of inflation. $\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1+\hat{c}_2)\hat{\sigma}^2$ is the implied structural information cost. The uncertainty $\hat{\sigma}^2_\pi$ is the group average of individual prior variances from the probabilistic bin questions (EA: C1150/C1152, US: Q9). Standard errors in parentheses, clustered two-way by individual and survey wave (EA: country-wave cell, US: wave; delta method for derived quantities). Income: below/above the median (EA: the middle quintile is assigned to the two halves at random, US: the bracket at the median); age: below/above 50; education: college = tertiary education (EA) / bachelor's degree or more (US). Sample period: calendar years covered by the sample; the first year enters only through the lagged expectations. US (EA period): US sample restricted to the EA sample period.}
+\parbox{\linewidth}{\footnotesize \textit{Note:} Main specification estimated separately within each country (Rest of EA = all other countries); the US column is the national estimate for the EA sample period (up to the end of the SCE data). Standard errors in parentheses, clustered two-way by individual and country-wave. Estimator, instrument and the definitions of $\hat{\rho}_\pi$, $\hat{\sigma}^2_\pi$, $\hat{\tilde{\lambda}}$ and $\hat{\sigma}^2_\nu$: Section \ref{sec:estimation}. Sample and group definitions: Section \ref{sec:data}. $^{*}p<0.1$, $^{**}p<0.05$, $^{***}p<0.01$ (two-sided test against zero).}
 \end{table}

@@ -60,6 +60,12 @@
 \usepackage{pdflscape}
 \usepackage{afterpage}
 
+% Floats (tables): allow them at the top of a page even when large, the text flows around them
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.8}
+\setcounter{topnumber}{2}
+
 
 % Default subsection numbering (e.g. 2.1); appendix override is in 09_appendix.tex
 

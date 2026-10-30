@@ -13,12 +13,12 @@ origin_us <- "2013-06"   # calendar month of wave 1 (a0030 == 1)
 
 # Raw SCE microdata, four non-overlapping files stacked (Jun 2013 -- Oct 2025). Column names are mapped to the CES names
 # (a0010 = respondent id, a0030 = wave index, exp_infl_1y_pf = 12m-ahead point forecast, signed: deflation is negative).
-if (!exists("core_us") || !all(c("Q9_bin1", "inc_raw") %in% names(core_us))) {
+if (!exists("core_us") || !all(c("Q9_bin1", "inc_raw", "educ_q36") %in% names(core_us))) {
   sce_files <- c("FRBNY-SCE-Public-Microdata-Complete-13-16.xlsx",
                  "FRBNY-SCE-Public-Microdata-Complete-17-19.xlsx",
                  "frbny-sce-public-microdata-20-24.xlsx",
                  "frbny-sce-public-microdata-latest.xlsx")
-  sce_vars  <- c("userid", "date", "Q8v2part2", "Q32", "Q33", "_EDU_CAT", "_REGION_CAT", "Q47",
+  sce_vars  <- c("userid", "date", "Q8v2part2", "Q32", "Q33", "Q36", "_REGION_CAT", "Q47",
                  paste0("Q9_bin", 1:10))
   core_list <- list()
   for (f in sce_files) {
@@ -33,7 +33,7 @@ if (!exists("core_us") || !all(c("Q9_bin1", "inc_raw") %in% names(core_us))) {
       exp_infl_1y_pf = as.numeric(Q8v2part2),
       age            = as.numeric(Q32),
       gender_raw     = as.numeric(Q33),
-      educ_raw       = trimws(`_EDU_CAT`),
+      educ_q36       = as.numeric(Q36),   # highest degree, 1-9 (asked once, at entry)
       region_raw     = trimws(`_REGION_CAT`),
       inc_raw        = as.numeric(Q47),   # household income bracket 1-11 (asked once, at entry)
       across(all_of(paste0("Q9_bin", 1:10)), as.numeric)   # density question, probabilities in %
@@ -48,19 +48,22 @@ stopifnot(!anyDuplicated(core_us[c("a0010", "a0030")]))
 #  - Age: exact age at entry; implausible values (< 18, > 110) become NA. Groups as in the CES: 18-34, 35-49, 50-70, 71+.
 #  - Gender: Q33 coding (1 = female, 2 = male) is inferred from the gender gap in inflation expectations (not from the
 #    codebook); recoded to the CES convention 1 = male, 2 = female.
-#  - Education: NY Fed grouping _EDU_CAT: HS or less / some college / college (the third group is "college").
+#  - Education: Q36 (highest degree) in three groups, the third being "college" = associate degree or more (Q36 4-8). This
+#    matches the CES group 3 = ISCED 5-8 (short-cycle tertiary and above; the associate degree is the US short-cycle
+#    tertiary degree). Group 1 = high school or less (Q36 1-2), group 2 = some college without a degree (Q36 3); "other"
+#    (Q36 9) is missing and drops out of the sample. The NY Fed's _EDU_CAT puts associate degrees with "some college".
 rec_backg <- core_us %>%
   group_by(a0010) %>%
   summarise(
     age        = first(age[!is.na(age)]),
     gender_raw = first(gender_raw[!is.na(gender_raw)]),
-    educ_raw   = first(educ_raw[!is.na(educ_raw)]),
+    educ_q36   = first(educ_q36[!is.na(educ_q36)]),
     .groups    = "drop"
   ) %>%
   mutate(
     gender_var = factor(case_when(gender_raw == 2 ~ 1L, gender_raw == 1 ~ 2L)),
     age_var    = factor(cut(age, c(18, 35, 50, 71, 111), right = FALSE, labels = FALSE)),
-    educ_var   = match(educ_raw, c("High School", "Some College", "College"))
+    educ_var   = case_when(educ_q36 %in% 1:2 ~ 1L, educ_q36 == 3 ~ 2L, educ_q36 %in% 4:8 ~ 3L)
   ) %>%
   select(a0010, gender_var, age_var, educ_var)
 
@@ -125,7 +128,7 @@ ind_demog <- df_comb %>%
   ungroup() %>%
   select(a0010, a0020, gender_var, age_var, educ_var)
 
-income_half   <- assign_income_halves_brackets(core_us, inc_seed)
+income_half   <- assign_income_halves_brackets(core_us)
 ind_demog_bin <- make_binary_demog(ind_demog, income_half)
 
 smp <- build_ah_sample(ah_lookup, ind_demog_bin, instrument = "E_tm9")
@@ -149,7 +152,9 @@ sig_us$raw <- sig_us$raw %>% mutate(cl_wave = a0030)   # wave of every raw obser
 
 #### 4. Diagnostic plots and descriptive statistics (binary groups) ####
 
-plot_panel_depth(core_us %>% filter(a0010 %in% region_assign$a0010), smp$fd, out_dir, prefix = "US_")
+# capped panel (first max_raw_us rows per respondent, movers dropped): longer panels are counted at the cap; no legend
+# (same colours as in the EA plot)
+plot_panel_depth(df_comb, smp$fd, out_dir, prefix = "US_", legend = FALSE)
 
 # common y-axis across the obs-per-wave plots (30% headroom for the legend)
 y_max_obs <- ceiling(max(count(df, a0030)$n) * 1.3 / 100) * 100
@@ -202,28 +207,41 @@ round_ind_us <- compute_rounding_sigma(
 rounding_us <- estimate_spec(df, round_ind_us, instruments = c(iv9 = "E_tm9"))
 rounding_us$props <- rounding_props_by_group(round_ind_us, ind_demog_bin)
 
-# (d) time windows (definitions: tw_us in the master)
-cat("US time windows:\n")
-windows_us <- estimate_windows(df, sig_us$raw, windows_to_waves(tw_us, origin_us), origin_us)
+# (d) main, tenure and rounding estimates within each time window (definitions: tw_us in the master; dependent observation
+# and lags inside the window, window_sample()). Used for the two window columns of the US population tables, next to the
+# full-sample column. `label` = calendar years the window's observations span ("2013--2019", "2020--2025").
+win_waves   <- windows_to_waves(tw_us, origin_us)
+bywindow_us <- lapply(names(win_waves), function(nm) {
+  ws <- window_sample(df, sig_us$raw, win_waves[[nm]][1L], win_waves[[nm]][2L])
+  d  <- ws$d
+  cat(sprintf("US window %s, all specifications: %d obs, %d individuals\n", nm, nrow(d), n_distinct(d$a0010)))
+  list(
+    label    = sample_year_label(min(d$a0030), max(d$a0030), origin_us),
+    n_obs    = nrow(d), n_ind = n_distinct(d$a0010),
+    main     = estimate_spec(d, ws$sigma, sigma_raw = ws$raw),
+    tenure   = estimate_tenure(d, ws$sigma, sigma_raw = ws$raw),
+    rounding = estimate_spec(d, round_ind_us, instruments = c(iv9 = "E_tm9"))
+  )
+})
+names(bywindow_us) <- names(win_waves)
 
-# (e) EA period: main, tenure and rounding estimates on the part of the US sample that lies in the EA sample period
-# (dependent observations from the EA's first month on; sigma_pi^2 from the raw waves inside the period). Used for the
-# "US, EA period" column of the joint population tables.
-ea_period <- if (exists("res_EA")) res_EA$meta$period else c("2021-01", NA)
-w_ea      <- windows_to_waves(list(ea = ea_period), origin_us)$ea
-df_ea     <- df %>% filter(a0030 >= w_ea[1L], a0030 <= w_ea[2L])
-sig_ea    <- sigma_ind_window(sig_us$raw, unique(df_ea$a0010), w_ea[1L], w_ea[2L])
-raw_ea    <- sig_us$raw %>% filter(a0010 %in% unique(df_ea$a0010), a0030 >= w_ea[1L], a0030 <= w_ea[2L])
-cat(sprintf("US restricted to the EA period (%s): %d obs, %d individuals\n",
-            paste(ea_period, collapse = " to "), nrow(df_ea), n_distinct(df_ea$a0010)))
-eaperiod_us <- list(
-  period   = ea_period,
-  label    = sample_year_label(min(df_ea$a0030), max(df_ea$a0030), origin_us),
-  n_obs    = nrow(df_ea), n_ind = n_distinct(df_ea$a0010),
-  main     = estimate_spec(df_ea, sig_ea, sigma_raw = raw_ea),
-  tenure   = estimate_tenure(df_ea, sig_ea, sigma_raw = raw_ea),
-  rounding = estimate_spec(df_ea, round_ind_us, instruments = c(iv9 = "E_tm9"))
+# (e) national main estimate for the EA sample period (US column of the country table): from the earliest month the EA sample
+# uses (its first lag, i.e. nine months before its first dependent observation) to the end of the SCE data
+ea_first_lag <- if (exists("res_EA")) format(ym(res_EA$meta$period[1L]) - months(9L), "%Y-%m") else "2020-04"
+ea_win       <- windows_to_waves(list(ea = c(ea_first_lag, NA)), origin_us)$ea
+ws_ea        <- window_sample(df, sig_us$raw, ea_win[1L], ea_win[2L])
+eaperiod_us  <- list(
+  label = sample_year_label(min(ws_ea$d$a0030), max(ws_ea$d$a0030), origin_us),
+  n_obs = nrow(ws_ea$d), n_ind = n_distinct(ws_ea$d$a0010),
+  main  = estimate_spec(ws_ea$d, ws_ea$sigma, sigma_raw = ws_ea$raw)
 )
+cat(sprintf("US, EA sample period (from %s): %d obs, %d individuals (%s)\n", ea_first_lag,
+            eaperiod_us$n_obs, eaperiod_us$n_ind, eaperiod_us$label))
+rm(ws_ea, ea_win)
+
+
+# (f) SEs clustered by individual only (no wave dimension); the SEs of sigma^2 are the naive ones (respondents independent)
+indiv_us <- estimate_spec(df, sig_us$ind, instruments = c(iv9 = "E_tm9"), cluster = ~a0010)
 
 
 #### 7. Results object ####
@@ -237,8 +255,9 @@ res_US <- list(
   main   = main_us,
   desc   = desc_us,
   sigma  = sig_us$ind,
+  bywindow = bywindow_us,
   eaperiod = eaperiod_us,
-  robust = list(unit = unit_us, tenure = tenure_us, rounding = rounding_us, windows = windows_us)
+  robust = list(unit = unit_us, tenure = tenure_us, rounding = rounding_us, indiv = indiv_us)
 )
 
 if (isTRUE(save_results)) saveRDS(res_US, file.path(out_dir, "res_US.rds"))

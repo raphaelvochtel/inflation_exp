@@ -35,7 +35,7 @@ make_desc_stats_tex_table <- function(
   hdr2 <- paste0(
     " & $N$ & Ind.",
     " & Mean & Std & Q25 & Q50 & Q75 & w/in-Std",
-    " & $\\mu_\\pi$ & $\\sigma_\\pi$ & w/in-Std in $\\sigma_\\pi$ \\\\"
+    " & $\\mu_{it}$ & $\\sigma_{it}$ & \\makecell{w/in-Std \\\\ in $\\sigma_{it}$} \\\\"
   )
 
   if (is.null(splits_order)) splits_order <- lapply(unname(cov_labels_map), function(tt)
@@ -94,13 +94,13 @@ make_desc_stats_tex_table <- function(
     " Mean, Std, Q25, Q50, Q75: cross-sectional moments.",
     " w/in-Std: mean within-individual standard deviation in point forecasts across waves.",
     " \\textit{Probabilistic Bin}: computed from C1150 (waves 1--30) / C1152 (waves 31+).",
-    " $\\mu_\\pi$: cross-sectional mean of individual bin-distribution means.",
-    " $\\sigma_\\pi$: cross-sectional mean of individual bin-distribution standard deviations.",
-    " w/in-Std in $\\sigma_\\pi$: mean of within-individual standard deviations of $\\sigma_\\pi$ across waves."
+    " $\\mu_{it}$, $\\sigma_{it}$: mean and standard deviation ($\\sigma_{it}=\\sqrt{\\hat\\sigma^2_{it}}$) of respondent $i$'s bin",
+    " distribution in wave $t$, computed as in Section \\ref{sec:pred_variance_est} (annual scale); the columns show the mean",
+    " over all respondent-waves. w/in-Std in $\\sigma_{it}$: mean of within-individual standard deviations of $\\sigma_{it}$ across waves."
   )
 
   lines <- c(
-    "\\begin{table}[h!]",
+    "\\begin{table}[tp]",
     "\\centering",
     paste0("\\caption{\\label{tab:", label, "}", caption, "}"),
     "\\resizebox{\\linewidth}{!}{%",
