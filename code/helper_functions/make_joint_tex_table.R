@@ -4,7 +4,7 @@
 #         estimates (columns of estimate_spec()$est), period = sample period text ("2020--2026").
 #         If all `top` labels differ, a single header row (the tops) is written; otherwise tops are spanned over
 #         their consecutive columns and the group labels form a second header row.
-#   rows (top to bottom): c1, c2, first-stage F, n, individuals | gamma, rho | sigma | lambda | sample period.
+#   rows (top to bottom): c1, c2, first-stage F, n, individuals | gamma, rho | sigma, [nu, eps] | lambda | sample period.
 #   sigma_label: LaTeX for the uncertainty measure (the rounding robustness replaces sigma_pi^2).
 #   direction: adds a last column "Direction agreement" (needs 4 columns: EA group 1, EA group 2, US group 1, US group 2);
 #         a "Y" in the rows gamma, rho, sigma, lambda if EA and US rank the two groups in the same direction
@@ -20,7 +20,7 @@
 #         the two groups' estimates are equal, shown in the rows gamma, rho, sigma, lambda. A block of two columns of a single
 #         survey is list(one = ) (one p-value column after them). A list of such lists = several blocks next to each other,
 #         separated by an empty column.
-#   nu_row, eps_row: extra rows below lambda: sigma_nu^2 = sigma_pi^2 (1 - c1 (c1 + c2)) (perceived innovation variance) and
+#   nu_row, eps_row: extra rows below sigma_pi^2 and above lambda (they need the steady state only, lambda also optimality): sigma_nu^2 = sigma_pi^2 (1 - c1 (c1 + c2)) (perceived innovation variance) and
 #         sigma_eps^2 = sigma_pi^2 c1 / c2 (implied signal-noise variance); default = the master switches `show_sigma_nu` /
 #         `show_sigma_eps`; a row is only drawn if the estimates carry the columns nu / eps.
 #   The sample-period row is omitted if every column has an empty `period`.
@@ -97,20 +97,24 @@ make_joint_tex_table <- function(cols, file, caption, label, note = NULL,
     list(lab = "$\\hat{\\gamma} = \\hat{c}_2/(\\hat{c}_1{+}\\hat{c}_2)$", f = function(c) est_se(c$row, "gamma", "se_gamma"), key = "gamma"),
     list(lab = "$\\hat{\\rho}_\\pi = \\hat{c}_1{+}\\hat{c}_2$",             f = function(c) est_se(c$row, "rho", "se_rho"), key = "rho"),
     "midrule",
-    list(lab = paste0("$", sigma_label, "$"), f = function(c) est_se(c$row, "sigma", "se_sigma"), key = "sigma"),
-    "midrule",
-    list(lab = paste0("$\\hat{\\tilde{\\lambda}} = 2\\hat{c}_1(\\hat{c}_1{+}\\hat{c}_2)", sigma_label, "$"),
-         f = function(c) est_se(c$row, "lambda", "se_lambda"), key = "lambda")
+    list(lab = paste0("$", sigma_label, "$"), f = function(c) est_se(c$row, "sigma", "se_sigma"), key = "sigma")
   )
+  # the quantities backed out from the steady state alone (no optimality) follow sigma_pi^2, set off by a rule;
+  # lambda, which needs optimality, closes the table
+  if (nu_row || eps_row)
+    body <- c(body, list("midrule"))
   if (nu_row)
-    body <- c(body, list("midrule", list(
+    body <- c(body, list(list(
       lab = paste0("$\\hat{\\sigma}_\\nu^2 = ", sigma_label, "(1{-}\\hat{c}_1(\\hat{c}_1{+}\\hat{c}_2))$"),
       f = function(c) est_se(c$row, "nu", "se_nu"), key = "nu")))
   if (eps_row)
-    body <- c(body, list(if (!nu_row) "midrule", list(
+    body <- c(body, list(list(
       lab = paste0("$\\hat{\\sigma}_\\varepsilon^2 = ", sigma_label, "\\hat{c}_1/\\hat{c}_2$"),
       f = function(c) est_se(c$row, "eps", "se_eps"), key = "eps")))
-  body <- body[!vapply(body, is.null, logical(1))]
+  body <- c(body, list(
+    "midrule",
+    list(lab = paste0("$\\hat{\\tilde{\\lambda}} = 2\\hat{c}_1(\\hat{c}_1{+}\\hat{c}_2)", sigma_label, "$"),
+         f = function(c) est_se(c$row, "lambda", "se_lambda"), key = "lambda")))
   # the sample-period row is left out if no column carries a period (then the caption states it)
   if (any(nzchar(vapply(cols, function(c) fmt_period(c$period), character(1)))))
     body <- c(body, list("midrule", list(lab = "Sample period", f = function(c) fmt_period(c$period), merge = TRUE)))

@@ -201,10 +201,13 @@ unit_us <- estimate_by_unit(df, sig_us$ind, "a0020", c("Northeast", "Midwest", "
 tenure_us <- estimate_tenure(df, sig_us$ind, sigma_raw = sig_us$raw)
 
 # (c) rounding-based stand-in for sigma_pi^2 (raw point forecasts of the sample's respondents, within the raw-observation cap)
-round_ind_us <- compute_rounding_sigma(
-  df_comb %>% filter(a0010 %in% unique(df$a0010)) %>% transmute(a0010, x = exp_infl_1y_pf)
-)
-rounding_us <- estimate_spec(df, round_ind_us, instruments = c(iv9 = "E_tm9"))
+round_pf_us  <- df_comb %>% filter(a0010 %in% unique(df$a0010)) %>% transmute(a0010, a0030, x = exp_infl_1y_pf)
+round_ind_us <- compute_rounding_sigma(round_pf_us)
+# answer-level stand-in with the wave of every answer: SEs of its group means from the two-way pigeonhole bootstrap (as the
+# bin-based sigma; respondent value = mean instead of median over the answers)
+round_raw_us <- rounding_sigma_obs(round_pf_us) %>% mutate(cl_wave = a0030)
+rounding_us <- estimate_spec(df, round_ind_us, instruments = c(iv9 = "E_tm9"),
+                             sigma_raw = round_raw_us, sigma_value = "sigma_round_obs", sigma_stat = "mean")
 rounding_us$props <- rounding_props_by_group(round_ind_us, ind_demog_bin)
 
 # (d) main, tenure and rounding estimates within each time window (definitions: tw_us in the master; dependent observation
@@ -220,7 +223,8 @@ bywindow_us <- lapply(names(win_waves), function(nm) {
     n_obs    = nrow(d), n_ind = n_distinct(d$a0010),
     main     = estimate_spec(d, ws$sigma, sigma_raw = ws$raw),
     tenure   = estimate_tenure(d, ws$sigma, sigma_raw = ws$raw),
-    rounding = estimate_spec(d, round_ind_us, instruments = c(iv9 = "E_tm9"))
+    rounding = estimate_spec(d, round_ind_us, instruments = c(iv9 = "E_tm9"),
+                             sigma_raw = round_raw_us, sigma_value = "sigma_round_obs", sigma_stat = "mean")
   )
 })
 names(bywindow_us) <- names(win_waves)

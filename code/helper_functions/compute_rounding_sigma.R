@@ -49,3 +49,24 @@ compute_rounding_sigma <- function(pf) {
     ) %>%
     filter(!is.na(sigma_pi_sq_i))
 }
+
+# Answer-level counterpart of the stand-in, for the pigeonhole bootstrap of its group means (sigma_pigeonhole(stat = "mean")).
+# The corrected propensities are linear in the rounding indicators, so a respondent's stand-in is the mean over his / her
+# non-missing answers of z = uniform-interval variance qoq(g)^2 / 12 of the coarsest grid g the answer lies on (0 for an answer of
+# 0 or off the grid); the weighted mean over the answers of the drawn cells is the stand-in recomputed in a bootstrap draw.
+# pf: a0010, x (as for compute_rounding_sigma()) plus any further columns (the cell column is added by the caller).
+# Returns pf without missing answers and the answer-level variance `sigma_round_obs`.
+rounding_sigma_obs <- function(pf) {
+  pf <- pf[!is.na(pf$x), ]
+  on <- function(k) as.numeric(pf$x != 0 & pf$x %% k == 0)
+  i0_5 <- on(0.5); i1 <- on(1); i2 <- on(2); i2_5 <- on(2.5); i5 <- on(5); i10 <- on(10); i20 <- on(20)
+  pf$sigma_round_obs <-
+    (i0_5 - i1 - i2_5 + i5) * (bring_to_qoq(0.5)^2 / 12) +
+    (i1 - i2 - i5 + i10)    * (bring_to_qoq(1)^2   / 12) +
+    (i2 - i10)              * (bring_to_qoq(2)^2   / 12) +
+    (i2_5 - i5)             * (bring_to_qoq(2.5)^2 / 12) +
+    (i5 - i10)              * (bring_to_qoq(5)^2   / 12) +
+    (i10 - i20)             * (bring_to_qoq(10)^2  / 12) +
+    i20                     * (bring_to_qoq(20)^2  / 12)
+  pf
+}

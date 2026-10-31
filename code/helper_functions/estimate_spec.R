@@ -6,7 +6,9 @@
 #   controls   additional exogenous regressors (e.g. "d_log_tenure")
 #   sigma_raw  raw observation-level variances with a `cl_wave` column; with sigma_se = "pigeonhole" (master) the SEs of the group
 #              means of sigma and their covariance come from the two-way pigeonhole bootstrap, otherwise sd / sqrt(n) (independent groups)
-#   cluster    one-sided formula of the cluster variables of the IV standard errors (default: two-way, individual and `cl_wave`);
+#   sigma_value, sigma_stat  observation-level column of sigma_raw and per-respondent statistic of the bootstrap (sigma_pigeonhole());
+#              default: median of the bin-based sigma_pi_sq_qoq; rounding stand-in: "sigma_round_obs" and "mean"
+#   cluster   one-sided formula of the cluster variables of the IV standard errors (default: two-way, individual and `cl_wave`);
 #              `~a0010` = individual only (then leave sigma_raw = NULL: respondents independent, naive SEs of sigma, consistent
 #              with the clustering)
 # The population row is a single IV regression (estimate_cell()); the two groups of a split are estimated JOINTLY in one stacked,
@@ -25,7 +27,8 @@
 #              of sigma.)
 estimate_spec <- function(df, sigma_ind, splits = binary_splits, labels = binary_labels,
                           instruments = c(iv9 = "E_tm9", iv6 = "E_tm6"), controls = NULL,
-                          population = TRUE, sigma_raw = NULL, cluster = ~a0010 + cl_wave) {
+                          population = TRUE, sigma_raw = NULL, cluster = ~a0010 + cl_wave,
+                          sigma_value = "sigma_pi_sq_qoq", sigma_stat = "median") {
   cells <- list()
   if (population)
     cells[[1L]] <- list(split = "population", label = "combined", group = NA_integer_, d = df)
@@ -39,7 +42,7 @@ estimate_spec <- function(df, sigma_ind, splits = binary_splits, labels = binary
   }
 
   boot <- if (identical(sigma_se, "pigeonhole") && !is.null(sigma_raw))
-    sigma_pigeonhole(sigma_raw, lapply(cells, function(cl) unique(cl$d$a0010))) else NULL
+    sigma_pigeonhole(sigma_raw, lapply(cells, function(cl) unique(cl$d$a0010)), value = sigma_value, stat = sigma_stat) else NULL
 
   # AH-IV estimates of every cell (one row each) and, per split, the 4 x 4 joint covariance matrix of the stacked fit
   fits <- lapply(instruments, function(ins) {

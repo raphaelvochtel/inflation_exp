@@ -153,10 +153,15 @@ unit_ea <- estimate_by_unit(df, sig_ea$ind, "a0020", c("DE", "IT", "FR", "ES"), 
 tenure_ea <- estimate_tenure(df, sig_ea$ind, sigma_raw = sig_ea$raw)
 
 # (c) rounding-based stand-in for sigma_pi^2 (raw point forecasts of the sample's respondents, within the raw-observation cap)
-round_ind_ea <- compute_rounding_sigma(
-  df_comb %>% filter(a0010 %in% unique(df$a0010)) %>% transmute(a0010, x = exp_infl_1y_pf)
-)
-rounding_ea <- estimate_spec(df, round_ind_ea, instruments = c(iv9 = "E_tm9"))
+round_pf_ea  <- df_comb %>% filter(a0010 %in% unique(df$a0010)) %>% transmute(a0010, a0030, x = exp_infl_1y_pf)
+round_ind_ea <- compute_rounding_sigma(round_pf_ea)
+# answer-level stand-in with the country-wave cell of every answer: the SEs of its group means come from the same two-way
+# pigeonhole bootstrap as for the bin-based sigma (respondent value = mean instead of median over the answers)
+round_raw_ea <- rounding_sigma_obs(round_pf_ea) %>%
+  left_join(df %>% distinct(a0010, a0020), by = "a0010") %>%
+  mutate(cl_wave = paste(a0020, a0030))
+rounding_ea <- estimate_spec(df, round_ind_ea, instruments = c(iv9 = "E_tm9"),
+                             sigma_raw = round_raw_ea, sigma_value = "sigma_round_obs", sigma_stat = "mean")
 rounding_ea$props <- rounding_props_by_group(round_ind_ea, ind_demog_bin)
 
 # (d) SEs clustered by individual only (no country-wave dimension); the SEs of sigma^2 are the naive ones (respondents independent)

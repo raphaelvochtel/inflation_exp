@@ -24,7 +24,7 @@
     \item Other
 \end{enumerate}
 
-\noindent\textit{Public data.} \textbf{A1020\_PREC} contains male (1) and female (2). For confidentiality reasons, the ECB randomly re-allocates respondents who answered "other" to one of the two groups.
+\noindent\textit{Public data.} \textbf{A1020\_PREC} contains male (1) and female (2). For confidentiality reasons, the ECB randomly re-allocates respondents who answered ``other'' to one of the two groups.
 
 \noindent\textit{Classification.} As provided: male and female.
 \end{minipage}
@@ -103,7 +103,7 @@
 \noindent How much higher (lower) do you think prices in general will be 12 months from now in the country you currently live in? Please give your best guess of the change in percentage terms. You can provide a number up to one decimal place.
 
 \noindent$\rightarrow$ \underline{\hspace{0.7cm}}.\underline{\hspace{0.3cm}}\% 
-\textit{(If the answer to the first question was ``be exactly the same'', the second answer is automatically filled with 0\%. The valid range goes from -100\% to 100\%. Participants have no possibility to skip the question or to answer "don't know".)}
+\textit{(If the answer to the first question was ``be exactly the same'', the second answer is automatically filled with 0\%. The valid range goes from $-100\%$ to $100\%$. Participants have no possibility to skip the question or to answer ``don't know''.)}
 
 \bigskip
 \noindent\textbf{C1150\_1-8, C1152\_1-10 -- Probability distribution of inflation, 12 months ahead}\nopagebreak
@@ -197,7 +197,7 @@
 \noindent\begin{minipage}{\linewidth}\setlength{\parskip}{0.5em}
 \noindent\textit{Public data.} \textbf{Q47} contains the bracket number (1 to 11) as asked.
 
-\noindent\textit{Classification.} Brackets do not allow exact quintiles. Each respondent is therefore placed within the bracket distribution of all respondents who entered the panel in the same and 23 months after their own entry. The lowest 40\% of this distribution form the low-income group and the highest 40\% the high-income group; a bracket containing a cut is assigned as a whole to the lower or upper group if most of its respondents lie on that side (see Section \ref{sec:data}).
+\noindent\textit{Classification.} Brackets do not allow exact quintiles. Each respondent is therefore placed within the bracket distribution of all respondents who entered the panel in the same month as they did or in the 23 months thereafter. The lowest 40\% of this distribution form the low-income group and the highest 40\% the high-income group; a bracket containing a cut is assigned as a whole to the lower or upper group if most of its respondents lie on that side (see Section \ref{sec:data}).
 \end{minipage}
 
 \bigskip
@@ -223,7 +223,7 @@
 \noindent\begin{minipage}{\linewidth}\setlength{\parskip}{0.5em}
 \noindent\textit{Public data.} \textbf{Q36} contains the answer with the codes above (1 to 9).
 
-\noindent\textit{Classification.} To get an education measure that is comparable to the CES's, I regroup answers for the binary split as follows: xxx (1-x no college, x-9 college). The associate degree is the counterpart of the CES category short-cycle tertiary education, so ``college'' corresponds to ISCED 5--8 in both surveys.
+\noindent\textit{Classification.} To get an education measure that is comparable to the CES's, I regroup answers for the binary split as follows: answers 1--3 (less than high school, high school diploma, some college but no degree) form the ``no college'' group and answers 4--8 (associate degree or higher) the ``college'' group. Respondents who answered ``other'' (9) cannot be classified and are excluded. The associate degree is the counterpart of the CES category short-cycle tertiary education, so ``college'' corresponds to ISCED 5--8 in both surveys.
 \end{minipage}
 
 \subsubsection*{Inflation expectations}
@@ -433,11 +433,11 @@ Here I derive the optimal steady-state Kalman gain $\gamma^*$ stated in equation
 \end{equation}
 First, I will show why this can be restated in terms of choosing optimal attention $\gamma_t$ and then, second, how the closed-form optimal attention follows from it.
 
-\noindent\textit{Forecast Error.} Given that inflation follows the AR(1) process (\ref{eq:AR1_process}) the agent's forecast is $\pi_{t+1|t} = (1-\rho_\pi)\pi_{LR}+\rho_\pi\pi_{t|t}$ and his later on realized forecast error $\pi_{t+1} - \pi_{t+1|t} = \rho_\pi\bigl(\pi_t - \pi_{t|t}\bigr) + \nu_{t+1}$. Taking expectations of the square and using independence of $\nu_{t+1}$ from the current-period filtering error one gets
+\noindent\textit{Forecast Error.} Given that inflation follows the AR(1) process (\ref{eq:AR1_process}), the agent's forecast is $\pi_{i,t+1|t} = (1-\rho_\pi)\pi_{i,LR}+\rho_\pi\pi_{i,t|t}$ and the later realized forecast error is $\pi_{i,t+1} - \pi_{i,t+1|t} = \rho_\pi\bigl(\pi_{i,t} - \pi_{i,t|t}\bigr) + \nu_{t+1}$. Taking expectations of the square and using independence of $\nu_{t+1}$ from the current-period filtering error one gets
 \begin{equation*}
-    \mathbb{E}\left[(\pi_{t+1}-\pi_{t+1|t})^2\right] = \rho_\pi^2\,\Sigma_{t|t} + \sigma_\nu^2 = \Sigma_{t+1|t},
+    \mathbb{E}\left[(\pi_{i,t+1}-\pi_{i,t+1|t})^2\right] = \rho_\pi^2\,\Sigma_{t|t} + \sigma_\nu^2 = \Sigma_{t+1|t},
 \end{equation*}
-where $\Sigma_{t|t} := \Var(\pi_{i,t}\mid s_{i,t},s_{i,t-1},\dots)$ is the posterior variance and $\sigma_\nu^2 = \Var(\nu_t)$ the structural inflation shock variance. Because $\sigma_\nu^2$ is a constant it drops from the optimisation problem.
+where $\Sigma_{t|t} := \Var(\pi_{i,t}\mid s_{i,t},s_{i,t-1},\dots)$ is the posterior variance and $\sigma_\nu^2 = \Var(\nu_t)$ the structural inflation shock variance. Because $\sigma_\nu^2$ is a constant it drops from the optimization problem.
 
 \noindent\textit{Mutual information.} Given the Gaussian signal (\ref{eq:signal_eq}), Bayes' rule yields the posterior variance
 \begin{equation*}
@@ -446,10 +446,10 @@ where $\Sigma_{t|t} := \Var(\pi_{i,t}\mid s_{i,t},s_{i,t-1},\dots)$ is the poste
 \end{equation*}
 Moreover, for jointly Gaussian variables the mutual information has the closed form
 \begin{equation*}
-    I(\pi_t;\,s_t) = \frac{1}{2}\log\frac{\Sigma_{t|t-1}}{\Sigma_{t|t}}.
+    I(\pi_{i,t};\,s_{i,t}) = \frac{1}{2}\log\frac{\Sigma_{t|t-1}}{\Sigma_{t|t}}.
 \end{equation*}
 
-\noindent\textit{Reparametrisation.} Define the attention parameter (the Kalman gain (\ref{eq:gamma_kalman}))
+\noindent\textit{Reparametrization.} Define the attention parameter (the Kalman gain (\ref{eq:gamma_kalman}))
 \begin{equation*}
     \gamma_t := 1-\frac{\Sigma_{t|t}}{\Sigma_{t|t-1}} \;\in\;[0,1],
     \qquad
@@ -464,7 +464,7 @@ For a given prior variance the map $\sigma_\varepsilon^2\mapsto\gamma_t=\Sigma_{
     \;\underbrace{-\,r\rho_\pi^2(1-\gamma_t)\Sigma_{t|t-1}}_{\text{accuracy gain}}
     \;+\;\underbrace{\frac{\lambda}{2}\log(1-\gamma_t)}_{\text{negative info cost}}.
 \end{equation}
-So, one can restate the initial optimisation over signal variance as a problem that maximises over attention.
+So, one can restate the initial optimization over signal variance as a problem that maximizes over attention.
 
 \noindent\textit{First-order condition.} Taking the FOC of (\ref{eq:ri_objective_gamma}) yields:
 \begin{align*}
@@ -489,48 +489,50 @@ as stated in (\ref{eq:optimal_gamma}).
 
 \subsection{Derivations for Bias due to Measurement Error}\label{sec:ME_bias_derivation}
 
-Observable expectations relate to true expectations via $\tilde{\pi}_{i,t+2|t} = \pi^*_{i,t+2|t} + \xi_{i,t}$, where $\xi_{i,t}$ is i.i.d.\ across time with mean zero and variance $\sigma_\xi^2$, and is independent of $\pi^*$ and $u$. Substituting $\pi^*_{i,t+2|t} = \tilde{\pi}_{i,t+2|t} - \xi_{i,t}$ into the true first-differenced model (\ref{eq:FD_structural}) gives the observables equation
+The bias does not depend on the frequency of a model period, so I state the derivation in the generic notation of Section \ref{sec:estimation}. In the monthly notation of Section \ref{sec:data}, the contaminated instrument $\tilde{\pi}_{i,t-1|t-2}$ used below corresponds to $\tilde{\pi}_{i,t-4|t-6}$.
+
+Observable expectations relate to true expectations via $\tilde{\pi}_{i,t+1|t} = \pi^*_{i,t+1|t} + \xi_{i,t}$, where $\xi_{i,t}$ is i.i.d.\ across time with mean zero and variance $\sigma_\xi^2$, and is independent of $\pi^*$ and $u$. Substituting $\pi^*_{i,t+1|t} = \tilde{\pi}_{i,t+1|t} - \xi_{i,t}$ into the true first-differenced model (\ref{eq:FD_structural}) gives the observables equation
 \begin{equation*}
-    \Delta_3 \tilde{\pi}_{i,t+2|t} = c_1\,\Delta_3\tilde{\pi}_{i,t-1|t-3} + c_2\,\Delta_3\pi_{t-1} + \eta_{i,t},
+    \Delta \tilde{\pi}_{i,t+1|t} = c_1\,\Delta\tilde{\pi}_{i,t|t-1} + c_2\,\Delta\pi_{i,t} + \eta_{i,t},
 \end{equation*}
 where the composite error is
 \begin{equation*}
-    \eta_{i,t} := \Delta_3 u_{i,t} + (\xi_{i,t} - \xi_{i,t-3}) - c_1(\xi_{i,t-3} - \xi_{i,t-6}).
+    \eta_{i,t} := \Delta u_{i,t} + (\xi_{i,t} - \xi_{i,t-1}) - c_1(\xi_{i,t-1} - \xi_{i,t-2}).
 \end{equation*}
 
-In the just-identified case with instrument $\tilde{\pi}_{i,t-4|t-6}$, the IV estimator satisfies
+In the just-identified case with instrument $\tilde{\pi}_{i,t-1|t-2}$, the IV estimator satisfies
 \begin{equation*}
-    \plim\left(\hat{c}_1\right) = c_1 + \frac{\Cov\left(\tilde{\pi}_{i,t-4|t-6},\,\eta_{i,t}\right)}{\Cov\left(\tilde{\pi}_{i,t-4|t-6},\,\Delta_3\tilde{\pi}_{i,t-1|t-3}\right)}.
+    \plim\left(\hat{c}_1\right) = c_1 + \frac{\Cov\left(\tilde{\pi}_{i,t-1|t-2},\,\eta_{i,t}\right)}{\Cov\left(\tilde{\pi}_{i,t-1|t-2},\,\Delta\tilde{\pi}_{i,t|t-1}\right)}.
 \end{equation*}
 
-\noindent\textit{Numerator.} Since $\tilde{\pi}_{i,t-4|t-6} = \pi^*_{i,t-4|t-6} + \xi_{i,t-6}$, expanding gives
+\noindent\textit{Numerator.} Since $\tilde{\pi}_{i,t-1|t-2} = \pi^*_{i,t-1|t-2} + \xi_{i,t-2}$, expanding gives
 \begin{align*}
-    \Cov\left(\tilde{\pi}_{i,t-4|t-6},\,\eta_{i,t}\right)
-    &=\Cov\left(\pi^*_{i,t-4|t-6},\,\Delta_3 u_{i,t} + (\xi_{i,t}-\xi_{i,t-3}) - c_1(\xi_{i,t-3}-\xi_{i,t-6})\right)\\
-    &\quad + \Cov\left(\xi_{i,t-6},\,\Delta_3 u_{i,t}\right) \\
-    &\quad + \Cov\left(\xi_{i,t-6},\,\xi_{i,t}-\xi_{i,t-3}\right) \\
-    &\quad + \Cov\left(\xi_{i,t-6},\,-c_1(\xi_{i,t-3}-\xi_{i,t-6})\right).
+    \Cov\left(\tilde{\pi}_{i,t-1|t-2},\,\eta_{i,t}\right)
+    &=\Cov\left(\pi^*_{i,t-1|t-2},\,\Delta u_{i,t} + (\xi_{i,t}-\xi_{i,t-1}) - c_1(\xi_{i,t-1}-\xi_{i,t-2})\right)\\
+    &\quad + \Cov\left(\xi_{i,t-2},\,\Delta u_{i,t}\right) \\
+    &\quad + \Cov\left(\xi_{i,t-2},\,\xi_{i,t}-\xi_{i,t-1}\right) \\
+    &\quad + \Cov\left(\xi_{i,t-2},\,-c_1(\xi_{i,t-1}-\xi_{i,t-2})\right).
 \end{align*}
-The first line vanishes by independence of $\pi^*$ from $\xi$ and $u$. The three remaining terms: $\Cov(\xi_{i,t-6}, \Delta_3 u_{i,t}) = 0$ (by independence), $\Cov(\xi_{i,t-6}, \xi_{i,t}-\xi_{i,t-3}) = 0$ (by i.i.d. measurement errors), and
+The first line vanishes by independence of $\pi^*$ from $\xi$ and $u$. The three remaining terms: $\Cov(\xi_{i,t-2}, \Delta u_{i,t}) = 0$ (by independence), $\Cov(\xi_{i,t-2}, \xi_{i,t}-\xi_{i,t-1}) = 0$ (by i.i.d. measurement errors), and
 \begin{equation*}
-    \Cov\left(\xi_{i,t-6},\,-c_1(\xi_{i,t-3}-\xi_{i,t-6})\right) = c_1\,\Var(\xi_{i,t-6}) = c_1\sigma_\xi^2.
+    \Cov\left(\xi_{i,t-2},\,-c_1(\xi_{i,t-1}-\xi_{i,t-2})\right) = c_1\,\Var(\xi_{i,t-2}) = c_1\sigma_\xi^2.
 \end{equation*}
-So, $\Cov\left(\tilde{\pi}_{i,t-4|t-6},\,\eta_{i,t}\right)=c_1\sigma_\xi^2$.
+So, $\Cov\left(\tilde{\pi}_{i,t-1|t-2},\,\eta_{i,t}\right)=c_1\sigma_\xi^2$.
 
-\noindent\textit{Denominator.} Define $m_g := \Cov(\tilde{\pi}_{i,t-4|t-6},\,\Delta_3\tilde{\pi}_{i,t-1|t-3})$. Since $\Delta_3\tilde{\pi}_{i,t-1|t-3} = (\pi^*_{i,t-1|t-3} + \xi_{i,t-3}) - (\pi^*_{i,t-4|t-6} + \xi_{i,t-6})$ we get:
+\noindent\textit{Denominator.} Define $m := \Cov(\tilde{\pi}_{i,t-1|t-2},\,\Delta\tilde{\pi}_{i,t|t-1})$. Since $\Delta\tilde{\pi}_{i,t|t-1} = (\pi^*_{i,t|t-1} + \xi_{i,t-1}) - (\pi^*_{i,t-1|t-2} + \xi_{i,t-2})$ we get:
 \begin{align*}
-    m_g &= \Cov\left(\pi^*_{i,t-4|t-6} + \xi_{i,t-6},\;(\pi^*_{i,t-1|t-3} - \pi^*_{i,t-4|t-6}) + (\xi_{i,t-3} - \xi_{i,t-6})\right) \\
-        &= \Cov\left(\pi^*_{i,t-4|t-6},\,\Delta_3\pi^*_{i,t-1|t-3}\right) + \Cov\left(\xi_{i,t-6},\,-\xi_{i,t-6}\right) \\
-        &= \Cov\left(\pi^*_{i,t-4|t-6},\,\Delta_3\pi^*_{i,t-1|t-3}\right) - \sigma_\xi^2 \\
-        &= \Cov\left(\pi^*_{i,t-4|t-6},\,\pi^*_{i,t-1|t-3}\right) - \sigma_\pi^2 - \sigma_\xi^2 <0.
+    m &= \Cov\left(\pi^*_{i,t-1|t-2} + \xi_{i,t-2},\;(\pi^*_{i,t|t-1} - \pi^*_{i,t-1|t-2}) + (\xi_{i,t-1} - \xi_{i,t-2})\right) \\
+        &= \Cov\left(\pi^*_{i,t-1|t-2},\,\Delta\pi^*_{i,t|t-1}\right) + \Cov\left(\xi_{i,t-2},\,-\xi_{i,t-2}\right) \\
+        &= \Cov\left(\pi^*_{i,t-1|t-2},\,\Delta\pi^*_{i,t|t-1}\right) - \sigma_\xi^2 \\
+        &= \Cov\left(\pi^*_{i,t-1|t-2},\,\pi^*_{i,t|t-1}\right) - \Var\left(\pi^*_{i,t-1|t-2}\right) - \sigma_\xi^2 <0.
 \end{align*}
-So the denominator is the persistence of true inflation expectations minus true expectation variance and measurement error variance. Since $m_g$ is a covariance of observables, its negative sign can be verified directly from the data.
+So the denominator is the persistence of true inflation expectations minus true expectation variance and measurement error variance. Since $m$ is a covariance of observables, its negative sign can be verified directly from the data.
 
 \noindent\textit{Result.} Combining numerator and denominator,
 \begin{equation*}
-    \plim\left(\hat{c}_1\right) = c_1 + \frac{c_1\sigma_{\xi,g}^2}{m_g} = c_1\cdot\frac{m_g + \sigma_{\xi,g}^2}{m_g} < c_1.
+    \plim\left(\hat{c}_1\right) = c_1 + \frac{c_1\sigma_\xi^2}{m} = c_1\cdot\frac{m + \sigma_\xi^2}{m} < c_1.
 \end{equation*}
-Since $m_g < 0$ and $c_1\sigma_{\xi,g}^2 > 0$, the bias $c_1\sigma_{\xi,g}^2/m_g < 0$: the AH-IV estimator with $\tilde{\pi}_{i,t-4|t-6}$ as level instrument for the first-differenced regressor yields a \emph{downward}-biased $\hat{c}_1$ and therefore an \emph{upward}-biased attention estimate $\hat{\gamma} = \hat c_2/(\hat c_1 + \hat c_2)$.
+Since $m < 0$ and $c_1\sigma_\xi^2 > 0$, the bias $c_1\sigma_\xi^2/m < 0$: the AH-IV estimator with $\tilde{\pi}_{i,t-1|t-2}$ as level instrument for the first-differenced regressor yields a \emph{downward}-biased $\hat{c}_1$ and therefore an \emph{upward}-biased attention estimate $\hat{\gamma} = \hat c_2/(\hat c_1 + \hat c_2)$. As $m$ and $\sigma_\xi^2$ can differ across groups, so can the bias.
 
 
 
@@ -547,7 +549,7 @@ Since $m_g < 0$ and $c_1\sigma_{\xi,g}^2 > 0$, the bias $c_1\sigma_{\xi,g}^2/m_g
 \clearpage
 \subsection{Instrument Choice}\label{sec:robustness_instrument}
 
-\noindent Same sample and specification as the main results, but with $E_{t-6}$ instead of $E_{t-9}$ as instrument. Because $E_{t-6}$ is contaminated by measurement error, $\hat c_1$ is biased downward and $\hat\gamma$ upward (for the formal derivation see Appendix \ref{sec:ME_bias_derivation}).
+\noindent Same sample and specification as the main results, but with $\pi_{i,t-4|t-6}$ instead of $\pi_{i,t-7|t-9}$ as instrument. Because $\pi_{i,t-4|t-6}$ is contaminated by measurement error, $\hat c_1$ is biased downward and $\hat\gamma$ upward (for the formal derivation see Appendix \ref{sec:ME_bias_derivation}).
 
 \input{../output/tab_iv6_population.tex}
 \begin{landscape}
@@ -555,45 +557,56 @@ Since $m_g < 0$ and $c_1\sigma_{\xi,g}^2 > 0$, the bias $c_1\sigma_{\xi,g}^2/m_g
     \input{../output/tab_iv6_quint_educ.tex}
 \end{landscape}
 
+
 \clearpage
 \subsection{Rounding-Based Prior Uncertainty}\label{sec:robustness_rounding}
 
-\noindent The bin-based prior variance $\hat\sigma_\pi^2$ is replaced by a rounding-based stand-in $\hat\sigma^2_{\text{round}}$ and $\hat{\tilde\lambda}$ is recomputed accordingly; $\hat c_1$, $\hat c_2$, $\hat\gamma$ and $\hat\rho_\pi$ are unchanged. Construction and interpretation of the stand-in are discussed in Section \ref{sec:discussion}.
+\noindent The bin-based prior variance $\hat\sigma_\pi^2$ is replaced by a rounding-based stand-in $\hat\sigma^2_{\text{round}}$ and both $\hat\sigma_\nu^2$ and $\hat{\tilde\lambda}$ are recomputed accordingly; $\hat c_1$, $\hat c_2$, $\hat\gamma$ and $\hat\rho_\pi$ are unchanged.
+
+For each respondent one can compute individual shares $p_{k,i}$ of responses rounded to multiples of $k\in \{0.5\%, 1\%, 2\%, 2.5\%, 5\%, 10\%, 20\%\}$. These raw rounding propensities are then averaged within the respective group and the correction for double-counting (basically subtracting the rounding-share that is already accounted for by another, bigger $k$) is applied:
+\begin{align}
+    \tilde p_{20}   &= p_{20}
+    \nonumber\\
+    \tilde p_{10}   &= p_{10} - p_{20}
+    \nonumber\\
+    \tilde p_{5}    &= p_{5} - p_{10}
+    \nonumber\\
+    \tilde p_{2.5}  &= p_{2.5} - p_{5}
+    \nonumber\\
+    \tilde p_{2}    &= p_{2} - p_{10}
+    \nonumber\\
+    \tilde p_{1}    &= p_{1} - p_{2} - p_{5} + p_{10}
+    \nonumber\\
+    \tilde p_{0.5}  &= p_{0.5} - p_{1} - p_{2.5} + p_{5}
+\end{align}
+An implicit assumption is that a respondent who rounded to, e.g., a multiple of 20\% did so consciously and did not actually want to round to the nearest multiple of 5\%, which then happened to coincide with a multiple of 20\%.
+
+A respondent who is always rounding to the nearest multiple of $k$ exhibits a rounding error that is uniformly distributed on the interval $[-k/2, k/2]$ with variance $\sigma_\text{round}^2=k^2/12$. A group's rounding error variance is therefore given by
+\begin{equation}
+    \hat\sigma_{\text{round},g}^2 = \sum_{k} \tilde p_{k,g} \cdot \frac{k^2}{12}.
+\end{equation}
+Raw and double-counting-corrected rounding propensities as well as the resulting $\hat\sigma_{\text{round},g}^2$ are reported in Table \ref{tab:rounding_propensities}.
 
 \input{../output/rounding_propensities.tex}
 
-% Robustness tables taken out for now (2026-10-28); uncomment to add them back.
-% \input{../output/tab_rounding_population.tex}
-% \input{../output/tab_rounding_gender.tex}
-% \input{../output/tab_rounding_age.tex}
-% \input{../output/tab_rounding_quint.tex}
-% \input{../output/tab_rounding_educ.tex}
+\input{../output/tab_rounding_population.tex}
+\begin{landscape}
+    \input{../output/tab_rounding_gender_age.tex}
+    \input{../output/tab_rounding_quint_educ.tex}
+\end{landscape}
 
-\begin{figure}[p]
-\centering
-\includegraphics[width=\linewidth]{../output/gamma_differences_rounding.png}
-\caption{\textbf{Decomposition of Inflation Attention Differences -- Rounding-Based Stand-In.} As in Figure~\ref{fig:decomp_attention_differences}, but with $\hat\sigma_\pi^2$ replaced by the rounding-based stand-in $\hat\sigma^2_{\text{round}}$ (Tables~\ref{tab:rounding_population}--\ref{tab:rounding_educ}) and $\hat{\tilde\lambda}$ recomputed accordingly. For each comparison the upper bar shows the EA, the lower bar the US. The \textbf{\blue{uncertainty $\sigma^2_{g,\text{round}}$}}, \textbf{\green{persistence $\rho_{g,\pi}$}}, and (sign-flipped) \textbf{\red{cost $\tilde\lambda_{g,\text{round}}$}} channels; rightward (leftward) bars raise (lower) the first group's attention relative to the second, with the diamond marking their sum ($\approx \gamma_{g1}-\gamma_{g2}$).}
-\label{fig:decomp_attention_differences_rounding}
-\end{figure}
 
 \clearpage
 \subsection{Survey Tenure}\label{sec:robustness_tenure}
 
-\noindent Main specification with the change in log survey tenure as additional regressor.
+\noindent Main specification with $\Delta_q\log(\tau_{i,t}) = \log(\tau_{i,t}) - \log(\tau_{i,t-3})$ as additional regressor.
 
-% Robustness tables taken out for now (2026-10-28); uncomment to add them back.
-% \input{../output/tab_tenure_population.tex}
-% \input{../output/tab_tenure_gender.tex}
-% \input{../output/tab_tenure_age.tex}
-% \input{../output/tab_tenure_quint.tex}
-% \input{../output/tab_tenure_educ.tex}
+\input{../output/tab_tenure_population.tex}
+\begin{landscape}
+    \input{../output/tab_tenure_gender_age.tex}
+    \input{../output/tab_tenure_quint_educ.tex}
+\end{landscape}
 
-\begin{figure}[p]
-\centering
-\includegraphics[width=\linewidth]{../output/gamma_differences_tenure.png}
-\caption{\textbf{Decomposition of Inflation Attention Differences -- Controlling for Survey Tenure.} As in Figure~\ref{fig:decomp_attention_differences}, but based on the estimates that control for survey tenure (Tables~\ref{tab:tenure_population}--\ref{tab:tenure_educ}). For each comparison the upper bar shows the EA, the lower bar the US. The \textbf{\blue{uncertainty $\sigma_{g,\pi}^2$}}, \textbf{\green{persistence $\rho_{g,\pi}$}}, and (sign-flipped) \textbf{\red{cost $\tilde\lambda_g$}} channels; rightward (leftward) bars raise (lower) the first group's attention relative to the second, with the diamond marking their sum ($\approx \gamma_{g1}-\gamma_{g2}$).}
-\label{fig:decomp_attention_differences_tenure}
-\end{figure}
 
 \clearpage
 \subsection{Attention Determinants across Countries}\label{sec:robustness_country}
