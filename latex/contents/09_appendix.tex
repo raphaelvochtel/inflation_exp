@@ -427,7 +427,7 @@
 
 \subsection{Derivation of Optimal Attention}\label{sec:derivation_gamma}
 
-Here I derive the optimal steady-state Kalman gain $\gamma^*$ stated in equation (\ref{eq:optimal_gamma}), following \textcite{pfauti_inflation_2023} with slightly differing notation. The derivation proceeds in two stages: first the transient optimum $\gamma_t^*$ as a function of the current prior variance $\Sigma_{t|t-1}$, then the steady-state result obtained by evaluating $\gamma_t^*$ at the Riccati fixed point. The agent enters period $t$ with prior variance $\Sigma_{t|t-1} := \Var(\pi_{i,t}\mid s_{i,t-1},s_{i,t-2},\dots)$ and perceived persistence $\rho_\pi$, and chooses the signal noise variance $\sigma_\varepsilon^2 \ge 0$, so formally:
+Here I derive the optimal steady-state Kalman gain $\gamma^*$ stated in equation (\ref{eq:optimal_gamma}), following \textcite{pfauti_inflation_2025} with slightly differing notation. The derivation proceeds in two stages: first the transient optimum $\gamma_t^*$ as a function of the current prior variance $\Sigma_{t|t-1}$, then the steady-state result obtained by evaluating $\gamma_t^*$ at the Riccati fixed point. The agent enters period $t$ with prior variance $\Sigma_{t|t-1} := \Var(\pi_{i,t}\mid s_{i,t-1},s_{i,t-2},\dots)$ and perceived persistence $\rho_\pi$, and chooses the signal noise variance $\sigma_\varepsilon^2 \ge 0$, so formally:
 \begin{equation}\label{eq:ri_problem_appendix}
     \max_{\sigma_\varepsilon^2}\;-\,r\,\mathbb{E}\left[(\pi_{i,t+1}-\pi_{i,t+1|t})^2\right] - \lambda\, I(\pi_{i,t};\,s_{i,t}).
 \end{equation}

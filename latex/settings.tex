@@ -42,8 +42,10 @@
 
 % Literature and References
 \usepackage{csquotes}
-\usepackage[backend=bibtex,style=authoryear,maxcitenames=2,doi=false,url=false,isbn=false]{biblatex}
+\usepackage[backend=bibtex,style=authoryear,maxcitenames=2,useprefix=true,doi=false,url=false,isbn=false]{biblatex}
 \addbibresource{literature.bib}
+% Zotero exports "Extra" as note (e.g. _eprint: ..., arXiv:...); do not print it
+\AtEveryBibitem{\clearfield{note}}
 
 \usepackage[colorlinks=true, linkcolor=blue, citecolor=blue, urlcolor=blue]{hyperref}
 \usepackage{cleveref}
