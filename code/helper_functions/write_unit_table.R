@@ -8,6 +8,6 @@ write_unit_table <- function(unit_ea, est_us, period_ea, period_us, file, captio
     list(top = "EA", header = u, row = unit_ea[unit_ea$unit == u, ][1L, ], period = period_ea))
   us <- list(top = "US", header = "National",
              row = est_us[est_us$split == "population" & est_us$label == "combined", ][1L, ], period = period_us)
-  make_joint_tex_table(c(ea, list(us)), file = file, caption = caption, label = label, note = note, resize = TRUE,
+  make_joint_tex_table(c(ea, list(us)), file = file, caption = caption, label = label, note = note, resize = "fill",   # scaled to the line width (TRUE only shrinks and sets the font to 8pt)
                        placement = placement)
 }

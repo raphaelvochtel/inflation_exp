@@ -7,7 +7,8 @@
 #   tab_us_groups_w1.tex                                US 2013--2019 only: the four group comparisons (iv9) with p-values in one table
 #   tab_unit.tex                                       country (EA) / region (US) robustness
 #   desc_stats.tex                                      descriptive statistics, EA and US blocks
-# kinds: main (iv9), iv6 ("false" iv6, same sample), tenure, rounding, indiv (iv9, SEs clustered by individual only).
+# kinds: main (iv9), iv6 ("false" iv6, same sample), tenure, rounding, indiv (iv9, SEs clustered by individual only),
+#        core, foodenergy (iv9 with core / food + energy inflation as the regressor; only if run_alt_infl; the US windows of the population table: population row only).
 
 stopifnot(exists("res_EA"), exists("res_US"))
 
@@ -50,6 +51,17 @@ note_indiv <- paste0(
   "Estimator, instrument and definitions: Section \\ref{sec:estimation}. Sample and group definitions: Section \\ref{sec:data}."
 )
 
+note_se_alt <- "Standard errors in parentheses, clustered two-way by individual and country-wave."
+note_core <- paste0(
+  "Core inflation (EA: HICP excluding energy, food, alcohol and tobacco; US: CPI-U excluding food and energy) replaces ",
+  "headline inflation in the regressor. ", note_se_alt
+)
+note_foodenergy <- paste0(
+  "Weighted average of food and energy inflation (weights ", sprintf("%.2f and %.2f", w_food[["EA"]], 1 - w_food[["EA"]]),
+  " in the EA, ", sprintf("%.2f and %.2f", w_food[["US"]], 1 - w_food[["US"]]),
+  " in the US) replaces headline inflation in the regressor. ", note_se_alt
+)
+
 sigma_std   <- "\\hat{\\sigma}_\\pi^2"
 sigma_round <- "\\hat{\\sigma}^2_{\\mathrm{round}}"
 
@@ -90,6 +102,20 @@ kinds <- list(
     sigma_label = sigma_std
   )
 )
+
+if (!is.null(res_EA$robust$infl) && !is.null(res_US$robust$infl)) {   # inflation robustness (run_alt_infl)
+  alt_kinds <- list(
+    core       = list(caption = "Estimation Results with Core Inflation", note = note_core),
+    foodenergy = list(caption = "Estimation Results with Food and Energy Inflation", note = note_foodenergy)
+  )
+  for (k in names(alt_kinds))
+    kinds[[k]] <- list(
+      ea = res_EA$robust$infl[[k]]$est, us = res_US$robust$infl[[k]]$est,
+      tea = res_EA$robust$infl[[k]]$tests, tus = res_US$robust$infl[[k]]$tests,
+      us_w = us_by_window(function(b) b$infl[[k]]$est),
+      caption = alt_kinds[[k]]$caption, note = alt_kinds[[k]]$note, sigma_label = sigma_std
+    )
+}
 
 for (k in names(kinds)) {
   kk <- kinds[[k]]

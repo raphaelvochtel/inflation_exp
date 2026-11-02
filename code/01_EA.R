@@ -26,28 +26,10 @@ rec_backg <- read.csv(file.path(input_ea, "ecb.CES_data_background.en.csv")) %>%
   ) %>%
   select(a0010, gender_var, educ_var)
 
-# Monthly HICP (Eurostat), seasonally adjusted with X-13ARIMA-SEATS; qoq-style 3-month inflation
-cpi_data <- read.csv(file.path(input_ea, "prc_hicp_minr_page_linear_2_0.csv")) %>%
-  rename(a0020 = "geo", cpi = "OBS_VALUE") %>%
-  group_by(a0020) %>%
-  mutate(date = ym(TIME_PERIOD)) %>%
-  arrange(date) %>%
-  group_modify(~{
-    df      <- .x
-    ts_obj  <- ts(df$cpi, frequency = 12,
-                  start = c(year(min(df$date)), month(min(df$date))))
-    df$cpi_sa <- as.numeric(final(seas(ts_obj)))
-    df
-  }) %>%
-  mutate(
-    a0030    = interval(ym(origin_ea), date) %/% months(1) + 1,
-    infl_t   = (cpi_sa - dplyr::lag(cpi_sa, 3L)) / dplyr::lag(cpi_sa, 3L) * 100,
-    infl_tm1 = dplyr::lag(infl_t, 1L)
-  ) %>%
-  ungroup() %>%
-  filter(a0030 >= 1) %>%
-  select(a0020, a0030, infl_t, infl_tm1) %>%
-  arrange(a0020, a0030)
+# Monthly HICP (Eurostat; headline "TOTAL" plus core, food and energy for the inflation robustness), seasonally adjusted with
+# X-13ARIMA-SEATS; qoq-style 3-month inflation. The main specification uses the headline index.
+hicp_ea  <- read.csv(file.path(input_ea, "prc_hicp_minr_page_linear_2_0.csv"))
+cpi_data <- build_ea_infl(hicp_ea, "TOTAL", origin_ea)
 
 # Respondent-wave panel; time-varying characteristics (age group, income quintile) = modal value per respondent
 df_comb <- core %>%
@@ -167,6 +149,21 @@ rounding_ea$props <- rounding_props_by_group(round_ind_ea, ind_demog_bin)
 # (d) SEs clustered by individual only (no country-wave dimension); the SEs of sigma^2 are the naive ones (respondents independent)
 indiv_ea <- estimate_spec(df, sig_ea$ind, instruments = c(iv9 = "E_tm9"), cluster = ~a0010)
 
+# (e) other inflation series in the regressor (baseline specification iv9 only, same sample and sigma_pi^2): core (HICP excluding
+# energy, food, alcohol and tobacco) and food + energy (food incl. alcohol and tobacco; w_food * food + (1 - w_food) * energy)
+infl_ea <- NULL
+if (run_alt_infl) {
+  by_ea   <- c("a0020", "a0030")
+  alt_ea  <- list(
+    core       = build_ea_infl(hicp_ea, "TOT_X_NRG_FOOD", origin_ea),
+    foodenergy = mix_infl(build_ea_infl(hicp_ea, "FOOD", origin_ea), build_ea_infl(hicp_ea, "NRG", origin_ea),
+                          w_food[["EA"]], by = by_ea)
+  )
+  infl_ea <- lapply(alt_ea, estimate_alt_infl, df_comb = df_comb, by = by_ea, demog = ind_demog_bin,
+                    df_main = df, sigma_ind = sig_ea$ind, sigma_raw = sig_ea$raw)
+  rm(by_ea, alt_ea)
+}
+
 
 #### 7. Results object ####
 
@@ -176,12 +173,13 @@ res_EA <- list(
     # first / last calendar month ("YYYY-MM") of the estimation sample; the US script restricts its sample to this period
     period = format(ym(origin_ea) + months(range(df$a0030) - 1L), "%Y-%m"),
     n_obs = nrow(df), n_ind = n_distinct(df$a0010),
-    binary_labels = binary_labels, splits = binary_splits
+    binary_labels = binary_labels, splits = binary_splits, w_food = w_food[["EA"]]
   ),
   main   = main_ea,
   desc   = desc_ea,
   sigma  = sig_ea$ind,
-  robust = list(unit = unit_ea, tenure = tenure_ea, rounding = rounding_ea, indiv = indiv_ea)
+  robust = list(unit = unit_ea, tenure = tenure_ea, rounding = rounding_ea, indiv = indiv_ea,
+                infl = infl_ea)   # infl: list(core, foodenergy), each list(est, tests) of iv9 only; NULL if run_alt_infl is FALSE
 )
 
 if (isTRUE(save_results)) saveRDS(res_EA, file.path(out_dir, "res_EA.rds"))

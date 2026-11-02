@@ -1,0 +1,39 @@
+\begin{table}[!ht]
+\centering
+\caption{\label{tab:core_population}Estimation Results with Core Inflation: Population}
+\begingroup
+\setlength{\tabcolsep}{5pt}
+\small
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{1}{c}{\textbf{EA}} & \multicolumn{3}{c}{\textbf{US}} \\
+\cmidrule(lr){2-2}\cmidrule(lr){3-5}
+ & (1) & (2) & (3) & (4) \\
+\midrule
+$\hat{c}_1$ & \makecell{0.629$^{***}$ \\ (0.138)} & \makecell{0.644$^{***}$ \\ (0.171)} & \makecell{0.507$^{**}$ \\ (0.199)} & \makecell{0.755$^{***}$ \\ (0.287)} \\
+\addlinespace[0.4em]
+$\hat{c}_2$ & \makecell{0.012 \\ (0.019)} & \makecell{-0.013 \\ (0.038)} & \makecell{0.120 \\ (0.100)} & \makecell{-0.026 \\ (0.046)} \\
+\addlinespace[0.4em]
+First-stage $F$ & 72.8 & 45.4 & 32.6 & 17.2 \\
+\addlinespace[0.4em]
+$n$ & 516,050 & 30,230 & 15,375 & 12,908 \\
+\addlinespace[0.4em]
+Individuals & 49,013 & 12,464 & 6,589 & 5,233 \\
+\midrule
+$\hat{\gamma} = \hat{c}_2/(\hat{c}_1{+}\hat{c}_2)$ & \makecell{0.019 \\ (0.031)} & \makecell{-0.021 \\ (0.062)} & \makecell{0.191 \\ (0.143)} & \makecell{-0.036 \\ (0.064)} \\
+\addlinespace[0.4em]
+$\hat{\rho}_\pi = \hat{c}_1{+}\hat{c}_2$ & \makecell{0.641$^{***}$ \\ (0.135)} & \makecell{0.630$^{***}$ \\ (0.175)} & \makecell{0.627$^{***}$ \\ (0.220)} & \makecell{0.729$^{**}$ \\ (0.284)} \\
+\midrule
+$\hat{\sigma}_\pi^2$ & \makecell{1.034$^{***}$ \\ (0.013)} & \makecell{1.181$^{***}$ \\ (0.026)} & \makecell{0.977$^{***}$ \\ (0.031)} & \makecell{1.455$^{***}$ \\ (0.044)} \\
+\midrule
+$\hat{\sigma}_\nu^2 = \hat{\sigma}_\pi^2(1{-}\hat{c}_1(\hat{c}_1{+}\hat{c}_2))$ & \makecell{0.617$^{***}$ \\ (0.180)} & \makecell{0.702$^{***}$ \\ (0.259)} & \makecell{0.666$^{***}$ \\ (0.225)} & \makecell{0.654 \\ (0.615)} \\
+\midrule
+$\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1{+}\hat{c}_2)\hat{\sigma}_\pi^2$ & \makecell{0.834$^{**}$ \\ (0.359)} & \makecell{0.958$^{*}$ \\ (0.518)} & \makecell{0.622 \\ (0.449)} & \makecell{1.602 \\ (1.230)} \\
+\midrule
+Sample period & 2020--2026 & 2013--2025 & 2013--2019 & 2020--2025 \\
+\bottomrule
+\end{tabular}
+\endgroup
+\vspace{0.5em}
+\parbox{\linewidth}{\footnotesize \textit{Note:} Core inflation (EA: HICP excluding energy, food, alcohol and tobacco; US: CPI-U excluding food and energy) replaces headline inflation in the regressor. Standard errors in parentheses, clustered two-way by individual and country-wave. $^{*}p<0.1$, $^{**}p<0.05$, $^{***}p<0.01$ (two-sided test against zero).}
+\end{table}

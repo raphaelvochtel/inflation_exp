@@ -1,0 +1,41 @@
+\begin{table}[H]
+\centering
+\caption{\label{tab:foodenergy_quint_educ}Estimation Results with Food and Energy Inflation: Income and Education}
+\begingroup
+\setlength{\tabcolsep}{3pt}
+\resizebox{\linewidth}{!}{%
+\fontsize{8}{10}\selectfont
+\begin{tabular}{lcccccc@{}p{3em}@{}cccccc}
+\toprule
+ & \multicolumn{3}{c}{\textbf{EA}} & \multicolumn{3}{c}{\textbf{US}} & \multicolumn{1}{c}{} & \multicolumn{3}{c}{\textbf{EA}} & \multicolumn{3}{c}{\textbf{US}} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){9-11}\cmidrule(lr){12-14}
+ & \makecell{low \\ income} & \makecell{high \\ income} & $p$-value & \makecell{low \\ income} & \makecell{high \\ income} & $p$-value &  & \makecell{no \\ college} & college & $p$-value & \makecell{no \\ college} & college & $p$-value \\
+\midrule
+$\hat{c}_1$ & \makecell{0.543$^{***}$ \\ (0.129)} & \makecell{0.667$^{***}$ \\ (0.166)} &  & \makecell{0.632$^{***}$ \\ (0.235)} & \makecell{0.461$^{*}$ \\ (0.266)} &  &  & \makecell{0.563$^{***}$ \\ (0.140)} & \makecell{0.669$^{***}$ \\ (0.157)} &  & \makecell{0.599$^{**}$ \\ (0.234)} & \makecell{0.672$^{***}$ \\ (0.238)} &  \\
+\addlinespace[0.4em]
+$\hat{c}_2$ & \makecell{0.023$^{***}$ \\ (0.006)} & \makecell{0.025$^{***}$ \\ (0.005)} &  & \makecell{0.027$^{*}$ \\ (0.015)} & \makecell{0.021$^{**}$ \\ (0.008)} &  &  & \makecell{0.021$^{***}$ \\ (0.006)} & \makecell{0.023$^{***}$ \\ (0.005)} &  & \makecell{0.005 \\ (0.016)} & \makecell{0.032$^{***}$ \\ (0.010)} &  \\
+\addlinespace[0.4em]
+First-stage $F$ & 76.5 & 52.4 &  & 26.1 & 17.9 &  &  & 70.2 & 56.4 &  & 21.9 & 27.2 &  \\
+\addlinespace[0.4em]
+$n$ & 197,535 & 214,492 &  & 11,468 & 11,926 &  &  & 219,279 & 296,771 &  & 9,055 & 21,175 &  \\
+\addlinespace[0.4em]
+Individuals & 19,008 & 20,196 &  & 4,738 & 4,909 &  &  & 21,072 & 27,941 &  & 3,813 & 8,651 &  \\
+\midrule
+$\hat{\gamma} = \hat{c}_2/(\hat{c}_1{+}\hat{c}_2)$ & \makecell{0.040$^{***}$ \\ (0.014)} & \makecell{0.036$^{***}$ \\ (0.011)} & 0.629 & \makecell{0.041 \\ (0.026)} & \makecell{0.043 \\ (0.029)} & 0.961 &  & \makecell{0.036$^{**}$ \\ (0.014)} & \makecell{0.034$^{***}$ \\ (0.010)} & 0.787 & \makecell{0.009 \\ (0.028)} & \makecell{0.045$^{**}$ \\ (0.018)} & 0.224 \\
+\addlinespace[0.4em]
+$\hat{\rho}_\pi = \hat{c}_1{+}\hat{c}_2$ & \makecell{0.566$^{***}$ \\ (0.128)} & \makecell{0.692$^{***}$ \\ (0.166)} & 0.293 & \makecell{0.660$^{***}$ \\ (0.237)} & \makecell{0.482$^{*}$ \\ (0.266)} & 0.606 &  & \makecell{0.584$^{***}$ \\ (0.139)} & \makecell{0.692$^{***}$ \\ (0.158)} & 0.350 & \makecell{0.604$^{***}$ \\ (0.231)} & \makecell{0.704$^{***}$ \\ (0.240)} & 0.762 \\
+\midrule
+$\hat{\sigma}_\pi^2$ & \makecell{1.265$^{***}$ \\ (0.019)} & \makecell{0.824$^{***}$ \\ (0.013)} & $<$0.001 & \makecell{1.749$^{***}$ \\ (0.046)} & \makecell{0.718$^{***}$ \\ (0.023)} & $<$0.001 &  & \makecell{1.156$^{***}$ \\ (0.018)} & \makecell{0.942$^{***}$ \\ (0.014)} & $<$0.001 & \makecell{1.752$^{***}$ \\ (0.049)} & \makecell{0.929$^{***}$ \\ (0.024)} & $<$0.001 \\
+\midrule
+$\hat{\sigma}_\nu^2 = \hat{\sigma}_\pi^2(1{-}\hat{c}_1(\hat{c}_1{+}\hat{c}_2))$ & \makecell{0.877$^{***}$ \\ (0.180)} & \makecell{0.443$^{**}$ \\ (0.186)} & 0.002 & \makecell{1.019$^{*}$ \\ (0.534)} & \makecell{0.558$^{***}$ \\ (0.181)} & 0.405 &  & \makecell{0.776$^{***}$ \\ (0.185)} & \makecell{0.506$^{**}$ \\ (0.202)} & 0.072 & \makecell{1.117$^{**}$ \\ (0.491)} & \makecell{0.490 \\ (0.306)} & 0.272 \\
+\midrule
+$\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1{+}\hat{c}_2)\hat{\sigma}_\pi^2$ & \makecell{0.777$^{**}$ \\ (0.360)} & \makecell{0.761$^{**}$ \\ (0.372)} & 0.954 & \makecell{1.460 \\ (1.068)} & \makecell{0.319 \\ (0.360)} & 0.302 &  & \makecell{0.760$^{**}$ \\ (0.370)} & \makecell{0.872$^{**}$ \\ (0.403)} & 0.708 & \makecell{1.269 \\ (0.980)} & \makecell{0.879 \\ (0.611)} & 0.732 \\
+\midrule
+Sample period & \multicolumn{3}{c}{2020--2026} & \multicolumn{3}{c}{2013--2025} &  & \multicolumn{3}{c}{2020--2026} & \multicolumn{3}{c}{2013--2025} \\
+\bottomrule
+\end{tabular}%
+}
+\endgroup
+\vspace{0.5em}
+\parbox{\linewidth}{\footnotesize \textit{Note:} Weighted average of food and energy inflation (weights 0.67 and 0.33 in the EA, 0.68 and 0.32 in the US) replaces headline inflation in the regressor. Standard errors in parentheses, clustered two-way by individual and country-wave. $p$-value: test of equal estimates across the two groups. $^{*}p<0.1$, $^{**}p<0.05$, $^{***}p<0.01$ (two-sided test against zero).}
+\end{table}

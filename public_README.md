@@ -41,15 +41,15 @@ The raw data are not in the repository (`input_data/` is git-ignored). Download 
 | Source | Where to get it | Files expected by the code |
 |---|---|---|
 | **ECB CES microdata** (monthly and background module) | [ECB CES data and methodology](https://www.ecb.europa.eu/stats/ecb_surveys/consumer_exp_survey/html/data_methodological.en.html) | `input_data/ECB CES/ecb.CES_data_<year>_monthly.en.csv` for 2020–2026 and `ecb.CES_data_background.en.csv` |
-| **Eurostat HICP** (total index, monthly, all euro area countries, CSV 2.0) | [prc_hicp_minr](https://doi.org/10.2908/PRC_HICP_MINR) (DOI) or the [customised bookmark](https://ec.europa.eu/eurostat/databrowser/bookmark/b49f357e-dd11-4208-8e37-3533b38f236d?lang=en&createdAt=2026-10-23T08:41:13Z) | `input_data/ECB CES/prc_hicp_minr_page_linear_2_0.csv` |
+| **Eurostat HICP** (monthly index, 11 euro area countries, CSV 2.0, four items: total = `TOTAL` (headline, main specification), core = overall index excluding energy, food, alcohol and tobacco (`TOT_X_NRG_FOOD`), food including alcohol and tobacco (`FOOD`), energy (`NRG`); the last three only for the inflation robustness) | [prc_hicp_minr](https://doi.org/10.2908/PRC_HICP_MINR) (DOI) or the [customised bookmark](https://ec.europa.eu/eurostat/databrowser/bookmark/90b59484-c8b6-40b0-b9a2-cd7c294e2ab2?lang=en&createdAt=2026-11-02T09:28:10Z) (`prc_hicp_minr__custom_23916193`) | `input_data/ECB CES/prc_hicp_minr_page_linear_2_0.csv` (rename the downloaded file) |
 | **NY Fed SCE microdata** | [NY Fed SCE databank](https://www.newyorkfed.org/microeconomics/databank.html) | `input_data/FED SCE/`: `FRBNY-SCE-Public-Microdata-Complete-13-16.xlsx`, `FRBNY-SCE-Public-Microdata-Complete-17-19.xlsx`, `frbny-sce-public-microdata-20-24.xlsx`, `frbny-sce-public-microdata-latest.xlsx` |
-| **US CPI-U** (seasonally adjusted, national) | [FRED, CPIAUCSL](https://fred.stlouisfed.org/series/CPIAUCSL) | `input_data/FED SCE/cpi_data_US.csv` (first column: date, second column: index) |
+| **US CPI-U** (seasonally adjusted, national): headline (main specification), core (all items less food and energy), food, energy (the last three only for the inflation robustness) | FRED: [CPIAUCSL](https://fred.stlouisfed.org/series/CPIAUCSL), [CPILFESL](https://fred.stlouisfed.org/series/CPILFESL), [CPIUFDSL](https://fred.stlouisfed.org/series/CPIUFDSL), [CPIENGSL](https://fred.stlouisfed.org/series/CPIENGSL) | `input_data/FED SCE/`: `cpi_data_US.csv`, `cpi_data_core_US.csv`, `cpi_data_food_US.csv`, `cpi_data_energy.csv` (first column: date, second column: index) |
 
 **Refreshing the data.**
 - CES: when a new year of monthly data appears, add the file and extend the year loop `for (y in 2020:2026)` in `code/01_EA.R`.
 - SCE: replace `frbny-sce-public-microdata-latest.xlsx` by the newest release; if the NY Fed publishes an additional split file, add its name to `sce_files` in `code/02_US.R`.
 - Download the HICP and CPI series up to the last survey month; the sample period labels in the tables are generated from the data.
-- The regional CPI files (`cpi_data_{Midwest,Northeast,South,West}.csv`) in `input_data/FED SCE/` are not used by the current pipeline.
+- The EA HICP file holds all four items in one table (column `coicop18`); to change an item, adapt the codes in `code/01_EA.R`. The US series are read one file per series.
 
 Survey wording used in the paper is in the appendix; the methodology guides and questionnaires are available from the source pages above.
 
@@ -64,7 +64,7 @@ Survey wording used in the paper is in the appendix; the methodology guides and 
 ## 5. Running the code
 
 ```r
-source("code/00_master.R")      # runs 01_EA.R, 02_US.R and 03_assemble.R; ~6 minutes
+source("code/00_master.R")      # runs 01_EA.R, 02_US.R and 03_assemble.R; ~8 minutes from a fresh session
 ```
 
 - All output files are written into `output/`.
@@ -79,6 +79,7 @@ source("code/00_master.R")      # runs 01_EA.R, 02_US.R and 03_assemble.R; ~6 mi
 |---|---|---|
 | `run_EA` | `TRUE` | Run `01_EA.R` (CES). |
 | `run_US` | `TRUE` | Run `02_US.R` (SCE). |
+| `run_alt_infl` | `TRUE` | Inflation robustness: rerun the baseline specification (iv9) with core and with food + energy inflation as the regressor, EA and US (no other robustness check is repeated for them). `FALSE` skips it, saves the X-13 adjustment of the four EA series and the tables `tab_core_*` / `tab_foodenergy_*`. |
 | `run_assemble` | `TRUE` | Run `03_assemble.R` (joint tables and plots). Needs `res_EA` and `res_US` from the *same* run, so `run_EA` and `run_US` must both be `TRUE`. |
 | `save_results` | `FALSE` | `TRUE`: also write `res_EA.rds` and `res_US.rds` into `output/`. |
 | `show_sigma_nu` | `TRUE` | Add the row for the perceived shock variance σ̂_ν² to the table (always estimated). |
@@ -97,6 +98,7 @@ To rerun one survey only, set `run_assemble <- FALSE` and switch the other surve
 | `sigma_se` | `"pigeonhole"` | SEs of the σ̂_π² group means: `"pigeonhole"` (two-way bootstrap over respondents and country-wave cells / waves) or `"naive"` (sd / √n). |
 | `B_sigma`, `boot_seed` | 1000, 42 | Bootstrap draws and seed. |
 | `income_window`, `income_window_len` | `"forward"`, 24 | SCE income groups: the income distribution is taken over a window of entry months that starts (`"forward"`) or ends (`"trailing"`) with the respondent's entry month, of the given length in months. |
+| `basket_shares`, `w_food` | EA: food 19.3%, energy 9.4% (HICP item weights 2025); US: food 13.7%, energy 6.4% (CPI-U relative importance, December 2025); `w_food` = c(EA = 0.673, US = 0.682) | Inflation robustness: food + energy inflation = `w_food` × food + (1 − `w_food`) × energy, an average of the seasonally adjusted quarter-on-quarter rates, with one constant weight per survey equal to the food share of the food + energy block (`basket_shares`, % of the all-items index). The relative weight is stable over 2020–2025 (EA 0.66–0.70, US 0.65–0.70). Overwrite `w_food` to change it, e.g. `c(EA = 0.5, US = 0.5)` for equal weights. |
 | `tw_us` | `list(w1 = c(NA, "2019-12"), w2 = c("2020-01", NA))` | Calendar windows of the two sub-period columns in the US population table. Each window must contain every observation an estimate uses, so the first dependent observation lies nine months after the window start. |
 
 ## 7. What the pipeline does
@@ -107,6 +109,8 @@ To rerun one survey only, set `run_assemble <- FALSE` and switch the other surve
 **Groups** (always binary): gender (male / female), age (< 50 / 50+), income (bottom two vs top two quintiles), education (no college / college).
 
 **Robustness checks:** contaminated instrument (iv6); control for the change in log survey tenure; rounding-based stand-in for σ_π²; SEs clustered by individual only; country estimates (EA: DE, IT, FR, ES, rest of the euro area); US estimate for the EA sample period (2020–2025); US sub-periods.
+
+**Inflation robustness** (`run_alt_infl`, baseline specification only): the realized-inflation regressor is replaced by core inflation (EA: HICP excluding energy, food, alcohol and tobacco; US: CPI-U less food and energy) and by a food + energy composite (one constant weight `w_food` on food per survey, from the basket shares). The series are processed like the headline series (X-13 seasonal adjustment for the EA, already adjusted in the US; 3-month rates). Everything else is unchanged: the estimation sample is rebuilt with each series and the code stops unless it is identical to the main sample, the instrument is π_{i,t−7|t−9}, and σ̂_π² (bin-based) is the same, so only ĉ₁, ĉ₂ and the quantities derived from them (γ̂, ρ̂, σ̂_ν², λ̃̂) change. Because ĉ₁ (≈ 0.6) does not depend on the regressor and ĉ₂ is small, ρ̂ = ĉ₁ + ĉ₂, σ̂_ν² and λ̃̂ barely move; the series changes ĉ₂ and with it γ̂, whose level is therefore series-specific (the weight on *that* series) and not comparable across series. With core inflation ĉ₂ is statistically indistinguishable from zero, so γ̂ is not informative there (point estimates can be negative). The US population tables also show the two sub-periods of `tw_us` (population row only; the windows are cut from the same sample as for the main specification).
 
 ## 8. Outputs (all in `output/`)
 
@@ -122,7 +126,7 @@ To rerun one survey only, set `run_assemble <- FALSE` and switch the other surve
 | `EA_*.png`, `US_*.png` | Diagnostics: panel depth, observations per wave, attrition by group. |
 | `res_EA.rds`, `res_US.rds` | Result objects, only with `save_results <- TRUE`. |
 
-The table and plot specifications `<kind>` are `main` (iv9, main specification), `iv6` (contaminated instrument), `tenure` (log-tenure control), `rounding` (rounding-based σ²) and `indiv` (SEs clustered by individual only).
+The table and plot specifications `<kind>` are `main` (iv9, main specification), `iv6` (contaminated instrument), `tenure` (log-tenure control), `rounding` (rounding-based σ²), `indiv` (SEs clustered by individual only), `core` (core inflation as the regressor) and `foodenergy` (food + energy inflation as the regressor). The population table of `indiv` has a single US column (full sample, no sub-period columns); `core` and `foodenergy` have the two US sub-period columns like the other kinds.
 
 Used in the paper: `main`, `iv6`, `rounding` and `tenure` tables, `tab_unit`, `tab_us_groups_w1`, `desc_stats`, `rounding_propensities`, `gamma_differences_main` and the diagnostic plots. Produced but not used: `tab_indiv_*`, `gamma_differences_{iv6,rounding,tenure}.png`.
 

@@ -1,0 +1,39 @@
+\begin{table}[!ht]
+\centering
+\caption{\label{tab:foodenergy_population}Estimation Results with Food and Energy Inflation: Population}
+\begingroup
+\setlength{\tabcolsep}{5pt}
+\small
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{1}{c}{\textbf{EA}} & \multicolumn{3}{c}{\textbf{US}} \\
+\cmidrule(lr){2-2}\cmidrule(lr){3-5}
+ & (1) & (2) & (3) & (4) \\
+\midrule
+$\hat{c}_1$ & \makecell{0.613$^{***}$ \\ (0.137)} & \makecell{0.636$^{***}$ \\ (0.169)} & \makecell{0.499$^{**}$ \\ (0.196)} & \makecell{0.734$^{***}$ \\ (0.277)} \\
+\addlinespace[0.4em]
+$\hat{c}_2$ & \makecell{0.022$^{***}$ \\ (0.005)} & \makecell{0.024$^{**}$ \\ (0.010)} & \makecell{0.017$^{***}$ \\ (0.006)} & \makecell{0.043$^{*}$ \\ (0.025)} \\
+\addlinespace[0.4em]
+First-stage $F$ & 73.3 & 45.2 & 32.8 & 17.2 \\
+\addlinespace[0.4em]
+$n$ & 516,050 & 30,230 & 15,375 & 12,908 \\
+\addlinespace[0.4em]
+Individuals & 49,013 & 12,464 & 6,589 & 5,233 \\
+\midrule
+$\hat{\gamma} = \hat{c}_2/(\hat{c}_1{+}\hat{c}_2)$ & \makecell{0.035$^{***}$ \\ (0.011)} & \makecell{0.036$^{**}$ \\ (0.016)} & \makecell{0.033$^{*}$ \\ (0.019)} & \makecell{0.055$^{*}$ \\ (0.033)} \\
+\addlinespace[0.4em]
+$\hat{\rho}_\pi = \hat{c}_1{+}\hat{c}_2$ & \makecell{0.635$^{***}$ \\ (0.136)} & \makecell{0.659$^{***}$ \\ (0.171)} & \makecell{0.516$^{***}$ \\ (0.194)} & \makecell{0.777$^{***}$ \\ (0.283)} \\
+\midrule
+$\hat{\sigma}_\pi^2$ & \makecell{1.034$^{***}$ \\ (0.013)} & \makecell{1.181$^{***}$ \\ (0.026)} & \makecell{0.977$^{***}$ \\ (0.031)} & \makecell{1.455$^{***}$ \\ (0.044)} \\
+\midrule
+$\hat{\sigma}_\nu^2 = \hat{\sigma}_\pi^2(1{-}\hat{c}_1(\hat{c}_1{+}\hat{c}_2))$ & \makecell{0.632$^{***}$ \\ (0.176)} & \makecell{0.686$^{***}$ \\ (0.261)} & \makecell{0.726$^{***}$ \\ (0.195)} & \makecell{0.625 \\ (0.615)} \\
+\midrule
+$\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1{+}\hat{c}_2)\hat{\sigma}_\pi^2$ & \makecell{0.804$^{**}$ \\ (0.352)} & \makecell{0.990$^{*}$ \\ (0.521)} & \makecell{0.503 \\ (0.387)} & \makecell{1.661 \\ (1.231)} \\
+\midrule
+Sample period & 2020--2026 & 2013--2025 & 2013--2019 & 2020--2025 \\
+\bottomrule
+\end{tabular}
+\endgroup
+\vspace{0.5em}
+\parbox{\linewidth}{\footnotesize \textit{Note:} Weighted average of food and energy inflation (weights 0.67 and 0.33 in the EA, 0.68 and 0.32 in the US) replaces headline inflation in the regressor. Standard errors in parentheses, clustered two-way by individual and country-wave. $^{*}p<0.1$, $^{**}p<0.05$, $^{***}p<0.01$ (two-sided test against zero).}
+\end{table}

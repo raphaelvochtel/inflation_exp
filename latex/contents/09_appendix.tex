@@ -137,7 +137,7 @@
 \end{itemize}
 
 
-
+\clearpage
 \subsection{NY Fed Survey of Consumer Expectations (SCE)}\label{sec:survey_wording_sce}
 
 % Wording checked against documentation/frbny-sce-survey-core-module-public-questionnaire.pdf (SCE) and documentation/ecb.CES_microdata_guide.en.pdf (CES).
@@ -486,7 +486,6 @@ In general, $\gamma_t^*$ is time-varying since $\Sigma_{t|t-1}$ evolves endogeno
 as stated in (\ref{eq:optimal_gamma}).
 
 
-
 \subsection{Derivations for Bias due to Measurement Error}\label{sec:ME_bias_derivation}
 
 The bias does not depend on the frequency of a model period, so I state the derivation in the generic notation of Section \ref{sec:estimation}. In the monthly notation of Section \ref{sec:data}, the contaminated instrument $\tilde{\pi}_{i,t-1|t-2}$ used below corresponds to $\tilde{\pi}_{i,t-4|t-6}$.
@@ -540,11 +539,20 @@ Since $m < 0$ and $c_1\sigma_\xi^2 > 0$, the bias $c_1\sigma_\xi^2/m < 0$: the A
 \clearpage
 \section{Robustness Checks}\label{sec:robustness_checks_appendix}
 
-\subsection{US 2013--2019 Sample Period}\label{sec:robustness_calm_period}
+\subsection{Different Inflation Measures}\label{sec:robustness_infl_measures}
 
-\noindent Same specification as the main results, but restricted to the US sample period 2013--2019.
+\noindent Tables~\ref{tab:core_population}--\ref{tab:foodenergy_quint_educ} repeat the main specification with core inflation and with the food and energy index in place of headline inflation; sample, instrument, groups and $\hat{\sigma}^2_\pi$ are those of the main specification, so only the inflation series in the regressor changes.
 
-\input{../output/tab_us_groups_w1.tex}
+\input{../output/tab_core_population.tex}
+\begin{landscape}
+    \input{../output/tab_core_gender_age.tex}
+    \input{../output/tab_core_quint_educ.tex}
+\end{landscape}
+\input{../output/tab_foodenergy_population.tex}
+\begin{landscape}
+    \input{../output/tab_foodenergy_gender_age.tex}
+    \input{../output/tab_foodenergy_quint_educ.tex}
+\end{landscape}
 
 \clearpage
 \subsection{Instrument Choice}\label{sec:robustness_instrument}
@@ -557,6 +565,12 @@ Since $m < 0$ and $c_1\sigma_\xi^2 > 0$, the bias $c_1\sigma_\xi^2/m < 0$: the A
     \input{../output/tab_iv6_quint_educ.tex}
 \end{landscape}
 
+\clearpage
+\begin{landscape}
+    \subsection{US 2013--2019 Sample Period}\label{sec:robustness_calm_period}
+    \noindent Same specification as the main results, but restricted to the US sample period 2013--2019.
+    \input{../output/tab_us_groups_w1.tex}
+\end{landscape}
 
 \clearpage
 \subsection{Rounding-Based Prior Uncertainty}\label{sec:robustness_rounding}

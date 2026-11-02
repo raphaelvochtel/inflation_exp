@@ -87,18 +87,7 @@ cat(sprintf("Respondents dropped for their region: %d without region, %d reporti
 
 # Monthly national CPI-U, all items (FRED CPIAUCSL, seasonally adjusted by BLS); qoq-style 3-month inflation.
 # Oct 2025 is missing at the source: the 3-month changes ending Oct 2025 / Jan 2026 are NA (nothing in the sample uses them).
-z_cpi    <- read.csv(file.path(input_us, "cpi_data_US.csv"))
-cpi_data <- data.frame(date = ymd(z_cpi[[1]]), cpi_sa = suppressWarnings(as.numeric(z_cpi[[2]]))) %>%
-  filter(date >= ymd("1996-01-01")) %>%
-  arrange(date) %>%
-  mutate(
-    a0030    = interval(ym(origin_us), date) %/% months(1) + 1,
-    infl_t   = (cpi_sa - dplyr::lag(cpi_sa, 3L)) / dplyr::lag(cpi_sa, 3L) * 100,
-    infl_tm1 = dplyr::lag(infl_t, 1L)
-  ) %>%
-  filter(a0030 >= 1) %>%
-  select(a0030, infl_t, infl_tm1)
-rm(z_cpi)
+cpi_data <- build_us_infl(file.path(input_us, "cpi_data_US.csv"), origin_us)
 
 # Respondent-wave panel
 df_comb <- core_us %>%
@@ -247,6 +236,27 @@ rm(ws_ea, ea_win)
 # (f) SEs clustered by individual only (no wave dimension); the SEs of sigma^2 are the naive ones (respondents independent)
 indiv_us <- estimate_spec(df, sig_us$ind, instruments = c(iv9 = "E_tm9"), cluster = ~a0010)
 
+# (g) other inflation series in the regressor (baseline specification iv9 only, same sample and sigma_pi^2): core (CPI-U less
+# food and energy) and food + energy (w_food * food + (1 - w_food) * energy). Full sample (population and splits) and, for the
+# population tables, the time windows of (d) (population row only, windows cut from the same sample as the main windows):
+# stored in bywindow_us[[window]]$infl.
+infl_us <- NULL
+if (run_alt_infl) {
+  alt_us <- list(
+    core       = build_us_infl(file.path(input_us, "cpi_data_core_US.csv"), origin_us),
+    foodenergy = mix_infl(build_us_infl(file.path(input_us, "cpi_data_food_US.csv"), origin_us),
+                          build_us_infl(file.path(input_us, "cpi_data_energy.csv"), origin_us), w_food[["US"]], by = "a0030")
+  )
+  alt_df_us <- lapply(alt_us, alt_infl_sample, df_comb = df_comb, by = "a0030", demog = ind_demog_bin, df_main = df)
+  infl_us   <- lapply(alt_df_us, estimate_spec, sigma_ind = sig_us$ind, instruments = c(iv9 = "E_tm9"), sigma_raw = sig_us$raw)
+  for (nm in names(win_waves))
+    bywindow_us[[nm]]$infl <- lapply(alt_df_us, function(a) {
+      ws <- window_sample(a, sig_us$raw, win_waves[[nm]][1L], win_waves[[nm]][2L])
+      estimate_spec(ws$d, ws$sigma, splits = character(0), instruments = c(iv9 = "E_tm9"), sigma_raw = ws$raw)
+    })
+  rm(alt_us, alt_df_us)
+}
+
 
 #### 7. Results object ####
 
@@ -254,14 +264,15 @@ res_US <- list(
   meta = list(
     survey = "US", origin = origin_us, sample_label = sample_label_us,
     n_obs = nrow(df), n_ind = n_distinct(df$a0010),
-    binary_labels = binary_labels, splits = binary_splits, windows = tw_us
+    binary_labels = binary_labels, splits = binary_splits, windows = tw_us, w_food = w_food[["US"]]
   ),
   main   = main_us,
   desc   = desc_us,
   sigma  = sig_us$ind,
   bywindow = bywindow_us,
   eaperiod = eaperiod_us,
-  robust = list(unit = unit_us, tenure = tenure_us, rounding = rounding_us, indiv = indiv_us)
+  robust = list(unit = unit_us, tenure = tenure_us, rounding = rounding_us, indiv = indiv_us,
+                infl = infl_us)   # infl: list(core, foodenergy), each list(est, tests) of iv9 only; NULL if run_alt_infl is FALSE
 )
 
 if (isTRUE(save_results)) saveRDS(res_US, file.path(out_dir, "res_US.rds"))

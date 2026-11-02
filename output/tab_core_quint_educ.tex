@@ -1,0 +1,41 @@
+\begin{table}[H]
+\centering
+\caption{\label{tab:core_quint_educ}Estimation Results with Core Inflation: Income and Education}
+\begingroup
+\setlength{\tabcolsep}{3pt}
+\resizebox{\linewidth}{!}{%
+\fontsize{8}{10}\selectfont
+\begin{tabular}{lcccccc@{}p{3em}@{}cccccc}
+\toprule
+ & \multicolumn{3}{c}{\textbf{EA}} & \multicolumn{3}{c}{\textbf{US}} & \multicolumn{1}{c}{} & \multicolumn{3}{c}{\textbf{EA}} & \multicolumn{3}{c}{\textbf{US}} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){9-11}\cmidrule(lr){12-14}
+ & \makecell{low \\ income} & \makecell{high \\ income} & $p$-value & \makecell{low \\ income} & \makecell{high \\ income} & $p$-value &  & \makecell{no \\ college} & college & $p$-value & \makecell{no \\ college} & college & $p$-value \\
+\midrule
+$\hat{c}_1$ & \makecell{0.555$^{***}$ \\ (0.129)} & \makecell{0.694$^{***}$ \\ (0.175)} &  & \makecell{0.640$^{***}$ \\ (0.236)} & \makecell{0.471$^{*}$ \\ (0.266)} &  &  & \makecell{0.579$^{***}$ \\ (0.140)} & \makecell{0.685$^{***}$ \\ (0.163)} &  & \makecell{0.599$^{***}$ \\ (0.232)} & \makecell{0.689$^{***}$ \\ (0.245)} &  \\
+\addlinespace[0.4em]
+$\hat{c}_2$ & \makecell{0.026 \\ (0.022)} & \makecell{0.007 \\ (0.019)} &  & \makecell{-0.064 \\ (0.068)} & \makecell{-0.011 \\ (0.041)} &  &  & \makecell{0.012 \\ (0.023)} & \makecell{0.012 \\ (0.019)} &  & \makecell{-0.053 \\ (0.067)} & \makecell{0.003 \\ (0.040)} &  \\
+\addlinespace[0.4em]
+First-stage $F$ & 75.7 & 51.7 &  & 26.4 & 17.9 &  &  & 70.0 & 55.4 &  & 22.3 & 26.9 &  \\
+\addlinespace[0.4em]
+$n$ & 197,535 & 214,492 &  & 11,468 & 11,926 &  &  & 219,279 & 296,771 &  & 9,055 & 21,175 &  \\
+\addlinespace[0.4em]
+Individuals & 19,008 & 20,196 &  & 4,738 & 4,909 &  &  & 21,072 & 27,941 &  & 3,813 & 8,651 &  \\
+\midrule
+$\hat{\gamma} = \hat{c}_2/(\hat{c}_1{+}\hat{c}_2)$ & \makecell{0.045 \\ (0.038)} & \makecell{0.010 \\ (0.028)} & 0.178 & \makecell{-0.112 \\ (0.132)} & \makecell{-0.024 \\ (0.093)} & 0.568 &  & \makecell{0.021 \\ (0.040)} & \makecell{0.017 \\ (0.028)} & 0.894 & \makecell{-0.096 \\ (0.131)} & \makecell{0.004 \\ (0.057)} & 0.425 \\
+\addlinespace[0.4em]
+$\hat{\rho}_\pi = \hat{c}_1{+}\hat{c}_2$ & \makecell{0.582$^{***}$ \\ (0.129)} & \makecell{0.700$^{***}$ \\ (0.171)} & 0.329 & \makecell{0.575$^{**}$ \\ (0.234)} & \makecell{0.460$^{*}$ \\ (0.271)} & 0.742 &  & \makecell{0.591$^{***}$ \\ (0.137)} & \makecell{0.697$^{***}$ \\ (0.159)} & 0.365 & \makecell{0.546$^{**}$ \\ (0.225)} & \makecell{0.692$^{***}$ \\ (0.247)} & 0.648 \\
+\midrule
+$\hat{\sigma}_\pi^2$ & \makecell{1.265$^{***}$ \\ (0.019)} & \makecell{0.824$^{***}$ \\ (0.013)} & $<$0.001 & \makecell{1.749$^{***}$ \\ (0.046)} & \makecell{0.718$^{***}$ \\ (0.023)} & $<$0.001 &  & \makecell{1.156$^{***}$ \\ (0.018)} & \makecell{0.942$^{***}$ \\ (0.014)} & $<$0.001 & \makecell{1.752$^{***}$ \\ (0.049)} & \makecell{0.929$^{***}$ \\ (0.024)} & $<$0.001 \\
+\midrule
+$\hat{\sigma}_\nu^2 = \hat{\sigma}_\pi^2(1{-}\hat{c}_1(\hat{c}_1{+}\hat{c}_2))$ & \makecell{0.857$^{***}$ \\ (0.185)} & \makecell{0.423$^{**}$ \\ (0.198)} & 0.004 & \makecell{1.106$^{**}$ \\ (0.495)} & \makecell{0.562$^{***}$ \\ (0.180)} & 0.294 &  & \makecell{0.760$^{***}$ \\ (0.187)} & \makecell{0.492$^{**}$ \\ (0.209)} & 0.086 & \makecell{1.179$^{***}$ \\ (0.455)} & \makecell{0.486 \\ (0.315)} & 0.199 \\
+\midrule
+$\hat{\tilde{\lambda}} = 2\hat{c}_1(\hat{c}_1{+}\hat{c}_2)\hat{\sigma}_\pi^2$ & \makecell{0.817$^{**}$ \\ (0.370)} & \makecell{0.800$^{**}$ \\ (0.397)} & 0.954 & \makecell{1.288 \\ (0.988)} & \makecell{0.311 \\ (0.358)} & 0.345 &  & \makecell{0.792$^{**}$ \\ (0.374)} & \makecell{0.899$^{**}$ \\ (0.418)} & 0.730 & \makecell{1.145 \\ (0.908)} & \makecell{0.887 \\ (0.630)} & 0.811 \\
+\midrule
+Sample period & \multicolumn{3}{c}{2020--2026} & \multicolumn{3}{c}{2013--2025} &  & \multicolumn{3}{c}{2020--2026} & \multicolumn{3}{c}{2013--2025} \\
+\bottomrule
+\end{tabular}%
+}
+\endgroup
+\vspace{0.5em}
+\parbox{\linewidth}{\footnotesize \textit{Note:} Core inflation (EA: HICP excluding energy, food, alcohol and tobacco; US: CPI-U excluding food and energy) replaces headline inflation in the regressor. Standard errors in parentheses, clustered two-way by individual and country-wave. $p$-value: test of equal estimates across the two groups. $^{*}p<0.1$, $^{**}p<0.05$, $^{***}p<0.01$ (two-sided test against zero).}
+\end{table}

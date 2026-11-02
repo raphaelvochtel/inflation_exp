@@ -13,6 +13,7 @@ my_dir <- getwd()
 
 run_EA       <- TRUE
 run_US       <- TRUE
+run_alt_infl <- TRUE    # robustness with core and food + energy inflation as the regressor (baseline specification only; X-13 of the EA series takes ~2 min)
 run_assemble <- TRUE    # joint tables and plots (needs res_EA and res_US in the session)
 save_results <- FALSE   # TRUE: also write res_EA / res_US as .rds files into out_dir
 show_sigma_nu  <- TRUE  # extra table row: perceived innovation variance sigma_nu^2 = sigma_pi^2 (1 - c1 (c1 + c2)) (always estimated)
@@ -80,6 +81,16 @@ sigma_se     <- "pigeonhole"   # SEs of the group means of sigma_pi^2: "pigeonho
 B_sigma      <- 1000   # bootstrap draws for sigma_se = "pigeonhole"
 income_window <- "forward"   # SCE income groups: window of entry months that starts with the respondent's own entry month ("forward") or ends with it ("trailing", used until 2026-10-28)
 income_window_len <- 24       # length of that window in entry months (12 until 2026-10-28; 24 keeps the wave-1 stock from flipping the 50-60k bracket between the first two windows)
+
+# Food + energy robustness: inflation = w_food * food + (1 - w_food) * energy (average of the seasonally adjusted qoq rates), with
+# the weight of food per survey = its share in the food + energy block of the all-items index. Shares in % of the all-items index
+# (latest published weights; the relative weight of food is stable over 2020-2025: EA 0.66-0.70, US 0.65-0.70). Overwrite w_food
+# to use other weights (e.g. c(EA = 0.5, US = 0.5) for equal weights).
+basket_shares <- list(
+  EA = c(food = 19.326, energy = 9.398),   # Eurostat HICP item weights 2025 (prc_hicp_inw), per mille / 10: FOOD (food incl. alcohol and tobacco) 193.26, NRG 93.98
+  US = c(food = 13.698, energy = 6.383)    # BLS CPI-U relative importance, December 2025: food, energy
+)
+w_food     <- vapply(basket_shares, function(b) b[["food"]] / sum(b), numeric(1))   # EA 0.673, US 0.682
 
 set.seed(boot_seed)
 
