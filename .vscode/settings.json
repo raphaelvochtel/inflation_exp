@@ -24,5 +24,6 @@
             "tools": ["pdflatex", "bibtex", "pdflatex", "pdflatex"]
         }
     ],
-    "latex-workshop.latex.recipe.default": "pdflatex -> bibtex -> pdflatex x2"
+    "latex-workshop.latex.recipe.default": "pdflatex -> bibtex -> pdflatex x2",
+    "spellright.documentTypes": []
 }

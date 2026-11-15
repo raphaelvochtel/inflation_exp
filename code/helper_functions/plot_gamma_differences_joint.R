@@ -65,12 +65,12 @@ plot_gamma_differences_joint <- function(est_ea, est_us, file, contrasts = joint
     geom_point(data = net_df, aes(x = x, y = y), shape = 23, size = 3.2,
                fill = "white", color = "black", stroke = 1.0) +
     geom_text(data = tag_df, aes(x = x, y = y, label = label), hjust = 0, size = 4.2, fontface = "bold",
-              family = "LM Roman", color = "grey25") +
+              family = "serif", color = "grey25") +
     scale_fill_manual(values = chan_colors) +
     scale_y_continuous(breaks = y_breaks, labels = y_labels) +
     coord_cartesian(xlim = c(-x_lim, x_lim)) +
     labs(x = NULL, y = NULL, fill = NULL) +
-    theme_minimal(base_family = "LM Roman") +
+    theme_minimal(base_family = "serif") +
     theme(
       legend.position    = "none",
       panel.grid.major.y = element_blank(),

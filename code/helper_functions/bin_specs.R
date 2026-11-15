@@ -1,4 +1,4 @@
-# Bracket systems of the probabilistic bin questions (annual %). See latex/notes_for_later/predictive_uncertainty_pipeline.md.
+# Bracket systems of the probabilistic bin questions (annual %). Used for sigma_pi^2, see compute_sigma_ind.R and bin_cell_moments.R.
 # mid / width are annual-% fallback values; open brackets use the width of the adjacent bracket.
 # A spec may carry its own `assign` function (x -> bracket index) instead of the magnitude rule of assign_bracket().
 

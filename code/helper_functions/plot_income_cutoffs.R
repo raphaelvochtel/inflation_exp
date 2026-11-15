@@ -32,14 +32,14 @@ plot_income_cutoffs <- function(core_us, output_path, origin, file = "US_income_
               fill = "grey85", alpha = 0.7) +
     geom_step(data = long, aes(x = date, y = y, colour = series), linewidth = 0.9) +
     annotate("text", x = mid$date, y = (mid$low_upper + mid$high_lower) / 2, label = "omitted middle",
-             family = "LM Roman", colour = "grey30", size = 4) +
+             family = "serif", colour = "grey30", size = 4) +
     scale_colour_manual(values = setNames(c("#006FB4", "#DA2131"), c(lab_low, lab_high)),
                         breaks = c(lab_low, lab_high)) +
     scale_y_continuous(breaks = breaks, labels = paste0("$", breaks, "k"),
                        expand = expansion(mult = c(0.08, 0.08))) +
     scale_x_date(date_breaks = "2 years", date_labels = "%Y") +
     labs(x = "entry month", y = "income boundary", colour = NULL) +
-    theme_minimal(base_family = "LM Roman") +
+    theme_minimal(base_family = "serif") +
     theme(legend.position = "bottom",
           panel.grid.minor = element_blank(), panel.grid.major.x = element_blank(),
           axis.title = element_text(size = 14), axis.text = element_text(size = 12),

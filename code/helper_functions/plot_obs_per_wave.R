@@ -21,7 +21,7 @@ plot_obs_per_wave <- function(df, split_var, var_labels, split_name, output_path
     scale_y_continuous(limits = c(0, y_max), labels = scales::comma) +
     scale_fill_manual(values = grp_colors) +
     labs(x = NULL, y = "observations", fill = NULL) +
-    theme_minimal(base_family = "LM Roman") +
+    theme_minimal(base_family = "serif") +
     theme(axis.text.x = element_text(angle = 45, hjust = 1, size = 12),
           axis.title = element_text(size = 14), axis.text.y = element_text(size = 12),
           legend.position = c(0.03, 0.97), legend.justification = c("left", "top"),

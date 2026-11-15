@@ -5,19 +5,25 @@
 # Raw survey data are cached across runs; everything else is cleared.
 rm(list = ls()[!(ls() %in% c("core", "core_us"))])
 
-setwd("/Users/raphaelvochtel/Documents/inflation_exp")
+# Project folder = working directory. Open inflation_exp.Rproj (RStudio) or the folder (VS Code) before sourcing.
+# If the working directory is elsewhere, the location of this script is used when it is source()d by path.
+if (!file.exists(file.path("code", "00_master.R"))) {
+  script <- tryCatch(normalizePath(sys.frame(1)$ofile), error = function(e) NULL)
+  if (is.null(script)) stop("Working directory is not the project folder: open inflation_exp.Rproj or setwd() to the folder that contains code/.")
+  setwd(dirname(dirname(script)))
+  rm(script)
+}
 my_dir <- getwd()
 
 
 #### Switches ####
+# Meant for looking at the raw R estimation results of one survey (res_EA or res_US) without the formatted tables and plots
+# and without running both surveys (which takes longer); see the README. For the full results leave everything as it is.
 
-run_EA       <- TRUE
-run_US       <- TRUE
-run_alt_infl <- TRUE    # robustness with core and food + energy inflation as the regressor (baseline specification only; X-13 of the EA series takes ~2 min)
-run_assemble <- TRUE    # joint tables and plots (needs res_EA and res_US in the session)
+run_EA       <- TRUE    # CES (euro area)
+run_US       <- TRUE    # SCE (US)
+run_assemble <- TRUE    # joint tables and plots (needs res_EA and res_US from the same run, so run_EA and run_US must both be TRUE)
 save_results <- FALSE   # TRUE: also write res_EA / res_US as .rds files into out_dir
-show_sigma_nu  <- TRUE  # extra table row: perceived innovation variance sigma_nu^2 = sigma_pi^2 (1 - c1 (c1 + c2)) (always estimated)
-show_sigma_eps <- FALSE # extra table row: implied signal-noise variance sigma_eps^2 = sigma_pi^2 c1 / c2 (always estimated)
 
 
 #### Packages ####
@@ -28,8 +34,7 @@ packages <- c(
   "lubridate",  # date arithmetic (ym, interval, months)
   "fixest",     # feols: AH-IV estimation
   "seasonal",   # seas(): X-13ARIMA-SEATS for the HICP seasonal adjustment
-  "readxl",     # SCE microdata (xlsx)
-  "showtext"    # LM Roman font for plots
+  "readxl"      # SCE microdata (xlsx)
 )
 
 for (pkg in packages) {
@@ -38,15 +43,7 @@ for (pkg in packages) {
 }
 rm(packages, pkg)
 
-font_add(
-  "LM Roman",
-  regular    = "/usr/local/texlive/2026basic/texmf-dist/fonts/opentype/public/lm/lmroman10-regular.otf",
-  bold       = "/usr/local/texlive/2026basic/texmf-dist/fonts/opentype/public/lm/lmroman10-bold.otf",
-  italic     = "/usr/local/texlive/2026basic/texmf-dist/fonts/opentype/public/lm/lmroman10-italic.otf",
-  bolditalic = "/usr/local/texlive/2026basic/texmf-dist/fonts/opentype/public/lm/lmroman10-bolditalic.otf"
-)
-showtext_auto()
-showtext_opts(dpi = 300)
+# Plot font: the plot helpers use the generic family "serif" (resolved by the graphics device, no font files needed).
 
 
 #### Helper functions (one function per file) ####

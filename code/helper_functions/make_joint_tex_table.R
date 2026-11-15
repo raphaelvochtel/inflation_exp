@@ -21,15 +21,15 @@
 #         survey is list(one = ) (one p-value column after them). A list of such lists = several blocks next to each other,
 #         separated by an empty column.
 #   nu_row, eps_row: extra rows below sigma_pi^2 and above lambda (they need the steady state only, lambda also optimality): sigma_nu^2 = sigma_pi^2 (1 - c1 (c1 + c2)) (perceived innovation variance) and
-#         sigma_eps^2 = sigma_pi^2 c1 / c2 (implied signal-noise variance); default = the master switches `show_sigma_nu` /
-#         `show_sigma_eps`; a row is only drawn if the estimates carry the columns nu / eps.
+#         sigma_eps^2 = sigma_pi^2 c1 / c2 (implied signal-noise variance); defaults: nu_row = TRUE, eps_row = FALSE (the
+#         implied signal noise is estimated but not reported); a row is only drawn if the estimates carry the columns nu / eps.
 #   The sample-period row is omitted if every column has an empty `period`.
 #   resize: FALSE = natural size; TRUE = shrink to the line width if the table is wider, never enlarge; "fill" = scale to
 #         the line width in both directions (wide split tables on landscape pages).
 make_joint_tex_table <- function(cols, file, caption, label, note = NULL,
                                  sigma_label = "\\hat{\\sigma}_\\pi^2", resize = FALSE, direction = FALSE, pvals = NULL,
                                  stars = TRUE, placement = "tp",
-                                 nu_row = isTRUE(get0("show_sigma_nu")), eps_row = isTRUE(get0("show_sigma_eps"))) {
+                                 nu_row = TRUE, eps_row = FALSE) {
   nc <- length(cols)
   has_col <- function(x) all(vapply(cols, function(c) x %in% names(c$row), logical(1)))
   nu_row  <- nu_row && has_col("nu")

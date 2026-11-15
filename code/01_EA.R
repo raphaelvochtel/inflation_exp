@@ -146,23 +146,17 @@ rounding_ea <- estimate_spec(df, round_ind_ea, instruments = c(iv9 = "E_tm9"),
                              sigma_raw = round_raw_ea, sigma_value = "sigma_round_obs", sigma_stat = "mean")
 rounding_ea$props <- rounding_props_by_group(round_ind_ea, ind_demog_bin)
 
-# (d) SEs clustered by individual only (no country-wave dimension); the SEs of sigma^2 are the naive ones (respondents independent)
-indiv_ea <- estimate_spec(df, sig_ea$ind, instruments = c(iv9 = "E_tm9"), cluster = ~a0010)
-
-# (e) other inflation series in the regressor (baseline specification iv9 only, same sample and sigma_pi^2): core (HICP excluding
+# (d) other inflation series in the regressor (baseline specification iv9 only, same sample and sigma_pi^2): core (HICP excluding
 # energy, food, alcohol and tobacco) and food + energy (food incl. alcohol and tobacco; w_food * food + (1 - w_food) * energy)
-infl_ea <- NULL
-if (run_alt_infl) {
-  by_ea   <- c("a0020", "a0030")
-  alt_ea  <- list(
-    core       = build_ea_infl(hicp_ea, "TOT_X_NRG_FOOD", origin_ea),
-    foodenergy = mix_infl(build_ea_infl(hicp_ea, "FOOD", origin_ea), build_ea_infl(hicp_ea, "NRG", origin_ea),
-                          w_food[["EA"]], by = by_ea)
-  )
-  infl_ea <- lapply(alt_ea, estimate_alt_infl, df_comb = df_comb, by = by_ea, demog = ind_demog_bin,
-                    df_main = df, sigma_ind = sig_ea$ind, sigma_raw = sig_ea$raw)
-  rm(by_ea, alt_ea)
-}
+by_ea   <- c("a0020", "a0030")
+alt_ea  <- list(
+  core       = build_ea_infl(hicp_ea, "TOT_X_NRG_FOOD", origin_ea),
+  foodenergy = mix_infl(build_ea_infl(hicp_ea, "FOOD", origin_ea), build_ea_infl(hicp_ea, "NRG", origin_ea),
+                        w_food[["EA"]], by = by_ea)
+)
+infl_ea <- lapply(alt_ea, estimate_alt_infl, df_comb = df_comb, by = by_ea, demog = ind_demog_bin,
+                  df_main = df, sigma_ind = sig_ea$ind, sigma_raw = sig_ea$raw)
+rm(by_ea, alt_ea)
 
 
 #### 7. Results object ####
@@ -178,8 +172,8 @@ res_EA <- list(
   main   = main_ea,
   desc   = desc_ea,
   sigma  = sig_ea$ind,
-  robust = list(unit = unit_ea, tenure = tenure_ea, rounding = rounding_ea, indiv = indiv_ea,
-                infl = infl_ea)   # infl: list(core, foodenergy), each list(est, tests) of iv9 only; NULL if run_alt_infl is FALSE
+  robust = list(unit = unit_ea, tenure = tenure_ea, rounding = rounding_ea,
+                infl = infl_ea)   # infl: list(core, foodenergy), each list(est, tests) of iv9 only
 )
 
 if (isTRUE(save_results)) saveRDS(res_EA, file.path(out_dir, "res_EA.rds"))

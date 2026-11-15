@@ -39,7 +39,7 @@ plot_attrition_by_split <- function(panel, split_var, var_labels, split_name, ou
     scale_y_continuous(limits = c(0, 100), labels = function(x) paste0(x, "%")) +
     scale_color_manual(values = grp_colors) +
     labs(x = "Tenure", y = "Attrition", color = NULL) +
-    theme_minimal(base_family = "LM Roman") +
+    theme_minimal(base_family = "serif") +
     theme(legend.position = legend_pos, legend.justification = legend_just,
           legend.background = element_rect(fill = "white", colour = NA),
           axis.text = element_text(size = 11), axis.title = element_text(size = 12))

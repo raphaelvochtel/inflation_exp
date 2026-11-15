@@ -5,3 +5,11 @@
 *.RData
 latex/latex_output/*
 input_data/*
+
+# RStudio user files
+.Rproj.user/
+
+# LaTeX build files (regenerated at every compile)
+latex/main-blx.bib
+latex/main.run.xml
+latex/*.synctex.gz

@@ -7,8 +7,8 @@
 #   tab_us_groups_w1.tex                                US 2013--2019 only: the four group comparisons (iv9) with p-values in one table
 #   tab_unit.tex                                       country (EA) / region (US) robustness
 #   desc_stats.tex                                      descriptive statistics, EA and US blocks
-# kinds: main (iv9), iv6 ("false" iv6, same sample), tenure, rounding, indiv (iv9, SEs clustered by individual only),
-#        core, foodenergy (iv9 with core / food + energy inflation as the regressor; only if run_alt_infl; the US windows of the population table: population row only).
+# kinds: main (iv9), iv6 ("false" iv6, same sample), tenure, rounding,
+#        core, foodenergy (iv9 with core / food + energy inflation as the regressor; the US windows of the population table: population row only).
 
 stopifnot(exists("res_EA"), exists("res_US"))
 
@@ -27,9 +27,7 @@ us_by_window <- function(get) {
 
 #### Notes ####
 
-note_defs <- paste0("$\\hat{\\rho}_\\pi$, $\\hat{\\sigma}^2_\\pi$, $\\hat{\\tilde{\\lambda}}$",
-                    if (show_sigma_nu)  ", $\\hat{\\sigma}^2_\\nu$",
-                    if (show_sigma_eps) ", $\\hat{\\sigma}^2_\\varepsilon$")
+note_defs <- "$\\hat{\\rho}_\\pi$, $\\hat{\\sigma}^2_\\pi$, $\\hat{\\tilde{\\lambda}}$, $\\hat{\\sigma}^2_\\nu$"
 note_defs <- sub(", ([^,]*)$", " and \\1", note_defs)   # "a, b, c" -> "a, b and c"
 note_common <- paste0(
   "Standard errors in parentheses, clustered two-way by individual and country-wave. Estimator, instrument and the ",
@@ -43,12 +41,6 @@ note_tenure <- paste0("Adds the change in log survey tenure as a control. ", not
 note_rounding <- paste0(
   "$\\hat{\\sigma}^2_{\\mathrm{round}}$ (rounding-based proxy) replaces the bin-based uncertainty; ",
   "$\\hat{\\tilde{\\lambda}}$ is recomputed. ", note_common
-)
-
-note_indiv <- paste0(
-  "Standard errors in parentheses, clustered by individual only (the main tables cluster two-way by individual and ",
-  "country-wave / wave); the standard errors of $\\hat{\\sigma}^2_\\pi$ treat respondents as independent. ",
-  "Estimator, instrument and definitions: Section \\ref{sec:estimation}. Sample and group definitions: Section \\ref{sec:data}."
 )
 
 note_se_alt <- "Standard errors in parentheses, clustered two-way by individual and country-wave."
@@ -93,29 +85,21 @@ kinds <- list(
     tea = res_EA$robust$rounding$tests, tus = res_US$robust$rounding$tests,
     us_w = us_by_window(function(b) b$rounding$est),
     caption = "Estimation Results with Rounding-Based Uncertainty", note = note_rounding, sigma_label = sigma_round
-  ),
-  indiv = list(
-    ea = res_EA$robust$indiv$est, us = res_US$robust$indiv$est,
-    tea = res_EA$robust$indiv$tests, tus = res_US$robust$indiv$tests,
-    us_w = NULL,   # single US column (full sample) in the population table
-    caption = "Estimation Results with Standard Errors Clustered by Individual Only", note = note_indiv,
-    sigma_label = sigma_std
   )
 )
 
-if (!is.null(res_EA$robust$infl) && !is.null(res_US$robust$infl)) {   # inflation robustness (run_alt_infl)
-  alt_kinds <- list(
-    core       = list(caption = "Estimation Results with Core Inflation", note = note_core),
-    foodenergy = list(caption = "Estimation Results with Food and Energy Inflation", note = note_foodenergy)
+# inflation robustness: core and food + energy inflation as the regressor
+alt_kinds <- list(
+  core       = list(caption = "Estimation Results with Core Inflation", note = note_core),
+  foodenergy = list(caption = "Estimation Results with Food and Energy Inflation", note = note_foodenergy)
+)
+for (k in names(alt_kinds))
+  kinds[[k]] <- list(
+    ea = res_EA$robust$infl[[k]]$est, us = res_US$robust$infl[[k]]$est,
+    tea = res_EA$robust$infl[[k]]$tests, tus = res_US$robust$infl[[k]]$tests,
+    us_w = us_by_window(function(b) b$infl[[k]]$est),
+    caption = alt_kinds[[k]]$caption, note = alt_kinds[[k]]$note, sigma_label = sigma_std
   )
-  for (k in names(alt_kinds))
-    kinds[[k]] <- list(
-      ea = res_EA$robust$infl[[k]]$est, us = res_US$robust$infl[[k]]$est,
-      tea = res_EA$robust$infl[[k]]$tests, tus = res_US$robust$infl[[k]]$tests,
-      us_w = us_by_window(function(b) b$infl[[k]]$est),
-      caption = alt_kinds[[k]]$caption, note = alt_kinds[[k]]$note, sigma_label = sigma_std
-    )
-}
 
 for (k in names(kinds)) {
   kk <- kinds[[k]]
@@ -123,8 +107,7 @@ for (k in names(kinds)) {
                      kind = k, caption_stub = kk$caption, note = kk$note, sigma_label = kk$sigma_label,
                      out_dir = out_dir, tests_ea = kk$tea, tests_us = kk$tus,
                      placement = if (k == "main") "tp" else "!ht")   # robustness tables (appendix): here if there is room, else top of the next page
-  if (k != "indiv")   # no decomposition plot for the individual-clustering table (only the tables are wanted)
-    plot_gamma_differences_joint(kk$ea, kk$us, file.path(out_dir, paste0("gamma_differences_", k, ".png")))
+  plot_gamma_differences_joint(kk$ea, kk$us, file.path(out_dir, paste0("gamma_differences_", k, ".png")))
 }
 
 #### US 2013--2019: all four group comparisons in one table ####

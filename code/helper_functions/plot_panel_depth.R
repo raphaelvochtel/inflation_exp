@@ -19,7 +19,7 @@ plot_panel_depth <- function(raw, df, output_path, prefix = "", legend = TRUE) {
       breaks = c("at least one complete obs", "no complete obs")
     ) +
     labs(y = "respondents", x = "tenure", fill = NULL) +
-    theme_minimal(base_family = "LM Roman") +
+    theme_minimal(base_family = "serif") +
     theme(legend.position = if (legend) c(0.97, 0.97) else "none",
           legend.justification = c("right", "top"),
           legend.background = element_rect(fill = "white", colour = NA),
