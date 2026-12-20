@@ -1,4 +1,4 @@
-# Heterogenous Determinants of Inflation (In-)Attention
+# Heterogeneous Determinants of Inflation (In-)Attention
 
 Replication code and LaTeX source of a paper on revealed inflation attention across sociodemographic groups (Raphael Vochtel, University of Bonn).
 
@@ -9,7 +9,7 @@ Replication code and LaTeX source of a paper on revealed inflation attention acr
 
 **Data.** ECB Consumer Expectations Survey (CES, euro area, 2020–2026) and NY Fed Survey of Consumer Expectations (SCE, US, 2013–2025). The two surveys serve as mutual replication.
 
-**Identification.** Within-individual variation: Anderson–Hsiao IV on the first-differenced updating equation with a measurement-error-robust instrument. Prior uncertainty, σ_π², comes from the respondents' probability bins; σ_ν² and λ̃ follow from the steady-state and optimality relations. The two groups of each split are estimated jointly, with tests of equal group estimates.
+**Identification.** Within-individual variation: Anderson–Hsiao IV on the first-differenced updating equation with a measurement-error-robust instrument. Prior uncertainty, σ_π², comes from the respondents' probability bins; σ_ν² follows from the steady-state relation alone, λ̃ is backed out residually from the optimality condition (it cannot test optimality). The two groups of each split are estimated jointly, with tests of equal group estimates.
 
 ## 2. Repository layout
 
@@ -32,8 +32,7 @@ inflation_exp/
 │   ├── main.tex               # root file (abstract, JEL, \input of the contents files)
 │   ├── settings.tex           # preamble
 │   ├── literature.bib
-│   ├── contents/              # 01_introduction ... 07_conclusion, 08_references, 09_appendix
-│   └── notes_for_later.md     # arguments, derivations and prepared replies for later (not part of the paper)
+│   ├── contents/              # 01_introduction ... 07_conclusion, 08_references, 09_appendix│   └── notes_for_later.md     # arguments, derivations and prepared replies for later (not part of the paper)
 ├── documentation/             # survey methodology guides and questionnaires (PDF)
 └── claude_logs/               # day-by-day session logs with the rationale for decisions
 ```
@@ -132,7 +131,7 @@ These switches are meant for cases where one only wants to see the raw R estimat
 
 **Groups** (always binary): gender (male / female), age (< 50 / 50+), income (bottom two vs top two quintiles), education (no college / college).
 
-**Robustness checks:** contaminated instrument (iv6); control for the change in log survey tenure; rounding-based stand-in for σ_π²; country estimates (EA: DE, IT, FR, ES, rest of the euro area); US estimate for the EA sample period (2020–2025); US sub-periods.
+**Robustness checks:** contaminated instrument (iv6); control for the change in log survey tenure; rounding-based stand-in for σ_π²; country estimates (EA: DE, IT, FR, ES, rest of the euro area); US estimate for the EA sample period (2020–2025); US sub-periods (two columns in the population table) and the US 2013–2019 group comparisons.
 
 **Inflation robustness** (baseline specification only): the realized-inflation regressor is replaced by core inflation (EA: HICP excluding energy, food, alcohol and tobacco; US: CPI-U less food and energy) and by a food + energy composite (one constant weight `w_food` on food per survey, from the basket shares). The series are processed like the headline series (X-13 seasonal adjustment for the EA, already adjusted in the US; 3-month rates). Everything else is unchanged: the estimation sample is rebuilt with each series and the code stops unless it is identical to the main sample, the instrument is π_{i,t−7|t−9}, and σ̂_π² (bin-based) is the same, so only ĉ₁, ĉ₂ and the quantities derived from them (γ̂, ρ̂, σ̂_ν², λ̃̂) change. Because ĉ₁ (≈ 0.6) does not depend on the regressor and ĉ₂ is small, ρ̂ = ĉ₁ + ĉ₂, σ̂_ν² and λ̃̂ barely move; the series changes ĉ₂ and with it γ̂, whose level is therefore series-specific (the weight on *that* series) and not comparable across series. With core inflation ĉ₂ is statistically indistinguishable from zero, so γ̂ is not informative there (point estimates can be negative). The US population tables also show the two sub-periods of `tw_us` (population row only; the windows are cut from the same sample as for the main specification).
 
@@ -142,7 +141,7 @@ These switches are meant for cases where one only wants to see the raw R estimat
 |---|---|
 | `tab_<kind>_population.tex` | Population estimates (EA, US full sample, US 2013–2019, US 2020–2025). |
 | `tab_<kind>_gender_age.tex`, `tab_<kind>_quint_educ.tex` | Group estimates for the four splits, EA \| US, with p-values of group differences for γ̂, ρ̂, σ̂_π², σ̂_ν², λ̃̂. |
-| `gamma_differences_<kind>.png` | Log decomposition of the group differences in γ, EA above US. |
+| `gamma_differences_<kind>.png` | Log decomposition of the group differences in γ into prior uncertainty σ_π², persistence ρ_π and information cost λ̃, EA above US. |
 | `tab_unit.tex` | Country robustness: EA countries, with the US estimate for the EA sample period as last column. |
 | `tab_us_groups_w1.tex` | US 2013–2019: the four group comparisons in one table. |
 | `desc_stats.tex` | Descriptive statistics of μ_it and σ_it, EA and US blocks. |
@@ -151,7 +150,7 @@ These switches are meant for cases where one only wants to see the raw R estimat
 | `res_EA.rds`, `res_US.rds` | Result objects, only with `save_results <- TRUE`. |
 
 The table and plot specifications `<kind>` are `main` (iv9, main specification), `iv6` (contaminated instrument), `tenure` (log-tenure control), `rounding` (rounding-based σ²), `core` (core inflation as the regressor) and `foodenergy` (food + energy inflation as the regressor).
-Used in the paper: `main`, `iv6`, `rounding` and `tenure` tables, `tab_unit`, `tab_us_groups_w1`, `desc_stats`, `rounding_propensities`, `gamma_differences_main` and the diagnostic plots. Produced but not used: `gamma_differences_{iv6,rounding,tenure}.png`; the `core` and `foodenergy` tables and plots (new, 2026-11-02) are not yet in the paper.
+Used in the paper: the `main` tables (Results), the `iv6`, `rounding`, `tenure`, `core` and `foodenergy` tables (appendix robustness checks), `tab_unit`, `tab_us_groups_w1`, `desc_stats`, `rounding_propensities`, `gamma_differences_main` and the diagnostic plots. Produced but not used: `gamma_differences_{iv6,rounding,tenure,core,foodenergy}.png`.
 
 ## 8. Compiling the paper
 
